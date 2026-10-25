@@ -46,7 +46,11 @@ The MCP server sends a short version of this page as its `instructions` on conne
     the brief (wrong era, wrong character), so you regenerate only the misses. Ask about concrete, visible things
    with a schema ("ground surface: dirt / cobblestone / asphalt / ...", "painted road markings?"): asked
    "anything modern?", the planner passed two keyframes with asphalt roads; asked about the road surface, it
-   caught both and passed the clean one. 2–4 s a check, on the planner, so it runs beside ComfyUI.
+   caught both and passed the clean one. 2–4 s a check, on the planner, so it runs beside ComfyUI. Don't ask
+   "which of these forbidden things appear?" as a list: it echoes the whole list back, even for a cottage
+   interior. One boolean or enum per thing. Keep each schema'd answer small: a world bible with a 42-scene
+   outline inside it came back with every beat empty; the same outline asked on its own was fine. A text job
+   stopped for repeating itself (about 1 in 45 scene plans) is safe to resubmit under a new idempotency key.
 13. **Videos are silent; voices come from TTS.** `audio="sfx"` adds sound effects only; the video model never
     makes music or voices. For narration or dialogue use `generate_speech` (IndexTTS-2.5, built-in
     `narrator-male` or a cloned clip) and mux it onto the video. Music is never generated.
@@ -105,6 +109,7 @@ Measured on the box where a number is given; the rest is measured in phase 0 and
 | `esrgan-animevideo` video ×3, same clip (a little softer, the fast 4K path) | ComfyUI | 53–56 s (r11) |
 | **a narrated anime film, 720p** | all | **~40 min of GPU per minute of film** (5 min: 60 keyframes 63 min + 60 clips ~2 h + narration and planning); 4K adds ~45 min per minute |
 | **a 1-hour 2.5D anime film, 1080p (projected from the numbers above)** | all | **~7.5 h**: 525 keyframes 2.6 h, cut-out + depth + fill 0.7 h, upscales 0.3 h, face/pose variants ~0.7 h, ~10 % regenerations 0.3 h, 50 LTX hero shots 1.8 h, narration 0.7 h; planning and keyframe checks run on the planner beside ComfyUI |
+| **a 10.5 min 2.5D anime film, 1080p, measured end to end (2026-10-25)** | all | **88 min of GPU (~8.4 min per minute of film; 1 h ≈ 8.4 h as run, ~7.6 h without wasted retries)**: planning 4.4 min (bible, outline, 42 scenes 4 at a time), narration 6.4, 84 keyframes + vision checks 47.7 (108 klein images at 23 s), 22 pose variants 7.1, 102 upscales + mattes + fills + depths 9.6, 4 LTX hero shots (~8 s, upscaled ×1.5 to 1080p) 12.6. Plus a 4.5 min switch to creative and ~12 min of compositing on the caller's CPU |
 | **a narrated 2.5D anime film, 1080p** (keyframes animated by the caller: parallax, camera moves, effects; no video model) | all | **~11 min of GPU per minute of film** (9 min film: planning 36 min, narration 6, 78 keyframes 25, 78 backgrounds 25, upscales 5.5); the caller's matte, depth and compositing come on top. See lessons.md |
 | SeedVR2-3B video upscale ×2 | ComfyUI | ~300 s for a 3 s clip, 5× slower than generating it: upscale finals only |
 
@@ -129,8 +134,11 @@ once real runs exist.
 against ~40 with LTX for every shot; lessons.md has the benchmark).
 1. Plan with `generate_text(json_schema=...)`: a world bible (era, places, palette, things that must never
    appear) and a shot list where every shot has a framing (wide, medium, close-up, establishing) and a pose.
-2. Keyframes with `generate_image(model="flux3-klein")`; pass a crop of the character sheet, not the whole
-   sheet (klein copies the layout of its reference). Check each one with `generate_text(images=[kf], ...)`.
+2. Keyframes with `generate_image(model="flux3-klein")`. For references, use a head-and-shoulders bust of each
+   character on a plain background (one klein image each), not a full sheet: klein copies the layout of its
+   reference, and a bust gives identity without a pose. Pass only the references of the characters in that shot.
+   Check each one with `generate_text(images=[kf], ...)`. A second pose for the same shot is a klein edit with
+   the keyframe as image 1 ("image 1 exactly as it is ... only change: she lifts her head"); 18 s.
 3. Per keyframe: `upscale_image(model="esrgan-anime", scale=2)`, then on the upscaled file
    `remove_background` (the character layer: `mask` + `cutout`), `estimate_depth` (the parallax map;
    near = white) and `inpaint_image(auto_mask="foreground")` (the clean background behind the characters).

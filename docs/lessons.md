@@ -115,6 +115,32 @@ history at commit `f64547d`.
     throughput on the planner's 4 slots).
   - Weight files carry wrapper prefixes: the TorchScript big-lama keys start with `model.` and the ToonOut
     `.pth` (saved after `torch.compile`) with `_orig_mod.`. `convert-weights.sh` takes `STRIP=<prefix>`.
+- **A 10-minute film on the 2.5D stack (core r22 / ComfyUI r15, 2026-10-25).** "The Lantern of the Silent
+  Grove": 10 min 28 s at 1080p, 42 scenes, 84 shots, one narrator, made through the Python SDK with a
+  `critical` key. GPU 88 min plus a 4.5 min switch to creative, laptop compositing 9.6 min:
+  - Planning 4.4 min: bible, then the outline as its own call, then 42 scene plans 4 at a time. Narration
+    6.4 min for 603 s of audio (0.64 s per second).
+  - Keyframes 47.7 min: 108 klein images (mean 23 s with references) for 84 shots, each checked by the planner.
+    22 of the 31 rejections were shots meant to show a place alone where klein drew people anyway; it kept
+    doing it on retries (7 shipped like that). Drop that rule or accept those shots and keyframes fall to
+    ~40 min.
+  - Head-and-shoulders references fixed the layout leak: every shot had its own pose and framing, and Elara and
+    the fox stayed on model across all 84. Characters outside the bible (a mentor in bed, an elder) get no
+    reference and borrow the heroine's clothes.
+  - 22 pose variants (klein edits of the keyframe) 7.1 min, 18 s each; the swap at mid-shot reads as a change
+    of expression.
+  - Upscale, matte, fill and depth for 102 images (80 keyframes, 22 variants): 9.6 min, 1.5 / 1.3 / 3.0 / 0.9 s
+    each. Klein never reloaded.
+  - 4 LTX hero shots of ~8 s at 1280x704: 127–190 s each, plus 32–35 s for `esrgan-animevideo` ×1.5 to 1080p.
+    The slide toward the crevasse and the petals turning to mist work; a running shot lost the heroine's face
+    by the end, and a storm shot barely moved.
+  - The planner's failures: a 42-beat outline nested in the bible came back with every beat empty; one scene
+    plan looped until core stopped it (resubmitted fine); shots named a character in the prompt but left the
+    `characters` list empty (8 of 84; fill it from the names in the text); no shot asked for real action, so
+    the hero shots were picked by hand.
+  - Vision check: "which of these never-show items appear?" as a list is useless. It echoes the list back
+    for any image. Ask one boolean per thing.
+  - Projection for 1 hour: ~8.4 h as run, ~7.6 h without the wasted retries. Inside the 9 h target.
 - Restart ComfyUI after switching models, because it never evicts them.
 - Don't symlink model files into the HF cache. When the cache was cleaned, the default model silently broke.
 
