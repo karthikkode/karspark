@@ -13,6 +13,10 @@
 |---|---|---|---|
 | `voice:voice` (models `parakeet-tdt-0.6b-v2`, `kokoro`, mode `coldcall`, port 10040) | `karspark/voice:1.0.0-r3` (NeMo ASR 3.0.0 + Kokoro 0.9.4) | 12 GiB budget, measured on deploy | partials re-decode the growing buffer; TTS streams per sentence |
 
-## Measured
+## Measured (2026-10-28, on the box)
 
-Filled in on first deploy (load time, memory, partial/first-audio latency).
+- Mode switch coding → coldcall: 29.7 s (includes engine start + model load).
+- Container memory: 2.9 GiB of the 16 GiB cap (12 GiB mode budget).
+- TTS (US female, core → engine): first byte 0.11–0.15 s; 3 s of audio in 0.17 s.
+- ASR: TTS clip round-trip 0.38 s, exact transcript, 6 partials streamed.
+- Caller stack (laptop → Spark): Kokoro first-audio 86–1239 ms (first call warm-up).
