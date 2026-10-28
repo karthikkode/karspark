@@ -1,0 +1,5 @@
+fastapi==0.162.0
+uvicorn==0.54.0
+nemo_toolkit[asr]==3.0.0
+kokoro==0.9.4
+soundfile==0.14.0

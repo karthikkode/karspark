@@ -71,6 +71,7 @@ class Scheduler:
         self.fair_text: dict[str, FairShare] = {}
         self.text_waiters: list[TextWaiter] = []
         self.streams: dict[str, Stream] = {}
+        self.realtime: int = 0  # live ASR/TTS sessions; they hold the mode like streams
         self.text_active: dict[str, int] = {}
         self.runs: dict[str, Run] = {}
         self.durations: dict[str, float] = {}     # "kind:model" -> EWMA seconds
@@ -140,7 +141,7 @@ class Scheduler:
 
     async def _tick(self):
         now = self.clock()
-        if self.runs or self.streams:
+        if self.runs or self.streams or self.realtime:
             self.state.last_activity = now
         await self._timeouts(now)
         await self._thermal_pause()
@@ -181,7 +182,7 @@ class Scheduler:
                 for m in self.cfg.mode_of_model(w.model):
                     if m != self.coding_mode:
                         waiting.setdefault(m, []).append(w.item.priority)
-        running_here = len(self.runs) + len(self.streams)
+        running_here = len(self.runs) + len(self.streams) + self.realtime
         return policy.Demand(waiting=waiting, running_here=running_here, coding_waiting=coding_waiting)
 
     def _item(self, j) -> Item:

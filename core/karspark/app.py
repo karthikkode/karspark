@@ -152,6 +152,8 @@ def create_app(k: Karspark | None = None, with_mcp=True) -> FastAPI:
     app.include_router(text_router)
     app.include_router(jobs_router)
     app.include_router(admin_router)
+    from .api_realtime import router as realtime_router
+    app.include_router(realtime_router)
     from .ui import router as ui_router
     app.include_router(ui_router)
     if mcp:

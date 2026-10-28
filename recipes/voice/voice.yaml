@@ -1,0 +1,18 @@
+# Realtime voice for cold calls: Parakeet ASR + Kokoro TTS in one container.
+# Media kind, one per mode (coldcall). Reached only through karspark-core
+# (/v1/asr/stream, /v1/tts/stream); this port stays on loopback.
+kind: media
+capabilities: [asr, speech]
+models: [parakeet-tdt-0.6b-v2, kokoro]
+port: 10040
+memory_gib: 12
+slots: 1
+load_timeout_s: 900
+stop_timeout_s: 30
+run: |
+  --gpus all --ipc host --shm-size 4g --memory 16g --memory-swap 16g
+  -p 127.0.0.1:${PORT}:8000
+  -v ${models}:/models:ro
+  -e HF_HUB_OFFLINE=1
+  -e VOICE_MODELS_DIR=/models
+  karspark/voice:1.0.0-r1
