@@ -104,7 +104,8 @@ async def asr_stream(ws: WebSocket) -> None:
                 task.cancel()
     except WebSocketDisconnect:
         pass
-    except Exception:
+    except Exception as exc:
+        print(f"asr proxy failed: {type(exc).__name__}: {exc}", flush=True)
         try:
             await ws.close(code=4502)
         except Exception:
