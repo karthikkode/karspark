@@ -39,7 +39,7 @@ IMAGES=(
   "karspark/core:0.1.0-r23|core|prefetch_core|"
   "karspark/bench:4|bench||"
   "karspark/comfyui:0.42.4-r15|engines/comfyui|prefetch_indextts|"
-  "karspark/voice:1.0.0-r1|engines/voice||"
+  "karspark/voice:1.0.0-r2|engines/voice||"
   "karspark/vllm-salient:2026-10-14-77154ca6|engines/vllm-salient/upstream||BASE=vllm/vllm-openai@sha256:a7deff2c216def98c193352aca50fb03a2ee29231355b3033dc3789009f6d23e"
 )
 for line in "${IMAGES[@]}"; do

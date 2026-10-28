@@ -11,7 +11,7 @@
 
 | id | engine | memory | notes |
 |---|---|---|---|
-| `voice:voice` (models `parakeet-tdt-0.6b-v2`, `kokoro`, mode `coldcall`, port 10040) | `karspark/voice:1.0.0-r1` (NeMo ASR 3.0.0 + Kokoro 0.9.4) | 12 GiB budget, measured on deploy | partials re-decode the growing buffer; TTS streams per sentence |
+| `voice:voice` (models `parakeet-tdt-0.6b-v2`, `kokoro`, mode `coldcall`, port 10040) | `karspark/voice:1.0.0-r2` (NeMo ASR 3.0.0 + Kokoro 0.9.4) | 12 GiB budget, measured on deploy | partials re-decode the growing buffer; TTS streams per sentence |
 
 ## Measured
 

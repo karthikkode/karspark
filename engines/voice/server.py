@@ -159,6 +159,10 @@ def tts_stream(payload: dict):
     text = (payload.get("text") or "").strip()
     voice_name = payload.get("voice") or "us-female"
     lang, voice = VOICES.get(voice_name, VOICES["us-female"])
+    # Load the voice pack from the mounted weights, never the HF cache.
+    local_voice = os.path.join(MODELS, "audio", "kokoro", "voices", f"{voice}.pt")
+    if os.path.isfile(local_voice):
+        voice = local_voice
     sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", text) if s.strip()] or [text]
 
     def gen():

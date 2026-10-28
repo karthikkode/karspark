@@ -15,4 +15,4 @@ run: |
   -v ${models}:/models:ro
   -e HF_HUB_OFFLINE=1
   -e VOICE_MODELS_DIR=/models
-  karspark/voice:1.0.0-r1
+  karspark/voice:1.0.0-r2
