@@ -104,6 +104,15 @@ def test_demand_never_auto_enters_coding_and_waits_for_running_work():
     assert decide_mode(st, D({"creative": [2]}), 10, **kw()) == ("creative", "1 waiting job(s) need creative")
 
 
+def test_sticky_mode_never_auto_leaves():
+    st = ModeState("coldcall", 0, last_activity=0)
+    # idle far past the return window, urgent work elsewhere, even a coding pull: stays
+    assert decide_mode(st, D({"creative": [1]}, coding=True), 99999, **kw(), sticky=True) is None
+    # only an explicit mode request moves it
+    st.pending = {"mode": "coding", "project": "owner", "immediate": True, "priority": 0}
+    assert decide_mode(st, D(), 99999, **kw(), sticky=True)[0] == "coding"
+
+
 def test_idle_return_to_default():
     st = ModeState("creative", 0, last_activity=0)
     assert decide_mode(st, D(), 3599, **kw()) is None

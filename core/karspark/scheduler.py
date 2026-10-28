@@ -150,7 +150,8 @@ class Scheduler:
         queued = await self.jobs.waiting()
         demand = self._demand(queued)
         d = policy.decide_mode(self.state, demand, now, self.coding_mode, self.cfg.sched.default_mode,
-                               self.cfg.sched.coding_hold_s, self.cfg.sched.idle_return_s)
+                               self.cfg.sched.coding_hold_s, self.cfg.sched.idle_return_s,
+                               sticky=self.cfg.modes[self.state.current].sticky)
         if d:
             self._begin_switch(*d)
             return
@@ -632,7 +633,8 @@ class Scheduler:
                 "hold": hold, "pending": st.pending and {k: v for k, v in st.pending.items() if k != "key_id"},
                 "default": self.cfg.sched.default_mode, "text_model": self.cfg.modes[st.current].text,
                 "switch_costs_s": self.switch_costs, "thermal_hold": self.thermal_hold,
-                "idle_return_in_s": None if self.runs or self.streams or st.current == self.cfg.sched.default_mode
+                "idle_return_in_s": None if self.runs or self.streams or self.realtime
+                or st.current == self.cfg.sched.default_mode or self.cfg.modes[st.current].sticky
                 else max(0, int(self.cfg.sched.idle_return_s - (now - st.last_activity)))}
 
     def streams_view(self, principal=None):

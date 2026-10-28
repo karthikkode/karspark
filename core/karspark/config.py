@@ -58,6 +58,7 @@ class Mode:
     engines: tuple[str, ...]  # recipe ids
     text: str | None          # public text model served in this mode (what the `text` alias means)
     coding: bool = False
+    sticky: bool = False      # never auto-leaves; only an explicit POST /v1/mode moves it
 
 
 @dataclass(frozen=True)
@@ -167,7 +168,8 @@ def load(root: Path) -> Config:
     md = _load_yaml(root / "config/modes.yaml")
     modes: dict[str, Mode] = {}
     for name, m in (md.get("modes") or {}).items():
-        mode = Mode(name=name, engines=tuple(m.get("engines", [])), text=m.get("text"), coding=bool(m.get("coding")))
+        mode = Mode(name=name, engines=tuple(m.get("engines", [])), text=m.get("text"),
+                    coding=bool(m.get("coding")), sticky=bool(m.get("sticky")))
         for rid in mode.engines:
             if rid not in recipes:
                 errors.append(f"mode {name}: unknown recipe {rid}")

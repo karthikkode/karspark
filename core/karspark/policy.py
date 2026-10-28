@@ -130,9 +130,18 @@ class Demand:
 
 
 def decide_mode(st: ModeState, d: Demand, now: float, coding_mode: str | None, default_mode: str,
-                coding_hold_s: int, idle_return_s: int) -> tuple[str, str] | None:
-    """Returns (target mode, reason) when the box should switch now, else None."""
+                coding_hold_s: int, idle_return_s: int, sticky: bool = False) -> tuple[str, str] | None:
+    """Returns (target mode, reason) when the box should switch now, else None.
+
+    A sticky current mode (coldcall) never leaves on its own: no coding
+    pull, no demand switch, no idle return. Only an explicit mode request
+    (st.pending, set by POST /v1/mode) moves it.
+    """
     cur = st.current
+    if sticky:
+        if st.pending and st.pending["mode"] != cur:
+            return st.pending["mode"], f"requested by {st.pending.get('project')}"
+        return None
     if coding_mode and d.coding_waiting and cur != coding_mode:
         return coding_mode, "coding request (P0)"
     in_hold = cur == coding_mode and now - st.last_coding < coding_hold_s

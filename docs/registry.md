@@ -17,7 +17,7 @@ jobs, files, `/mcp`, `/ui`. Auth: a project key (`Authorization: Bearer <key>`).
 
 | what | image | where | status |
 |---|---|---|---|
-| karspark-core | `karspark/core:0.1.0-r24` | `core/`, unit `core/karspark-core.service`, `--network host`, `:8080` | **deployed** 2026-10-28 (r24: realtime voice routes) |
+| karspark-core | `karspark/core:0.1.0-r25` | `core/`, unit `core/karspark-core.service`, `--network host`, `:8080` | **deployed** 2026-10-28 (r24: realtime voice routes) |
 | GPU clock cap | host unit `host/gb10-clock-cap.service` (`nvidia-smi -lgc 300,2200`) | `/etc/systemd/system/` | **installed** 2026-10-24 06:13; SM clock 2190 MHz (was 2400) |
 | llama-swap gateway (pre-core) | `karspark/gateway:265` | removed from the repo and the box (2026-10-23) | **removed** |
 
@@ -74,7 +74,7 @@ box (cleaned 2026-10-25); delete an image when the recipe or core moves past it.
 
 | image | what | built from |
 |---|---|---|
-| `karspark/core:0.1.0-r24` | karspark-core (FastAPI, scheduler, MCP) + docker CLI | `core/Dockerfile` |
+| `karspark/core:0.1.0-r25` | karspark-core (FastAPI, scheduler, MCP) + docker CLI | `core/Dockerfile` |
 | `karspark/voice:1.0.0-r3` | voice engine (NeMo ASR + Kokoro) | `engines/voice/Dockerfile` |
 | `karspark/comfyui:0.42.4-r15` | ComfyUI + torch 2.13 cu130 + karspark job adapter + pausable sampler nodes + LaMa node + IndexTTS-2.5 worker (own venv, transformers 4.52) | `engines/comfyui/Dockerfile` |
 | `karspark/vllm-salient:2026-10-14-77154ca6` | vLLM nightly + 14 Flash-Next patches | `engines/vllm-salient/upstream/Dockerfile` |

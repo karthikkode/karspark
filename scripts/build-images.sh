@@ -36,7 +36,7 @@ prefetch_indextts() {
 # tag | build context | prefetch fn | build args
 IMAGES=(
   "karspark/hf-cli:2.2.0-xet1.7.0|engines/hf-cli||"
-  "karspark/core:0.1.0-r24|core|prefetch_core|"
+  "karspark/core:0.1.0-r25|core|prefetch_core|"
   "karspark/bench:4|bench||"
   "karspark/comfyui:0.42.4-r15|engines/comfyui|prefetch_indextts|"
   "karspark/voice:1.0.0-r3|engines/voice||"
