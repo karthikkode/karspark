@@ -52,7 +52,9 @@ with `wait_job`.
 **Job control** (your own jobs; owner keys: any job)
 
 `get_job(job_id)` · `wait_job(job_id, timeout_s=50)` · `pause_job(job_id)` · `resume_job(job_id)` ·
-`cancel_job(job_id)` · `set_priority(job_id, priority)` · `request_mode(mode, hold_minutes?)`
+`cancel_job(job_id)` · `set_priority(job_id, priority)` · `request_mode(mode, hold_minutes?)` (owner and coldcall keys switch at once; `coldcall` is sticky and leaves only on a request)
+
+Realtime voice (`coldcall` mode: `POST /v1/tts/stream`, `WS /v1/asr/stream`) is HTTP/WebSocket only, with no MCP tool. See [api.md](api.md#realtime-voice-coldcall-mode).
 
 **Observability**
 

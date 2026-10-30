@@ -113,6 +113,26 @@ def test_sticky_mode_never_auto_leaves():
     assert decide_mode(st, D(), 99999, **kw(), sticky=True)[0] == "coding"
 
 
+def test_sticky_mode_non_immediate_request_waits_for_live_sessions():
+    st = ModeState("coldcall", 0, last_activity=0,
+                   pending={"mode": "creative", "project": "x", "immediate": False, "priority": 2})
+    # a live realtime session (or any run/stream) holds the sticky mode against a standard request
+    assert decide_mode(st, D(running=1), 10, **kw(), sticky=True) is None
+    # once nothing runs here it leaves, even with no idle time passed
+    assert decide_mode(st, D(), 10, **kw(), sticky=True) == ("creative", "requested by x")
+
+
+def test_sticky_mode_immediate_request_leaves_despite_live_sessions():
+    st = ModeState("coldcall", 0, last_activity=0,
+                   pending={"mode": "creative", "project": "caller", "immediate": True, "priority": 1})
+    assert decide_mode(st, D(running=2), 10, **kw(), sticky=True)[0] == "creative"
+
+
+def test_sticky_mode_ignores_pending_for_current_mode():
+    st = ModeState("coldcall", 0, pending={"mode": "coldcall", "project": "x", "immediate": True, "priority": 1})
+    assert decide_mode(st, D(), 10, **kw(), sticky=True) is None
+
+
 def test_idle_return_to_default():
     st = ModeState("creative", 0, last_activity=0)
     assert decide_mode(st, D(), 3599, **kw()) is None

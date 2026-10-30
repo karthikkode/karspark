@@ -135,11 +135,13 @@ def decide_mode(st: ModeState, d: Demand, now: float, coding_mode: str | None, d
 
     A sticky current mode (coldcall) never leaves on its own: no coding
     pull, no demand switch, no idle return. Only an explicit mode request
-    (st.pending, set by POST /v1/mode) moves it.
+    (st.pending, set by POST /v1/mode) moves it: an immediate one (coldcall
+    and owner tiers) at once, any other only when nothing runs here (no live
+    realtime session, job or stream).
     """
     cur = st.current
     if sticky:
-        if st.pending and st.pending["mode"] != cur:
+        if st.pending and st.pending["mode"] != cur and (st.pending.get("immediate") or not d.running_here):
             return st.pending["mode"], f"requested by {st.pending.get('project')}"
         return None
     if coding_mode and d.coding_waiting and cur != coding_mode:

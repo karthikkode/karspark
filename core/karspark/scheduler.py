@@ -523,8 +523,11 @@ class Scheduler:
                 if run.engine and run.engine not in keep and not run.command:
                     await self.command(run.job["id"], "switch", actor="karspark", reason=f"mode switch to {target}")
             await self._wait(lambda: not any(r.engine and r.engine not in keep for r in self.runs.values()), 180)
-            # 2. text streams on those engines get a grace period
-            await self._wait(lambda: not any(s.engine not in keep for s in self.streams.values()),
+            # 2. text streams on those engines and live realtime voice sessions get a grace period
+            src_mode = self.cfg.modes.get(src)
+            voice_kept = bool(src_mode) and set(src_mode.engines) <= keep
+            await self._wait(lambda: not any(s.engine not in keep for s in self.streams.values())
+                             and (voice_kept or not self.realtime),
                              self.cfg.sched.stream_grace_s)
             for run in list(self.runs.values()):  # still stuck: the engine stop ends them; they resume later
                 if run.engine and run.engine not in keep and run.task:

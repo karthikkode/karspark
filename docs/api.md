@@ -116,11 +116,27 @@ Files and job outputs are kept for your tier's `retention_days`.
 | route | |
 |---|---|
 | `GET /v1/mode` | `{current, since, switching, hold: {kind, ends_in_s}, pending, text_model, switch_costs_s, thermal_hold: {since, hottest_c, resume_below_c} or null, idle_return_in_s}` |
-| `POST /v1/mode` `{"mode", "hold_minutes"?}` | `200 active` · `202 switching` · `202 pending {retry_after, reason}` · `403` (coding without a coding key) |
+| `POST /v1/mode` `{"mode", "hold_minutes"?}` | `200 active` · `202 switching` · `202 pending {retry_after, reason}` · `403` (coding without a coding key). Owner and coldcall keys switch at once. The sticky `coldcall` mode leaves only through this route (see [modes.md](modes.md)) |
 | `GET /v1/status` | mode, engines (state, loaded model family, load time, error), resources (memory, GPU), running jobs, text streams, queue depth by engine and priority |
 | `GET /v1/queue?engine=` | dispatch order with `why` (priority, aging, fair share) and `eta_s`; other projects are anonymised |
 | `GET /v1/models` | every model: capability, modes, loaded, `default_for` |
 | `GET /v1/usage?since=` | requests, tokens and job counts (owner: per project) |
+
+## Realtime voice (`coldcall` mode)
+
+Two routes for live speech. They work only while the box is in the `coldcall` mode, so call
+`POST /v1/mode {"mode": "coldcall"}` first (a `coldcall` or owner key switches at once, in about 30 s).
+`coldcall` is sticky: it stays loaded until someone requests another mode. A live session also holds the mode
+against requests from other tiers. These routes are HTTP and WebSocket only, with no MCP tool.
+
+| route | |
+|---|---|
+| `POST /v1/tts/stream` `{"text", "voice"?}` | `voice`: `us-female` (default), `us-male`, `uk-female` or `uk-male`. The response (`audio/wav`, chunked) is a **sequence of complete WAV files**, one per sentence, each 24 kHz mono 16-bit. It is not one WAV file, so split the stream on `RIFF` headers and play each file in order. Returns `503` when voice isn't loaded and `400` when `text` is empty. |
+| `WS /v1/asr/stream` | Put the key in the upgrade request's header (`Authorization: Bearer <key>` or `x-api-key`). Send binary frames of 16 kHz mono int16 little-endian PCM. You get back `{"type": "partial", "text"}` messages (after 0.5 s of audio, then at most one per ~0.3 s of new audio). Send the text frame `{"type": "end"}` to get `{"type": "final", "text"}`, after which the socket closes. |
+
+Close codes for `WS /v1/asr/stream`: `4401` no or bad key, `4429` rate limited (your tier's `rpm`), `4503` voice
+not loaded (request `coldcall` first), `4502` the voice engine failed (retry). Each session is one row in the
+request log (method `WS`).
 
 ## Admin (owner keys)
 

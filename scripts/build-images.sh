@@ -36,10 +36,10 @@ prefetch_indextts() {
 # tag | build context | prefetch fn | build args
 IMAGES=(
   "karspark/hf-cli:2.2.0-xet1.7.0|engines/hf-cli||"
-  "karspark/core:0.1.0-r25|core|prefetch_core|"
+  "karspark/core:0.1.0-r26|core|prefetch_core|"
   "karspark/bench:4|bench||"
   "karspark/comfyui:0.42.4-r15|engines/comfyui|prefetch_indextts|"
-  "karspark/voice:1.0.0-r3|engines/voice||"
+  "karspark/voice:1.0.0-r4|engines/voice||"
   "karspark/vllm-salient:2026-10-14-77154ca6|engines/vllm-salient/upstream||BASE=vllm/vllm-openai@sha256:a7deff2c216def98c193352aca50fb03a2ee29231355b3033dc3789009f6d23e"
 )
 for line in "${IMAGES[@]}"; do

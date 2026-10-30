@@ -63,6 +63,7 @@ The MCP server sends a short version of this page as its `instructions` on conne
 |---|---|
 | `mode.current` = `coding`, with a `hold` | media waits until the hold ends (up to 30 min after the owner's last coding request). Submit anyway, report `eta_s`, don't spin |
 | `mode.switching` | a switch is loading models; text and jobs wait for it |
+| `mode.current` = `coldcall` | a voice client holds the box. Text and media wait until someone moves it out (it never leaves by itself). Tell the user; don't spin |
 | queue depth by engine and priority | a long P1/P2 queue ahead of your P3 batch means hours, not minutes |
 | `engines[].loaded` for ComfyUI | which model family is warm: start with jobs for that family |
 | an engine in `failed` | report it to the user; retrying won't help |
@@ -80,6 +81,24 @@ jobs stand.
 | `creative` | text, `model="text"` | the planner LLM (4 concurrent streams) |
 | `creative` | text, `model="qwen3.8-flash"` | owner keys only: the box switches to coding (~4.5 min load) and running media jobs pause. Avoid unless the owner asked |
 | `creative` | a media job | queued for ComfyUI, one at a time, in priority / fair-share order |
+| `coldcall` | text (even `model="text"`) or a media job | waits. `coldcall` has no text model or ComfyUI and is **sticky**: no idle return, no demand or coding pull |
+| `coldcall` | `request_mode(...)` | owner or coldcall key: switches now. Other keys: `202 pending` until no realtime session, job or stream is live |
+| any | `POST /v1/mode {"mode": "coldcall"}` | coldcall or owner key: switches now (~30 s). Then use the realtime voice routes below |
+
+## Realtime voice (coldcall mode)
+
+Only for a project with a `coldcall`-tier key (a live call client). Use HTTP and WebSocket, not MCP; there is
+no MCP tool. Full contract: [api.md](api.md#realtime-voice-coldcall-mode).
+
+- `POST /v1/tts/stream {"text", "voice": "us-female" | "us-male" | "uk-female" | "uk-male"}` returns a
+  **sequence of complete WAV files**, one per sentence (24 kHz mono). Split the body on `RIFF` headers and play
+  each in order. First audio arrives in ~0.1–0.15 s.
+- `WS /v1/asr/stream`: put the key in the `Authorization: Bearer` header. Send binary 16 kHz mono int16 PCM and
+  read `{"type": "partial", "text"}` (about every 0.3 s of audio). Send `{"type": "end"}` to get
+  `{"type": "final", "text"}`. Close codes: `4401` bad key, `4429` rate limited, `4503` voice not loaded
+  (request `coldcall` first), `4502` the engine failed (retry).
+- When the calls are done, move the box back (`POST /v1/mode {"mode": "coding"}` with an owner key, or
+  `creative`). Until then every other project waits.
 
 ## What things cost
 
@@ -91,6 +110,7 @@ Measured on the box where a number is given; the rest is measured in phase 0 and
 | text, planner | creative mode | Qwen3.8-27B: ~24 tok/s; a 30 s shot plan ~65 s; prompts for 4 beats ~130 s with thinking |
 | switch coding → creative | | ~4.5 min (262 s measured: Flash-Next out, planner 249 s, ComfyUI 10 s) |
 | switch creative → coding | | ~4.5 min (266 s measured) |
+| switch coding → coldcall | | ~30 s (29.7 s measured, voice engine load included) |
 | FLUX.2 image, 12 steps, 1280x720 | ComfyUI | 29 s warm; ~65 s when FLUX must load first; ~100 s with a reference image after a swap |
 | layer split, 4 layers at 640 | ComfyUI | ~165 s |
 | SeedVR2-7B image upscale ×2 | ComfyUI | ~15 s warm |

@@ -9,7 +9,7 @@ efficiently.
 One key per project, never shared. The owner creates it:
 
 ```bash
-scripts/karspark-keys create my-project standard      # tiers: critical | standard | batch (owner = the owner only)
+scripts/karspark-keys create my-project standard      # tiers: critical | standard | batch | coldcall (owner = the owner only)
 ```
 
 The key is printed once. Put it in your project's secret store as `KARSPARK_API_KEY`. Send it as
@@ -21,6 +21,7 @@ The key is printed once. Put it in your project's secret store as `KARSPARK_API_
 | `critical` | P1 | 600 req/min, 2M tokens/min | 200 | 4 | projects whose results someone is waiting on |
 | `standard` | P2 | 120 req/min, 500K tokens/min | 50 | 2 | normal projects |
 | `batch` | P3 | 60 req/min, 200K tokens/min | 1000 | 1 | bulk, overnight, "whenever" work (can be preempted) |
+| `coldcall` | P1 | 600 req/min, 2M tokens/min | 200 | 4 | the realtime cold-call voice client. Like `critical`, but its mode requests switch at once |
 
 ## 2. Priorities
 
@@ -122,6 +123,20 @@ plus every media model). You rarely need to care, because media jobs switch the 
 automatically when nothing more urgent is running. To ask explicitly: `POST /v1/mode {"mode": "creative",
 "hold_minutes": 60}`. An owner key switches at once. Other keys get `202 {"status": "pending",
 "retry_after": ..., "reason": "coding hold"}` and the switch happens by itself later. See [modes.md](modes.md).
+
+**`coldcall`** is a third mode for realtime voice (Parakeet ASR + Kokoro TTS, no text model). It is
+**sticky**: once it is loaded, the box never leaves on its own (no idle return, no demand or coding pull).
+Only `POST /v1/mode` for another mode moves it. A `coldcall` or owner key moves it at once. Any other key
+waits until no realtime session, job or stream is live. Your text and media jobs therefore wait while a
+call client holds the box. In that mode:
+
+- `POST /v1/tts/stream {"text", "voice": "us-female" | "us-male" | "uk-female" | "uk-male"}` streams a
+  **sequence of complete WAV files**, one per sentence (24 kHz mono). Split the body on `RIFF` headers.
+- `WS /v1/asr/stream` (key in the `Authorization: Bearer` header): send binary 16 kHz mono int16 PCM and
+  receive `{"type": "partial", "text"}`. Send `{"type": "end"}` to get `{"type": "final", "text"}`.
+  Close codes: 4401 bad key, 4429 rate limited, 4503 voice not loaded, 4502 engine failed.
+
+Details are in [api.md](api.md#realtime-voice-coldcall-mode). These routes have no MCP tool.
 
 ## 7. Do / don't
 

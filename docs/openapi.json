@@ -1275,6 +1275,56 @@
     "summary": "Status"
    }
   },
+  "/v1/tts/stream": {
+   "post": {
+    "operationId": "tts_stream_v1_tts_stream_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "text": {
+          "type": "string"
+         },
+         "voice": {
+          "default": "us-female",
+          "enum": [
+           "us-female",
+           "us-male",
+           "uk-female",
+           "uk-male"
+          ],
+          "type": "string"
+         }
+        },
+        "required": [
+         "text"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "audio/wav": {
+        "schema": {
+         "format": "binary",
+         "type": "string"
+        }
+       }
+      },
+      "description": "A sequence of complete WAV files (24 kHz mono 16-bit), one per sentence; split on RIFF headers."
+     },
+     "503": {
+      "description": "voice is not loaded; request mode coldcall first"
+     }
+    },
+    "summary": "Stream speech (coldcall mode)"
+   }
+  },
   "/v1/usage": {
    "get": {
     "operationId": "usage_v1_usage_get",

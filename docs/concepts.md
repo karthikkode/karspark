@@ -5,9 +5,9 @@
 | **model** | a public name callers use | `flux2-dev`, `qwen3.8-flash`, `text` |
 | **recipe** | how one or more models are served: image, args, port, memory (`recipes/<model>/<recipe>.yaml`) | `comfyui:comfy` |
 | **engine** | one running container started from a recipe, on `127.0.0.1:<port>`, labelled `karspark.recipe=<id>` | `ks-comfyui-comfy` |
-| **mode** | the set of engines loaded together. Exactly one is active (`config/modes.yaml`) | `coding`, `creative` |
+| **mode** | the set of engines loaded together. Exactly one is active (`config/modes.yaml`) | `coding`, `creative`, `coldcall` (sticky) |
 | **key** | one project's credential; stored only as an HMAC | `karthik-coding` |
-| **tier** | a key's class: priority ceiling, limits, fair-share weight (`config/tiers.yaml`) | `owner`, `critical`, `standard`, `batch` |
+| **tier** | a key's class: priority ceiling, limits, fair-share weight (`config/tiers.yaml`) | `owner`, `critical`, `standard`, `batch`, `coldcall` |
 | **priority** | P0 (most urgent) to P3 (batch); effective = what you asked, capped at the tier's ceiling | P2 |
 | **job** | one unit of async work with an id and a state; survives restarts, pauses and mode switches | `job_3f9c…` |
 | **text stream** | a synchronous OpenAI/Anthropic call; takes a slot on the mode's text engine | `/v1/chat/completions` |

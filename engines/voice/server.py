@@ -8,12 +8,16 @@ Weights live under /models/audio (mounted read-only, HF offline):
 API (internal, loopback via karspark-core):
   GET  /health          {ok, asr_loaded, tts_loaded, device}
   WS   /asr/stream      binary 16 kHz mono int16 PCM in;
-                        {"type":"partial"|"final","text":...} out.
+                        {"type":"partial"|"final","text":...} out
+                        (partials at most every ~0.3 s of new audio).
                         Send text {"type":"end"} for the final transcript.
-  POST /tts/stream      {"text","voice"} -> chunked WAV (24 kHz), one chunk
-                        per sentence so first audio starts early.
+  POST /tts/stream      {"text","voice"} -> a sequence of complete WAV files
+                        (24 kHz mono), one per sentence so first audio
+                        starts early. Callers split on RIFF headers.
 """
+import asyncio
 import io
+import json
 import os
 import re
 import struct
@@ -125,29 +129,43 @@ def health() -> dict:
     }
 
 
+PCM_BYTES_PER_S = 16000 * 2           # 16 kHz mono int16
+FIRST_PARTIAL_BYTES = PCM_BYTES_PER_S // 2      # 0.5 s before the first partial
+PARTIAL_STEP_BYTES = int(PCM_BYTES_PER_S * 0.3)  # then at most one partial per ~0.3 s of new audio
+_asr_lock = asyncio.Lock()            # one GPU model: transcriptions from all sessions run one at a time
+
+
+async def _transcribe(pcm: bytes) -> str:
+    """Off the event loop (threadpool), serialized across sessions."""
+    async with _asr_lock:
+        return await asyncio.to_thread(transcribe_pcm, pcm)
+
+
 @app.websocket("/asr/stream")
 async def asr_stream(ws: WebSocket) -> None:
     await ws.accept()
     pcm = bytearray()
+    decoded = 0                       # buffer length at the last partial
     try:
         while True:
             msg = await ws.receive()
+            if msg["type"] == "websocket.disconnect":
+                return
             if msg.get("bytes"):
                 pcm += msg["bytes"]
-                # Partial: re-decode the growing buffer (plan: ~300 ms cadence
-                # is driven by the client sending chunks; decode each chunk).
-                if len(pcm) >= 16000:  # at least 0.5 s before first partial
-                    text = transcribe_pcm(bytes(pcm))
+                # Partial: re-decode the growing buffer, but only once enough new audio has arrived
+                # (not on every chunk), so cost stays bounded however small the client's chunks are.
+                if len(pcm) >= FIRST_PARTIAL_BYTES and len(pcm) - decoded >= PARTIAL_STEP_BYTES:
+                    decoded = len(pcm)
+                    text = await _transcribe(bytes(pcm))
                     await ws.send_json({"type": "partial", "text": text})
             elif msg.get("text"):
-                import json
-
                 try:
                     kind = json.loads(msg["text"]).get("type")
                 except Exception:
                     kind = None
                 if kind == "end":
-                    text = transcribe_pcm(bytes(pcm)) if pcm else ""
+                    text = await _transcribe(bytes(pcm)) if pcm else ""
                     await ws.send_json({"type": "final", "text": text})
                     return
     except WebSocketDisconnect:

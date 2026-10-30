@@ -7,7 +7,7 @@ One asyncio loop owns all scheduling state. The policy is pure functions of (sta
 ## Priority
 
 - Classes P0 > P1 > P2 > P3. A request asks with `priority` (jobs) or `X-Karspark-Priority` (text).
-- **Effective priority = the request, capped at the tier's ceiling** (owner P0, critical P1, standard P2,
+- **Effective priority = the request, capped at the tier's ceiling** (owner P0, critical and coldcall P1, standard P2,
   batch P3). Omitted = the tier's default. Both are reported (`priority`, `priority_req`).
 
 ## Dispatch order (per engine queue)
@@ -34,7 +34,7 @@ Text streams are never preempted.
 
 ## Preemption
 
-When the head of a queue is P0 or P1 from a tier with `preempt: true` (owner, critical), and the running
+When the head of a queue is P0 or P1 from a tier with `preempt: true` (owner, critical, coldcall), and the running
 job on that engine is P3 (`preempt_class`), the running job is **paused**: it saves its checkpoint, goes
 back to the queue marked preempted, and resumes first among its key's jobs. A job can be preempted at most
 `max_preemptions` (3) times. Preemption is logged with the victim and the job that caused it.

@@ -51,6 +51,8 @@ Working efficiently
 - The GPU runs one media job at a time and one mode at a time (coding = Flash-Next only; creative = planner
   LLM + media). Media submitted in coding mode waits until the coding hold ends; status() shows it. Tell the
   user the eta instead of retrying.
+- A third mode, coldcall (realtime voice), is sticky: while status() shows it, text and media wait until someone
+  requests another mode. Realtime voice is HTTP/WebSocket only (POST /v1/tts/stream, WS /v1/asr/stream), not MCP.
 - Submit every independent job first (wait_s=0), then wait_job each one. Queued work lets karspark group
   jobs by model and skip weight swaps; group your plan the same way (all images, then layers, then video).
 - Draft cheap, finish expensive: small sizes and short clips while iterating, upscale only the keepers.
@@ -231,7 +233,7 @@ def build_mcp(k) -> MCPServer:
         p = await who(ctx)
         return await k.svc.set_priority(p, job_id, priority)
 
-    @mcp.tool(description="Ask for a mode (coding | creative | ...). Owner keys switch at once; others may be "
+    @mcp.tool(description="Ask for a mode (coding | creative | coldcall | ...). Owner and coldcall keys switch at once; others may be "
                           "deferred (coding hold, running work) and the switch happens automatically later.")
     async def request_mode(ctx: Context, mode: str, hold_minutes: float | None = None) -> dict:
         p = await who(ctx)
