@@ -30,6 +30,7 @@ Start with the row for what you're doing.
 | [../CLAUDE.md](../CLAUDE.md) | the rules for this repo and the box: read it first |
 | [standard.md](standard.md) | how anything gets onto the Spark: layout, names, recipes, the add-a-model checklist |
 | [lessons.md](lessons.md) | working recipes, traps and incidents. Read before adding a model or touching the box |
+| [content-validation.md](content-validation.md) | release evidence: measured workloads, memory/thermal incidents, text transitions and limits |
 | [registry.md](registry.md) | what is on the box right now: modes, recipes, weights, images, ports, measured numbers |
 | `recipes/<model>/README.md` | one model: weights and revision, recipes, measurements |
 | [plans/](plans/) | design notes for larger changes |

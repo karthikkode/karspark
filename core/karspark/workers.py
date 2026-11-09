@@ -22,6 +22,7 @@ from .policy import family
 POLL_S = 1.0
 FAST_POLL_S, FAST_POLL_FOR_S = 0.1, 5.0
 LOST_AFTER_S = 30
+MEMORY_WAIT_S = 60
 
 
 class Workers:
@@ -30,18 +31,18 @@ class Workers:
         self.log, self.bus = log, bus
         self.http = http or httpx.AsyncClient(timeout=httpx.Timeout(30, read=600))
         self.stops: dict[str, asyncio.Event] = {}
-        self.signalled: set[str] = set()
+        self.signalled: dict[str, str] = {}
 
     async def run(self, job, eng, run) -> dict:
         self.stops[job["id"]] = asyncio.Event()
-        self.signalled.discard(job["id"])
+        self.signalled.pop(job["id"], None)
         try:
             if job["kind"] == "text":
                 return await self._text(job, eng, run)
             return await self._comfy(job, eng, run)
         finally:
             self.stops.pop(job["id"], None)
-            self.signalled.discard(job["id"])
+            self.signalled.pop(job["id"], None)
 
     async def signal(self, run):
         """A pause/preempt/switch/cancel command arrived for a running job."""
@@ -49,13 +50,15 @@ class Workers:
         ev = self.stops.get(jid)
         if ev:
             ev.set()
-        if run.job["kind"] != "text" and run.engine and jid not in self.signalled:
+        if run.job["kind"] != "text" and run.engine:
             eng = self.cfg.recipes[run.engine]
             action = "cancel" if run.command == "cancel" else "pause"
+            if self.signalled.get(jid) == action:
+                return
             try:
                 r = await self.http.post(f"{eng.base_url}/v1/jobs/{jid}/{action}", timeout=10)
-                if r.status_code in (202, 409):
-                    self.signalled.add(jid)
+                if r.status_code == 202:
+                    self.signalled[jid] = action
             except httpx.HTTPError:
                 pass  # retried by the poll loop
 
@@ -75,15 +78,41 @@ class Workers:
         following = previous.status_code == 200 and previous.json().get("state") == "running"
         if previous.status_code == 200 and previous.json().get("state") == "succeeded":
             return {"state": "succeeded", "outputs": await self._register(job, previous.json().get("outputs") or [])}
-        if eng.family_cache and not following and e.loaded_model != fam and (fam or e.loaded_model is None):
-            # ComfyUI keeps every model it has loaded; drop the previous family before loading the next.
-            # Unknown (None: core restarted, adopting a ComfyUI that may hold anything) frees too: seen live,
-            # FLUX stayed loaded after a core restart and the next speech job ran out of memory.
-            try:
-                freed = await self.http.post(f"{eng.base_url}/v1/free", timeout=60)
-                freed.raise_for_status()
-            except httpx.HTTPError as ex:
-                return {"state": "lost", "error": f"cannot confirm family eviction: {ex!r}"}
+        if not following:
+            # The shared media slot covers cache eviction as well as inference. Fish's FP32
+            # reference encoder can exhaust unified memory with an idle LTX family cached.
+            # Reattaching an already executing Fish job must never disturb sibling engines.
+            evictions = []
+            if eng.family_cache and e.loaded_model != fam and (fam or e.loaded_model is None):
+                evictions.append(e)
+            elif not eng.family_cache:
+                evictions.extend(other for other in self.engines.engines.values()
+                                 if other.recipe.family_cache and self.engines.ready(other.recipe.id)
+                                 and other.loaded_model != "")
+            for cached in evictions:
+                try:
+                    freed = await self.http.post(f"{cached.recipe.base_url}/v1/free", timeout=60)
+                    freed.raise_for_status()
+                    if freed.json().get("ok") is not True:
+                        raise ValueError("adapter did not acknowledge eviction")
+                except (httpx.HTTPError, ValueError) as ex:
+                    return {"state": "lost", "error": f"cannot confirm family eviction: {ex!r}",
+                            "unconfirmed_engines": [cached.recipe.id]}
+                cached.loaded_model = ""  # confirmed empty; None means unknown after adoption
+                self.log.scheduler_event("family_evicted", engine=cached.recipe.id, for_engine=eng.id)
+            if not eng.family_cache:
+                # Comfy's /free acknowledges an asynchronous unload. Wait for real whole-box
+                # headroom before Fish allocates; Docker RAM limits do not cover all CUDA memory.
+                deadline = time.monotonic() + MEMORY_WAIT_S
+                while self.engines.mem_free() < eng.memory_gib:
+                    if run.command:
+                        return {"state": "cancelled" if run.command == "cancel" else "paused", "backend_stopped": True}
+                    if time.monotonic() >= deadline:
+                        return {"state": "failed", "backend_stopped": True, "error": {
+                            "message": f"insufficient memory for {eng.id}: need {eng.memory_gib:g} GiB available"}}
+                    await asyncio.sleep(POLL_S)
+        if not following and run.command:
+            return {"state": "cancelled" if run.command == "cancel" else "paused", "backend_stopped": True}
         body = {"job_id": jid, "run_id": uuid.uuid4().hex[:12], "kind": job["kind"],
                 "params": {**job["params"], "model": job["model"]}, "inputs": job["inputs"]}
         try:
@@ -96,6 +125,12 @@ class Workers:
             pass
         elif r.status_code != 202:
             return {"state": "lost", "error": f"adapter said {r.status_code}: {r.text[:500]}"}
+        if not following and r.status_code == 202:
+            # A command can race /run: acknowledgements from an earlier attempt cannot
+            # stand in for signalling the newly accepted run. A 409 never confirms a stop.
+            self.signalled.pop(jid, None)
+        if run.command:
+            await self.signal(run)
         if eng.family_cache and fam:
             e.loaded_model = fam
         last_ok, last_progress = time.monotonic(), None
@@ -104,7 +139,7 @@ class Workers:
             # poll fast for the first seconds: cut-outs, depth and fills finish in ~1 s, and a 1 s poll would leave
             # the GPU idle for half of each one in a batch of hundreds
             await asyncio.sleep(min(FAST_POLL_S, POLL_S) if time.monotonic() - started < FAST_POLL_FOR_S else POLL_S)
-            if run.command and jid not in self.signalled:
+            if run.command:
                 await self.signal(run)
             try:
                 s = await self.http.get(f"{eng.base_url}/v1/jobs/{jid}", timeout=10)

@@ -62,7 +62,7 @@ capabilities: [text]                 # or image, layers, video, upscale_image, u
 models: [qwen3.8-27b]                # public names it serves
 served_name: qwen3.8-27b             # what the backend calls it (text)
 port: 10030                          # fixed, 10001..10999, unique; bound on 127.0.0.1 only
-memory_gib: 32                       # free memory needed before start; counts toward the mode's 115 GiB
+memory_gib: 32                       # startup admission budget; counts toward the mode's 115 GiB
 slots: 4                             # concurrent text requests (= --max-num-seqs); media shares one GPU reservation
 load_timeout_s: 1200
 run: |                               # docker run args; core adds --name ks-..., -d, --init and its label
@@ -115,7 +115,15 @@ without proving read-only first that it won't touch live engines (see lessons.md
 The active presets are content (Fish + ComfyUI, default) and text (Flash-Next). Inactive recipes may be
 retained for history, but are not callable. Multiple media engines are allowed when routing is unambiguous
 and their declared budgets fit; `pause: checkpoint|finish` describes their safe stop contract and
-`family_cache: true` identifies ComfyUI's cache API. Candidate 60/50 GiB content budgets require approved
+`family_cache: true` identifies ComfyUI's cache API. The 60/50 GiB content budgets require recorded
 co-resident measurements before normal service use; passing the 115 GiB declaration check is not proof
 of memory safety. Do not silently reduce budgets to pass validation. Document measured results and input
 limits in registry and recipe READMEs. See modes.md and scheduler.md for admission and rollout rules.
+
+Fresh Fish work also requires `memory_gib` of whole-box available memory after core confirms idle
+ComfyUI cache eviction (up to 60 seconds). This preflight runs inside the shared media reservation,
+before synthesis. A pause/cancel during preparation withdraws the run; commands racing backend
+admission are delivered to the accepted run. An acknowledgement of “not running” is not stop confirmation.
+Deploy runs the core tests, CPU graph/sampler checks and Fish lifecycle checks against the built image
+without mounting a Docker socket or loading a GPU model. Live release evidence belongs in
+[content-validation.md](content-validation.md) and its linked machine-readable record.

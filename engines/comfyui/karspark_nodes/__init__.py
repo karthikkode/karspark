@@ -11,7 +11,7 @@ adapter owns (`/jobs/<job_id>`, shared with karspark-core):
              finished stage (`ckpt/<stage>.<n>.done.pt`) is returned without sampling again
 
 `<n>` counts calls of the same stage within one run, so list execution (SeedVR2 video chunks) checkpoints
-per chunk. Resuming recomputes at most the one step that was in flight. Ancestral noise is fast-forwarded,
+per chunk. Euler samplers checkpoint after applying the completed step. Ancestral noise is fast-forwarded,
 so a resumed euler_ancestral run draws the same noise it would have drawn uninterrupted.
 """
 import inspect
@@ -82,6 +82,35 @@ def _to(x, like):
     return x.to(device=ref.device, dtype=ref.dtype)
 
 
+def _sample_euler_steps(fn, model, x, sigmas, extra_args, callback, kwargs, start, pause_flag, state_path,
+                        on_step):
+    """Run the shipped stateless Euler solvers one complete step at a time.
+
+    Their upstream callback runs BEFORE the latent update. Interrupting there discards an expensive
+    completed model evaluation, which can livelock on a thermal resume. Save the updated latent instead.
+    Keep one ancestral noise generator across slices and replay skipped draws on resume.
+    """
+    kwargs = dict(kwargs)
+    if "noise_sampler" in inspect.signature(fn).parameters and kwargs.get("noise_sampler") is None:
+        ns = k_sampling.default_noise_sampler(x, seed=extra_args.get("seed"))
+        for j in range(start):
+            if float(sigmas[j + 1]) > 0:
+                ns(sigmas[j], sigmas[j + 1])
+        kwargs["noise_sampler"] = ns
+    total = len(sigmas) - 1
+    for i in range(start, total):
+        def step_callback(d):
+            if callback is not None:
+                callback(i, d["denoised"], d["x"], total)
+        x = fn(model, x, sigmas[i:i + 2], extra_args=extra_args, callback=step_callback,
+               disable=True, **kwargs)
+        on_step(i + 1, total)
+        if i + 1 < total and pause_flag.exists():
+            _atomic_save({"step": i + 1, "x": _to_cpu(x)}, state_path)
+            raise comfy.model_management.InterruptProcessingException()
+    return x
+
+
 class CheckpointingSampler(comfy.samplers.Sampler):
     """Wraps a KSAMPLER so sampling can stop at a step boundary and later continue from it."""
 
@@ -119,6 +148,12 @@ class CheckpointingSampler(comfy.samplers.Sampler):
             x = model_wrap.inner_model.model_sampling.noise_scaling(sigmas[0], noise, latent_image,
                                                                     inner.max_denoise(model_wrap, sigmas))
         total = len(sigmas) - 1
+        if (inner.sampler_function in (k_sampling.sample_euler, k_sampling.sample_euler_ancestral)
+                and not inner.extra_options.get("s_churn", 0)):
+            samples = _sample_euler_steps(inner.sampler_function, model_k, x, sigmas, extra_args,
+                                          callback, inner.extra_options, start, self.pause_flag,
+                                          self.state_path, self.on_step)
+            return model_wrap.inner_model.model_sampling.inverse_noise_scaling(sigmas[-1], samples)
 
         def k_callback(d):
             i = start + d["i"]

@@ -6,7 +6,7 @@ kind: media
 capabilities: [image, layers, video, upscale_image, upscale_video, speech, remove_background, depth, inpaint]
 models: [flux2-dev, flux3-klein, qwen-image-layered, ltx-2.5, seedvr2-7b, seedvr2-7b-sharp, seedvr2-3b, flux2-refine, esrgan-anime, esrgan-animevideo, indextts-2.5, birefnet, da3-mono-large, lama]
 port: 10020
-memory_gib: 50           # candidate co-resident budget; live validation required before release
+memory_gib: 50           # admission budget; measured whole-box peaks in docs/content-validation.md
 slots: 1
 pause: checkpoint
 family_cache: true
@@ -19,4 +19,4 @@ run: |
   -v ${data}/jobs:/jobs
   -e HF_HUB_OFFLINE=1
   -e 'COMFY_ARGS=--disable-pinned-memory --reserve-vram 4'
-  karspark/comfyui:0.42.4-r15
+  karspark/comfyui:0.42.4-r16

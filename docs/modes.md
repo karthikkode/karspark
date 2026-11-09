@@ -60,38 +60,20 @@ Coldcall/realtime routes, Qwen-27B planning, listening/audio-audit modes and the
 from the active service. Their weights and recipe records are retained. Audio checker recipes are inactive:
 they do not fit into this release without a separate routing/memory review.
 
-The candidate content budgets are Fish **60 GiB** and ComfyUI **50 GiB** (110 GiB total against the
-115 GiB config ceiling), with matching container RAM caps and no additional container swap. These are
-**provisional limits, not measured combined peaks**. GPU allocations on unified memory must be checked
-with whole-box telemetry; container caps alone are insufficient proof. Approved co-resident GPU validation
-is required before normal use. No H3 download or model replacement is part of this release.
+Content declares Fish **60 GiB** and ComfyUI **50 GiB** (110 GiB against the 115 GiB config ceiling),
+with matching container RAM caps and no additional container swap. These are admission budgets, not a
+measurement of CUDA use. Core serializes inference and family preparation, frees the idle ComfyUI
+family before Fish, and verifies available whole-box memory. Fish returns its transient CUDA cache
+between chunks. See [content-validation.md](content-validation.md) for tested inputs, measured peaks,
+thermal behavior and the OOM incident that led to this policy. API maxima beyond that envelope are
+not performance or memory guarantees. No H3 download or model replacement is part of this release.
 
 `GET /v1/mode`, `/v1/status`, MCP `status` and `/ui` report the active mode, grace countdown, holds,
-switch progress, engine errors and thermal holds. The registry distinguishes the live release from this
-candidate. Deployment uses `scripts/deploy.sh`, after tests and graph validation, with owner approval
-before restarts/model reloads as required by AGENTS.md.
+switch progress, engine errors and thermal holds. Deployment uses `scripts/deploy.sh`, which runs core,
+graph and Fish adapter lifecycle checks. Obtain owner approval before a restart or model reload; an
+existing approval for the deployment covers its planned transitions.
 
-The release gate is `content_memory_validated: false` in modes.yaml. Normal `scripts/deploy.sh` refuses
-before remote mutations while false. After owner approval, `scripts/deploy.sh --validate-content` deploys
-the candidate specifically to measure it. Record combined peaks/input limits in registry and both recipe
-READMEs before setting the flag true. Deploy now runs core tests and CPU graph validation itself.
-
-## Approved measurement rollout
-
-1. Read live health, queue, active work and labelled engine state without starting a second core. Capture
-   existing job IDs; if necessary pause existing media through core so validation does not accidentally
-   release a large backlog. Preserve which jobs were already user-paused.
-2. With the owner's restart/model-load approval, run `scripts/deploy.sh --validate-content`. Tests and
-   CPU graph checks run before installation. Use only the deployed core to request content and submit
-   measured jobs; never launch a second Docker-socket-owning core as a smoke test.
-3. Check cold startup and idle residency. Submit small Klein, Fish and short LTX jobs sequentially, then
-   test Fish while LTX is cached, LTX while Fish is resident, family replacements, utilities, longer
-   supported inputs and changing references. Watch whole-box memory/ACPI temperatures and engine events.
-   Stop promotion if a workload OOMs or leaves inadequate headroom; record and correct its limits first.
-4. Verify the automatic five-minute text grace, safe media drain, text response and idle content return.
-   Check cancellation, restart adoption and queued job continuation through core. Record measurements in
-   registry and both recipe READMEs. Restore only queues paused for this rollout, not prior user pauses.
-5. Set `content_memory_validated: true` only after these measurements support the configured workloads.
-   If validation fails, return through the repository/deploy workflow to the r29 baseline (`c9cf110`),
-   with the old config and image tags; do not hand-edit deployed config or delete weights/state. Applying
-   the baseline restarts core and may reload engines, so keep it within the approved maintenance window.
+The deployment gate requires `content_memory_validated: true`. For a changed, unmeasured memory profile,
+keep it false and use `scripts/deploy.sh --validate-content` only for approved live validation. Record
+whole-box peaks and input limits in the registry, both recipe READMEs and the validation report before
+promoting it. The flag is a release record, not a runtime memory monitor.

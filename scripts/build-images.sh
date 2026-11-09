@@ -51,10 +51,10 @@ prefetch_fish_drama3() {
 # tag | build context | prefetch fn | build args
 IMAGES=(
   "karspark/hf-cli:2.2.0-xet1.7.0|engines/hf-cli||"
-  "karspark/core:0.1.0-r30|core|prefetch_core|"
+  "karspark/core:0.1.0-r32|core|prefetch_core|"
   "karspark/bench:4|bench||"
-  "karspark/comfyui:0.42.4-r15|engines/comfyui|prefetch_indextts|"
-  "karspark/fish-drama-3:3.0.0-r11|engines/fish-drama-3|prefetch_fish_drama3|"
+  "karspark/comfyui:0.42.4-r16|engines/comfyui|prefetch_indextts|"
+  "karspark/fish-drama-3:3.0.0-r13|engines/fish-drama-3|prefetch_fish_drama3|"
   "karspark/vllm-salient:2026-10-14-77154ca6|engines/vllm-salient/upstream||BASE=vllm/vllm-openai@sha256:a7deff2c216def98c193352aca50fb03a2ee29231355b3033dc3789009f6d23e"
 )
 for line in "${IMAGES[@]}"; do

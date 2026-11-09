@@ -176,8 +176,8 @@ history at commit `f64547d`.
 
 ## Two-mode migration review (2026-11-09)
 
-- Independent whole-box telemetry cannot prove a combined resident profile safe. Candidate Fish/ComfyUI
-  60/50 GiB budgets remain provisional behind the deployment validation flag. Measure startup, cached
+- Independent whole-box telemetry cannot prove a combined resident profile safe. Fish/ComfyUI
+  60/50 GiB budgets need combined workload measurements behind the deployment validation flag. Measure startup, cached
   residency and activation peaks; container memory caps alone do not prove CUDA memory accounting.
 - A worker connection failure or forced cancel must not free the global media slot before the backend
   is confirmed stopped. A second engine could otherwise execute while the first still owns the GPU.
@@ -186,5 +186,24 @@ history at commit `f64547d`.
 - Text aliases need the same authorisation as explicit model names on every front door. Retiring a mode
   must also retire demand/advertisement, handle durable jobs and preserve keys without granting privileges.
 - Fish cannot pause inside a chunk. Its reference cache must not grow unbounded with unrelated projects;
-  candidate r11 disables that cache and fsyncs completed output/results. Triton 3.4 previously failed on
+  r11 disabled that cache and fsyncs completed output/results. Triton 3.4 previously failed on
   SM121a; keep the pinned tested runtime rather than substituting dependency versions.
+
+- **2026-11-09, content validation OOM (about 15:36 IST).** A 176-second FP32 Fish reference with
+  LTX weights cached reached 120.16 GiB of 121.69 GiB whole-box memory. Fish exhausted CUDA memory,
+  core was OOM-killed and ComfyUI was affected. An automatic retry after losing the video cache was
+  not a pass. Core r31/r32 now verifies idle Comfy eviction and waits for 60 GiB available before
+  fresh Fish work. Fish r12/r13 releases transient CUDA allocations before publishing completion;
+  reference caching is off and reference duration is capped at 180 seconds. The corrected long-reference
+  tests stayed below 97 GiB. Exact sizes/results and final image verification are in content-validation.md.
+- The first r31 preflight correctly refused a run when old Fish scratch allocations left only ~55 GiB
+  available. Failing before inference is safer than treating an asynchronous `/free` response as memory.
+- **Thermal pause must advance the checkpoint.** The first layered-image validation repeated a sampler
+  step 36 times and reached 92–94 C. Comfy r16 saves the updated latent and next step after completing
+  each step, preserving seeded random draws. CPU comparisons cover Euler and both ancestral variants.
+  The corrected layered run completed, but still reached 94.6 C and incurred long cooling waits. Keep
+  the 2200 MHz clock cap and thermal guard; the test does not prove hours of sustained load safe.
+- **Pause/cancel can arrive before inference exists.** A live Fish pause during memory preparation
+  received “not running”, then the chunk started and succeeded. Core r32 withdraws preparation on stop
+  commands, retries commands that race `/run`, and lets cancellation supersede an acknowledged pause.
+  A backend 409 does not acknowledge a stop. Regression tests cover these timing windows.

@@ -2,7 +2,7 @@ kind: media
 capabilities: [speech]
 models: [fish-drama-3]
 port: 10054
-memory_gib: 60  # candidate co-resident budget; live validation required before release
+memory_gib: 60  # admission budget; measured whole-box peaks in docs/content-validation.md
 slots: 1
 pause: finish
 family_cache: false
@@ -13,4 +13,4 @@ run: |
   -v ${models}/audio/fish-drama-3:/model:ro
   -v ${data}/jobs:/jobs
   -e HF_HUB_OFFLINE=1
-  karspark/fish-drama-3:3.0.0-r11 python job_server.py
+  karspark/fish-drama-3:3.0.0-r13 python job_server.py

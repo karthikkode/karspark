@@ -24,7 +24,15 @@ Normal ordering is:
 
 Only ComfyUI implements a family cache. Fish stays resident and never receives ComfyUI's `/v1/free`.
 Core verifies cache eviction before admitting a different large ComfyUI family; an unknown adopted
-cache is evicted before new work, but never while reattaching an already-running job.
+cache is evicted before new work, but never while reattaching an already-running job. Before a fresh
+Fish chunk, core also evicts any idle ComfyUI family. It checks the adapter's acknowledgement and waits
+up to 60 seconds for at least 60 GiB of whole-box available memory because ComfyUI unloads asynchronously.
+If headroom is still insufficient, the job fails before synthesis starts. Fish returns transient CUDA
+allocations after each chunk, keeping the next ComfyUI workload from inheriting a large allocator cache.
+A failed or unacknowledged eviction stops and verifies every affected backend; an unconfirmed stop
+keeps media blocked. Engine processes remain resident during successful cache handoffs. A user pause/cancel during memory
+preparation prevents inference from starting; a command racing backend admission is sent to the
+accepted run. Cancellation supersedes an earlier pause; a backend 409 is not a stop acknowledgement.
 
 - Compatible work in the winning priority class can go first: the resident family, small utilities,
   or work on the other resident engine. There is no required client submission order.
@@ -52,7 +60,7 @@ by Fish after the chunk finishes; a paused completed WAV is reused on resume.
 
 | work | safe point / saved state |
 |---|---|
-| diffusion sampling | sampler step: latent, sigmas, noise and step index |
+| diffusion sampling | completed Euler step: updated latent, sigmas, seeded noise and next step index |
 | multi-stage graphs | completed stage output; non-sampling work reaches the next supported boundary |
 | SeedVR2 video | temporal chunk boundary |
 | Fish narration | completed short chunk; WAV and result are written durably |
@@ -71,7 +79,9 @@ The hottest ACPI zone controls media admission: start below **80 C**, pause chec
 is still necessary: a temperature spike can outrun polling. See [lessons.md](lessons.md).
 
 `mode.thermal_hold` contains `since`, `hottest_c`, `resume_below_c`. Thermal hold time is unknown, so ETA
-is null rather than a fabricated zero. Guardrails do not prove the provisional combined memory budget.
+is null rather than a fabricated zero. Completed sampler steps are saved before a thermal pause, so
+resume makes progress instead of repeatedly evaluating the same hot step. Measured memory/thermal
+limits and the corrected incidents are recorded in [content-validation.md](content-validation.md).
 
 ## Queue projections and observability
 

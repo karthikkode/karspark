@@ -6,7 +6,7 @@
 | Full revision | `78e5ab79e49aa9a25abe8799eff2c4d73a1c3216` |
 | Weights | `~/models/audio/fish-drama-3` (41,502,571,262 bytes) |
 | Runtime | [Native ARM64 Fish Speech image](../../engines/fish-drama-3/README.md) |
-| Status | All 25 checkpoint files passed upstream checksum verification. The ARM64 image passed its FP8 kernel smoke test on GB10. Full checkpoint load and a reference-conditioned speech job passed through core r28 with runtime r5. Core r29 accepts reference transcripts up to 4,000 characters. Runtime r10 defaults to temperature 0.7, top-p 1.0, top-k 0 and `epsilon_cutoff` 0.001, and jobs can override them. |
+| Status | All 25 files passed upstream checksum verification. Runtime r13 uses the tested ARM64 FP8 path, disabled reference caching, durable results and per-chunk CUDA scratch cleanup. Defaults: temperature 0.7, top-p 1.0, top-k 0, `epsilon_cutoff` 0.001; jobs can override them. |
 
 Fish Audio specifies at least 48 GB GPU memory for the official FP8 weights. The pinned checkpoint includes its codec. Review the [license in the pinned checkpoint](https://huggingface.co/fishaudio/drama-3/blob/78e5ab79e49aa9a25abe8799eff2c4d73a1c3216/LICENSE) before production use.
 
@@ -20,19 +20,29 @@ Fish Speech uses `tools/api_server.py --llama-checkpoint-path /model --device cu
 
 Submit Fish jobs to core with `type=speech`, `model=fish-drama-3`, the reference file ID as `voice`, and its transcript as `voice_text`. The content mode keeps Fish beside ComfyUI and loads the checkpoint and serves one short chunk at a time through the internal job adapter. In the initial run on GB10, startup took about four minutes and the first cloned chunk took 40 seconds with a 41.3 GiB peak GPU allocation.
 
-## Candidate r30 / runtime r11
+## Deployed content runtime
 
-Recipe `fish-drama-3:speech`, loopback port 10054, in default `content` mode. Candidate budget and container
-RAM/swap cap: **60 GiB**; ComfyUI declares 50 GiB. These provisional values require combined whole-box GPU
-validation; prior individual peaks do not establish safety and container caps do not cover every possible
-CUDA allocation. r11 disables reference caching to prevent memory growing with project/reference churn,
-and fsyncs completed WAV/result data. It retains r10 sampling defaults and FP32 waveform decode.
+Recipe `fish-drama-3:speech`, image `karspark/fish-drama-3:3.0.0-r13`, loopback port 10054, in default
+`content` mode beside ComfyUI. The recipe declares a **60 GiB** budget and container RAM/swap cap;
+ComfyUI declares 50 GiB. Container limits alone do not bound every unified-memory CUDA allocation.
 
-`pause: finish` means mode transitions/preemption/thermal requests let the current short chunk finish.
-User pause/cancel is acknowledged after synthesis; resume reuses an existing completed WAV. One core job
-has 1..700 text characters and an uploaded voice plus exact transcript (up to 4000 characters). Core
-serializes Fish and all ComfyUI work on one shared GPU slot. Fish has no model-family eviction API.
+Runtime r13 disables reference caching, returns transient CUDA allocations after every chunk, and
+fsyncs completed WAV/result data. It retains r10 sampling defaults and FP32 waveform decoding.
+`pause: finish` lets a chunk finish for a transition, preemption or thermal request. User pause/cancel
+is acknowledged after synthesis; resume reuses a completed WAV. One job accepts 1–700 text characters,
+a voice recording of at most **180 seconds**, and its exact transcript (up to 4,000 characters).
 
-r11 is not deployed/benchmarked. Historical whole-box r10-era samples: typical 54.8 GiB, p99 64.8 GiB;
-older runtime outlier 87.4 GiB. Sampling every 10 seconds can miss peaks. Validate long chunks, FP32
-encoder requests, reference churn and LTX residency before promoting the release. See registry.md.
+Core serializes Fish and all ComfyUI work, including model loading. Before fresh Fish work it evicts
+an idle ComfyUI family, verifies acknowledgement, and waits up to 60 seconds for at least **60 GiB
+available whole-box memory**. Insufficient headroom fails the job before synthesis. Reattaching an
+executing job preserves sibling cache state. The Fish checkpoint stays loaded throughout content mode.
+
+The initial 2026-11-09 r30 validation OOM-killed core with LTX cached and a 176-second FP32 reference;
+an automatic retry after the cache was lost was not a pass. The r31 preflight then refused allocation
+safely because older Fish scratch memory remained reserved. Runtime r12 added per-chunk cleanup; r13 rejects malformed reference audio cleanly before starting inference.
+The corrected core r32/Fish r13 run synthesized 700 characters with a 176.03-second FP32 reference
+in 103.35 active seconds, peaking at 92.60 GiB whole-box use. A following short-reference chunk
+completed in 8.08 seconds at 59.59 GiB peak. Both passed on their first attempt without OOM/restart.
+See [content-validation.md](../../docs/content-validation.md) for exact inputs, thermal limits,
+startup/runtime costs and the release evidence. Older r10 whole-box samples (54.8 GiB typical,
+64.8 GiB p99, older outlier 87.4 GiB) came from a different residency profile and are historical only.

@@ -15,7 +15,8 @@ the contract, [api.md](api.md) for HTTP, [mcp.md](mcp.md) for tools.
   boundary or finishes Fish's chunk and switches. Content jobs wait during text and resume automatically
   after the 30-minute text idle hold. An owner may explicitly change modes sooner.
 
-These are the candidate r30 rules; [registry.md](registry.md) records deployment/validation status.
+See [registry.md](registry.md) for the deployed versions and [content-validation.md](content-validation.md)
+for measured workloads, transition timings and limits.
 Retired coldcall, planner and audio-audit modes are not available. Do not call their old routes/models.
 
 ## Submit and collect
@@ -47,7 +48,7 @@ the owner's text session takes precedence. One project cannot hold an endless fa
 | upscale | `upscale_image`, `upscale_video`: SeedVR2, ESRGAN or FLUX refine where supported |
 | helpers | `remove_background` (BiRefNet), `estimate_depth` (DA3), `inpaint_image` (LaMa) |
 
-Fish requires `text` (1–700 characters per chunk), an uploaded voice recording's file ID, its exact
+Fish requires `text` (1–700 characters per chunk), an uploaded voice recording's file ID (at most 180 seconds), its exact
 `voice_text` transcript (up to 4,000 characters), and optionally a fixed seed/sampling controls. It
 finishes each chunk before yielding; there is no mid-chunk pause guarantee. IndexTTS retains its built-in
 `narrator-male` voice and existing cloning parameters. Videos are silent by default; `audio="sfx"` adds
@@ -68,9 +69,10 @@ Use `status`, `queue`, `get_job`, `list_jobs`, `job_events`, `list_models` and `
   “painterly”, “watercolor” and “texture” literally. Verify outputs with your own model/user review.
 - Reuse an image output for upscale, matte, depth and fill. `inpaint_image(auto_mask="foreground")`
   supplies the clean background for parallax; big reveals may need a Klein edit instead of LaMa.
-- Historical timings are workload-specific: Klein keyframes ~18–25 s, helpers ~1–3 s, short LTX clips
-  ~100–190 s before cooling. These are not co-resident r30 benchmarks. Consult the recipe READMEs and
-  registry for the measured runtime and workload before estimating a project.
+- Measured content workloads: Klein 512²/4 steps ~11 s, helpers at 2048² ~2–4 s, LTX
+  1280×704/5 s with SFX ~126 s, Fish 700 characters with a 176-second FP32 reference ~103 s.
+  Load/cooling waits are additional. See [content-validation.md](content-validation.md) for exact
+  runtimes, memory peaks, tested sizes and limitations before estimating a project.
 
 ## Errors and pauses
 

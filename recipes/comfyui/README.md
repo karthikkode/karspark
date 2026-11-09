@@ -1,15 +1,15 @@
 # comfyui (images, layers, video, speech)
 
-One container, `karspark/comfyui:0.42.4-r15` ([engine](../../engines/comfyui/README.md)), serves every
+One container, `karspark/comfyui:0.42.4-r16` ([engine](../../engines/comfyui/README.md)), serves every
 diffusion model. Weights are read-only from `~/models` via `extra_model_paths.yaml`. The graphs live in
 [workflows.py](../../engines/comfyui/adapter/workflows.py). Each one is the official ComfyUI template
 for that model, flattened, and checked with `scripts/validate-comfy-graphs.sh`.
 
-Status: r15 has historical GPU validation (measurements below). Candidate core r30 puts this recipe
-in `content` beside Fish, with a **provisional 50 GiB budget/cap**. Combined startup, cached and execution
-peaks require approved live validation before normal use. No co-resident performance claim is made.
-Port 10020 stays loopback-only. The internal job API is for core; callers use core jobs/MCP.
-`family_cache: true` enables verified cache eviction; `pause: checkpoint` preserves supported boundaries.
+Status: r16 is the content-mode runtime beside Fish. It fixes repeated thermal pauses so a completed
+sampler step is checkpointed with the updated latent and next step. Core r32 serializes all media
+preparation/inference and frees idle ComfyUI weights before Fish allocation. The recipe declares a
+**50 GiB admission budget/cap**. Live results and limits are in
+[content-validation.md](../../docs/content-validation.md); the older r15 timings below are historical.
 
 ## Models
 
@@ -78,7 +78,7 @@ loaded next to the diffusion models, so they never cost a family swap.
 {"type": "inpaint", "image": "<file_id>", "mask": "<file_id>", "grow": 16}   // mask: white = fill
 ```
 
-**Speech** (`speech`): a WAV, 22.05 kHz mono. The only source of voices (videos stay silent; mux it on).
+**Speech** (`speech`): a WAV, 22.05 kHz mono. IndexTTS narration; Fish is another speech recipe. Video is silent by default or carries SFX when requested; mux narration separately.
 
 ```jsonc
 {"text": "Paragraph one.\n\nParagraph two.", "voice": "narrator-male", "lang": "EN", "pause_ms": 600, "seed": 7}
@@ -122,9 +122,13 @@ loaded next to the diffusion models, so they never cost a family swap.
   RealESRGAN per frame and then a GPU resize to the scale (r11): no diffusion and no new texture, the anime path to 4K. It holds
   every 4x frame at once (~170 MB each at 1280x704), so clips over ~8 s at 720p risk running out of memory.
 
-Candidate runs in mode `content` with Fish (110 GiB declared together; unvalidated combined peaks). ComfyUI loads weights on demand, and core frees the
-previous family before a different one runs: about 34 GB for FLUX.2, 30 GB for
-Qwen-Image-Layered, and 40 GB for LTX-2.5.
+Runs in mode `content` with Fish (110 GiB declared together). ComfyUI loads weights on demand, and core
+frees the previous family before a different one runs: historical family sizes were about 34 GB for
+FLUX.2, 30 GB for Qwen-Image-Layered and 40 GB for LTX-2.5. Current whole-box measurements and their
+limits are in [content-validation.md](../../docs/content-validation.md). The corrected core r32/Fish r13/
+ComfyUI r16 run rendered LTX 1280×704, 5 s/24 fps with sound effects in 125.95 active seconds at
+98.12 GiB whole-box peak (85.0 °C hottest ACPI zone). A separate ComfyUI pause/resume case
+completed in 47.35 active seconds at 96.42 GiB peak. These are tested inputs, not bounds for API maxima.
 
 ## Measured (2026-10-24, a 5 min narrated anime film: 60 shots, 304 s)
 
@@ -145,3 +149,7 @@ Qwen-Image-Layered, and 40 GB for LTX-2.5.
 
 The GPU ran at 82–90 C with the hottest ACPI zone at 90–97 C during back-to-back LTX clips. That run ended in a
 hard power-off (docs/lessons.md).
+
+Core r32 frees the idle ComfyUI family before fresh Fish work to protect reference-encoding headroom.
+The ComfyUI process stays resident; later image/video work reloads its family. The 2026-11-09 r30
+validation OOM and corrected workload results are recorded in the validation report.

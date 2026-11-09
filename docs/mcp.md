@@ -88,7 +88,7 @@ and when the status changes (coalesced to at most one a second).
 5. Need the GPU for something urgent? `pause_job` the video, and `resume_job` later. Nothing is lost.
 
 
-## Two-mode contract (candidate r30)
+## Two-mode contract
 
 Content is default (Fish + ComfyUI, one shared media slot). Core owns scheduling and family batching.
 Project agents should plan with their own model; `generate_text`, including `as_job=true`, requires

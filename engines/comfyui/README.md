@@ -1,6 +1,6 @@
 # Engine: comfyui
 
-Image `karspark/comfyui:0.42.4-r14`, built by `scripts/build-images.sh` from the [Dockerfile](Dockerfile):
+Image `karspark/comfyui:0.42.4-r16`, built by `scripts/build-images.sh` from the [Dockerfile](Dockerfile):
 
 - `python:3.12-slim` (pinned digest) + torch **2.13.0+cu130**, torchvision 0.28.0, torchaudio 2.11.0,
   comfy-kitchen 0.2.39 (built 2026-10-22, 6.9 GB; full set in `/opt/pip-freeze.txt` inside the image)
@@ -16,6 +16,9 @@ Image `karspark/comfyui:0.42.4-r14`, built by `scripts/build-images.sh` from the
   `progress.json` each step; when `PAUSE` exists it saves the latent and step to `ckpt/` and stops. Running the
   same job again skips finished stages (`*.done.pt`) and continues the interrupted one from its saved step
   (ancestral noise is fast-forwarded, so the result matches an uninterrupted run)
+- r16: Euler checkpoints save after the completed latent update. Thermal resumes always advance a step,
+  avoiding repeated re-evaluation of the same hot step. CPU checks compare repeated pause/resume
+  against uninterrupted Euler and seeded ancestral output, including rectified-flow sampling.
 - r15: the 2.5D helpers. `KarsparkInpaint` (LaMa through spandrel, which ComfyUI already bundles) and model
   folders for ComfyUI's native BiRefNet `RemoveBackground` and Depth Anything 3 nodes (`background_removal`,
   `geometry_estimation`, `inpaint` in `extra_model_paths.yaml`). No new Python packages.

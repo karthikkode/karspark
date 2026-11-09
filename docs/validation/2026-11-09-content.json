@@ -1,0 +1,3246 @@
+{
+  "schema_version": 1,
+  "release_date": "2026-11-09",
+  "status": "passed",
+  "endpoint": "http://100.101.249.74:8080",
+  "runtime_versions": {
+    "core": "karspark/core:0.1.0-r32",
+    "fish": "karspark/fish-drama-3:3.0.0-r13",
+    "comfy": "karspark/comfyui:0.42.4-r16"
+  },
+  "automated_checks": {
+    "core_pytest": 84,
+    "comfy_graph_cases": 26,
+    "sampler_pause_equivalence_cases": 3,
+    "fish_adapter_cpu_checks": [
+      "scratch cleanup success/pause/cancel/failure",
+      "durable WAV resume",
+      "reference duration limit 180 seconds",
+      "malformed audio rejected before inference"
+    ]
+  },
+  "measurement": {
+    "interval_seconds": 1,
+    "memory": "/proc/meminfo MemTotal-MemAvailable",
+    "temperature": "maximum thermal_zone temp",
+    "total_memory_gib": 121.68770599365234,
+    "caveats": [
+      "sampled peaks can miss short spikes",
+      "file probes verify structure, not subjective quality",
+      "initial coverage uses older images; corrected r12/r13 runs establish final memory policy"
+    ]
+  },
+  "workloads": [
+    {
+      "label": "reference",
+      "job_id": "job_c6c975f48b084552",
+      "kind": "speech",
+      "model": "indextts-2.5",
+      "state": "succeeded",
+      "attempts": 1,
+      "active_seconds": 42.184,
+      "created_utc": "2026-11-09T09:37:16.777594+00:00",
+      "started_utc": "2026-11-09T09:37:16.782103+00:00",
+      "finished_utc": "2026-11-09T09:37:58.967162+00:00",
+      "parameters": {
+        "model": "indextts-2.5",
+        "seed": 42,
+        "text_chars": 157
+      },
+      "measurement_scope": "whole box; includes cooling and pause gaps between started and finished",
+      "sample_count": 41,
+      "peak_used_gib": 63.334,
+      "hottest_acpi_c": 75.4,
+      "outputs": [
+        {
+          "file_id": "file_167958c4ab5c4ab7",
+          "bytes": 408620,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "pcm_s16le",
+              "codec_type": "audio",
+              "sample_rate": "22050",
+              "channels": 1
+            }
+          ],
+          "format": {
+            "duration": "9.264762"
+          }
+        }
+      ],
+      "versions": {
+        "core": "r30",
+        "fish": "r10/r11",
+        "comfy": "r15/r16",
+        "note": "initial feature coverage, not final memory-policy validation"
+      }
+    },
+    {
+      "label": "klein-small",
+      "job_id": "job_eface57111cc41b6",
+      "kind": "image",
+      "model": "flux3-klein",
+      "state": "succeeded",
+      "attempts": 1,
+      "active_seconds": 10.562,
+      "created_utc": "2026-11-09T09:38:01.222702+00:00",
+      "started_utc": "2026-11-09T09:38:59.411083+00:00",
+      "finished_utc": "2026-11-09T09:39:09.973008+00:00",
+      "parameters": {
+        "model": "flux3-klein",
+        "size": "512x512",
+        "steps": 4,
+        "seed": 42
+      },
+      "measurement_scope": "whole box; includes cooling and pause gaps between started and finished",
+      "sample_count": 10,
+      "peak_used_gib": 65.034,
+      "hottest_acpi_c": 61.0,
+      "outputs": [
+        {
+          "file_id": "file_426f14d83ad74435",
+          "bytes": 288795,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "png",
+              "codec_type": "video",
+              "width": 512,
+              "height": 512
+            }
+          ],
+          "format": {}
+        }
+      ],
+      "versions": {
+        "core": "r30",
+        "fish": "r10/r11",
+        "comfy": "r15/r16",
+        "note": "initial feature coverage, not final memory-policy validation"
+      }
+    },
+    {
+      "label": "klein-normal",
+      "job_id": "job_c10aa76901e74dab",
+      "kind": "image",
+      "model": "flux3-klein",
+      "state": "succeeded",
+      "attempts": 1,
+      "active_seconds": 14.069,
+      "created_utc": "2026-11-09T09:44:05.824811+00:00",
+      "started_utc": "2026-11-09T09:44:05.830498+00:00",
+      "finished_utc": "2026-11-09T09:44:19.900115+00:00",
+      "parameters": {
+        "model": "flux3-klein",
+        "size": "1280x704",
+        "steps": 16,
+        "seed": 42
+      },
+      "measurement_scope": "whole box; includes cooling and pause gaps between started and finished",
+      "sample_count": 13,
+      "peak_used_gib": 66.614,
+      "hottest_acpi_c": 78.5,
+      "outputs": [
+        {
+          "file_id": "file_1d6c0511422f4881",
+          "bytes": 1056330,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "png",
+              "codec_type": "video",
+              "width": 1280,
+              "height": 704
+            }
+          ],
+          "format": {}
+        }
+      ],
+      "versions": {
+        "core": "r30",
+        "fish": "r10/r11",
+        "comfy": "r15/r16",
+        "note": "initial feature coverage, not final memory-policy validation"
+      }
+    },
+    {
+      "label": "flux-default",
+      "job_id": "job_d82e0b67b90540c3",
+      "kind": "image",
+      "model": "flux2-dev",
+      "state": "succeeded",
+      "attempts": 1,
+      "active_seconds": 75.571,
+      "created_utc": "2026-11-09T09:44:28.480582+00:00",
+      "started_utc": "2026-11-09T09:45:20.643057+00:00",
+      "finished_utc": "2026-11-09T09:46:36.216543+00:00",
+      "parameters": {
+        "model": "flux2-dev",
+        "size": "1280x704",
+        "seed": 42
+      },
+      "measurement_scope": "whole box; includes cooling and pause gaps between started and finished",
+      "sample_count": 74,
+      "peak_used_gib": 94.262,
+      "hottest_acpi_c": 83.1,
+      "outputs": [
+        {
+          "file_id": "file_3ee45de696c24148",
+          "bytes": 1522420,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "png",
+              "codec_type": "video",
+              "width": 1280,
+              "height": 704
+            }
+          ],
+          "format": {}
+        }
+      ],
+      "versions": {
+        "core": "r30",
+        "fish": "r10/r11",
+        "comfy": "r15/r16",
+        "note": "initial feature coverage, not final memory-policy validation"
+      }
+    },
+    {
+      "label": "layers-small",
+      "job_id": "job_f771120004e0416e",
+      "kind": "layers",
+      "model": "qwen-image-layered",
+      "state": "succeeded",
+      "attempts": 38,
+      "active_seconds": 470.929,
+      "created_utc": "2026-11-09T09:46:40.864796+00:00",
+      "started_utc": "2026-11-09T09:47:37.024049+00:00",
+      "finished_utc": "2026-11-09T10:01:36.500103+00:00",
+      "parameters": {
+        "model": "qwen-image-layered",
+        "layers": 4,
+        "resolution": 640,
+        "seed": 42
+      },
+      "measurement_scope": "whole box; includes cooling and pause gaps between started and finished",
+      "sample_count": 828,
+      "peak_used_gib": 87.693,
+      "hottest_acpi_c": 94.6,
+      "outputs": [
+        {
+          "file_id": "file_bdfd1a8b61094d6a",
+          "bytes": 482393,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "png",
+              "codec_type": "video",
+              "width": 640,
+              "height": 640
+            }
+          ],
+          "format": {}
+        },
+        {
+          "file_id": "file_9147c09e369041f5",
+          "bytes": 331538,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "png",
+              "codec_type": "video",
+              "width": 640,
+              "height": 640
+            }
+          ],
+          "format": {}
+        },
+        {
+          "file_id": "file_1e50268d2e484876",
+          "bytes": 342483,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "png",
+              "codec_type": "video",
+              "width": 640,
+              "height": 640
+            }
+          ],
+          "format": {}
+        },
+        {
+          "file_id": "file_55b530103beb43db",
+          "bytes": 314329,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "png",
+              "codec_type": "video",
+              "width": 640,
+              "height": 640
+            }
+          ],
+          "format": {}
+        }
+      ],
+      "versions": {
+        "core": "r30",
+        "fish": "r10/r11",
+        "comfy": "r15/r16",
+        "note": "initial feature coverage, not final memory-policy validation"
+      }
+    },
+    {
+      "label": "ltx-small",
+      "job_id": "job_0cfa3bca91eb444e",
+      "kind": "video",
+      "model": "ltx-2.5",
+      "state": "succeeded",
+      "attempts": 1,
+      "active_seconds": 46.291,
+      "created_utc": "2026-11-09T09:39:30.814287+00:00",
+      "started_utc": "2026-11-09T09:40:10.954754+00:00",
+      "finished_utc": "2026-11-09T09:40:57.246468+00:00",
+      "parameters": {
+        "model": "ltx-2.5",
+        "size": "512x384",
+        "duration": 2,
+        "fps": 24,
+        "seed": 42
+      },
+      "measurement_scope": "whole box; includes cooling and pause gaps between started and finished",
+      "sample_count": 46,
+      "peak_used_gib": 96.146,
+      "hottest_acpi_c": 69.8,
+      "outputs": [
+        {
+          "file_id": "file_cfda488cb36d4189",
+          "bytes": 169834,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "h264",
+              "codec_type": "video",
+              "width": 512,
+              "height": 384,
+              "nb_frames": "49"
+            }
+          ],
+          "format": {
+            "duration": "2.041667"
+          }
+        }
+      ],
+      "versions": {
+        "core": "r30",
+        "fish": "r10/r11",
+        "comfy": "r15/r16",
+        "note": "initial feature coverage, not final memory-policy validation"
+      }
+    },
+    {
+      "label": "ltx-normal",
+      "job_id": "job_16ae0d479dc74963",
+      "kind": "video",
+      "model": "ltx-2.5",
+      "state": "succeeded",
+      "attempts": 1,
+      "active_seconds": 128.229,
+      "created_utc": "2026-11-09T10:02:55.048684+00:00",
+      "started_utc": "2026-11-09T10:03:50.196759+00:00",
+      "finished_utc": "2026-11-09T10:05:58.427796+00:00",
+      "parameters": {
+        "model": "ltx-2.5",
+        "size": "1280x720",
+        "duration": 5,
+        "fps": 24,
+        "audio": "sfx",
+        "seed": 42,
+        "normalized_size": "1280x704"
+      },
+      "measurement_scope": "whole box; includes cooling and pause gaps between started and finished",
+      "sample_count": 126,
+      "peak_used_gib": 98.903,
+      "hottest_acpi_c": 87.1,
+      "outputs": [
+        {
+          "file_id": "file_be6859649a4e479c",
+          "bytes": 877136,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "h264",
+              "codec_type": "video",
+              "width": 1280,
+              "height": 704,
+              "nb_frames": "121"
+            },
+            {
+              "codec_name": "aac",
+              "codec_type": "audio",
+              "sample_rate": "48000",
+              "channels": 2,
+              "nb_frames": "236"
+            }
+          ],
+          "format": {
+            "duration": "5.041667"
+          }
+        }
+      ],
+      "versions": {
+        "core": "r30",
+        "fish": "r10/r11",
+        "comfy": "r15/r16",
+        "note": "initial feature coverage, not final memory-policy validation"
+      }
+    },
+    {
+      "label": "ltx-cached",
+      "job_id": "job_af013ca70d4d4cec",
+      "kind": "video",
+      "model": "ltx-2.5",
+      "state": "succeeded",
+      "attempts": 1,
+      "active_seconds": 49.381,
+      "created_utc": "2026-11-09T09:41:11.162450+00:00",
+      "started_utc": "2026-11-09T09:41:11.178331+00:00",
+      "finished_utc": "2026-11-09T09:42:00.560893+00:00",
+      "parameters": {
+        "model": "ltx-2.5",
+        "size": "768x512",
+        "duration": 5,
+        "fps": 24,
+        "seed": 43
+      },
+      "measurement_scope": "whole box; includes cooling and pause gaps between started and finished",
+      "sample_count": 48,
+      "peak_used_gib": 98.275,
+      "hottest_acpi_c": 78.8,
+      "outputs": [
+        {
+          "file_id": "file_e15ed38602534637",
+          "bytes": 1020584,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "h264",
+              "codec_type": "video",
+              "width": 768,
+              "height": 512,
+              "nb_frames": "121"
+            }
+          ],
+          "format": {
+            "duration": "5.041667"
+          }
+        }
+      ],
+      "versions": {
+        "core": "r30",
+        "fish": "r10/r11",
+        "comfy": "r15/r16",
+        "note": "initial feature coverage, not final memory-policy validation"
+      }
+    },
+    {
+      "label": "fish-small",
+      "job_id": "job_34e2f2f9d8634a04",
+      "kind": "speech",
+      "model": "fish-drama-3",
+      "state": "succeeded",
+      "attempts": 1,
+      "active_seconds": 8.109,
+      "created_utc": "2026-11-09T09:39:18.512980+00:00",
+      "started_utc": "2026-11-09T09:39:18.518659+00:00",
+      "finished_utc": "2026-11-09T09:39:26.627568+00:00",
+      "parameters": {
+        "model": "fish-drama-3",
+        "seed": 42,
+        "text_chars": 81
+      },
+      "measurement_scope": "whole box; includes cooling and pause gaps between started and finished",
+      "sample_count": 8,
+      "peak_used_gib": 65.595,
+      "hottest_acpi_c": 66.4,
+      "outputs": [
+        {
+          "file_id": "file_bd17425e62d84e9d",
+          "bytes": 434220,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "pcm_s16le",
+              "codec_type": "audio",
+              "sample_rate": "44100",
+              "channels": 1
+            }
+          ],
+          "format": {
+            "duration": "4.922630"
+          }
+        }
+      ],
+      "versions": {
+        "core": "r30",
+        "fish": "r10/r11",
+        "comfy": "r15/r16",
+        "note": "initial feature coverage, not final memory-policy validation"
+      }
+    },
+    {
+      "label": "fish-long",
+      "job_id": "job_82a75e98598246bb",
+      "kind": "speech",
+      "model": "fish-drama-3",
+      "state": "succeeded",
+      "attempts": 1,
+      "active_seconds": 65.306,
+      "created_utc": "2026-11-09T09:42:07.441930+00:00",
+      "started_utc": "2026-11-09T09:42:07.450607+00:00",
+      "finished_utc": "2026-11-09T09:43:12.757116+00:00",
+      "parameters": {
+        "model": "fish-drama-3",
+        "fp32_encoder": true,
+        "seed": 44,
+        "text_chars": 700
+      },
+      "measurement_scope": "whole box; includes cooling and pause gaps between started and finished",
+      "sample_count": 64,
+      "peak_used_gib": 109.755,
+      "hottest_acpi_c": 77.7,
+      "outputs": [
+        {
+          "file_id": "file_cda22ab633fb4f4a",
+          "bytes": 4386860,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "pcm_s16le",
+              "codec_type": "audio",
+              "sample_rate": "44100",
+              "channels": 1
+            }
+          ],
+          "format": {
+            "duration": "49.737143"
+          }
+        }
+      ],
+      "versions": {
+        "core": "r30",
+        "fish": "r10/r11",
+        "comfy": "r15/r16",
+        "note": "initial feature coverage, not final memory-policy validation"
+      }
+    },
+    {
+      "label": "fish-new-reference",
+      "job_id": "job_3b8e94019bd54b41",
+      "kind": "speech",
+      "model": "fish-drama-3",
+      "state": "succeeded",
+      "attempts": 1,
+      "active_seconds": 10.082,
+      "created_utc": "2026-11-09T09:43:13.765441+00:00",
+      "started_utc": "2026-11-09T09:43:13.770771+00:00",
+      "finished_utc": "2026-11-09T09:43:23.852893+00:00",
+      "parameters": {
+        "model": "fish-drama-3",
+        "seed": 45,
+        "text_chars": 118
+      },
+      "measurement_scope": "whole box; includes cooling and pause gaps between started and finished",
+      "sample_count": 10,
+      "peak_used_gib": 93.492,
+      "hottest_acpi_c": 75.7,
+      "outputs": [
+        {
+          "file_id": "file_c84104f9b6c54c7f",
+          "bytes": 684076,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "pcm_s16le",
+              "codec_type": "audio",
+              "sample_rate": "44100",
+              "channels": 1
+            }
+          ],
+          "format": {
+            "duration": "7.755465"
+          }
+        }
+      ],
+      "versions": {
+        "core": "r30",
+        "fish": "r10/r11",
+        "comfy": "r15/r16",
+        "note": "initial feature coverage, not final memory-policy validation"
+      }
+    },
+    {
+      "label": "upscale-large",
+      "job_id": "job_32634ed46ffd4dd5",
+      "kind": "upscale_image",
+      "model": "esrgan-anime",
+      "state": "succeeded",
+      "attempts": 1,
+      "active_seconds": 1.905,
+      "created_utc": "2026-11-09T09:43:25.710335+00:00",
+      "started_utc": "2026-11-09T09:43:25.715509+00:00",
+      "finished_utc": "2026-11-09T09:43:27.621483+00:00",
+      "parameters": {
+        "model": "esrgan-anime",
+        "scale": 4,
+        "seed": 42
+      },
+      "measurement_scope": "whole box; includes cooling and pause gaps between started and finished",
+      "sample_count": 2,
+      "peak_used_gib": 57.42,
+      "hottest_acpi_c": 74.8,
+      "outputs": [
+        {
+          "file_id": "file_c0d9c7274cce4661",
+          "bytes": 2361104,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "png",
+              "codec_type": "video",
+              "width": 2048,
+              "height": 2048
+            }
+          ],
+          "format": {}
+        }
+      ],
+      "versions": {
+        "core": "r30",
+        "fish": "r10/r11",
+        "comfy": "r15/r16",
+        "note": "initial feature coverage, not final memory-policy validation"
+      }
+    },
+    {
+      "label": "seedvr2-small",
+      "job_id": "job_50ecbad7cd554c68",
+      "kind": "upscale_image",
+      "model": "seedvr2-7b",
+      "state": "succeeded",
+      "attempts": 1,
+      "active_seconds": 12.236,
+      "created_utc": "2026-11-09T10:01:43.298002+00:00",
+      "started_utc": "2026-11-09T10:02:37.454484+00:00",
+      "finished_utc": "2026-11-09T10:02:49.692173+00:00",
+      "parameters": {
+        "model": "seedvr2-7b",
+        "scale": 2,
+        "seed": 42
+      },
+      "measurement_scope": "whole box; includes cooling and pause gaps between started and finished",
+      "sample_count": 12,
+      "peak_used_gib": 73.079,
+      "hottest_acpi_c": 69.0,
+      "outputs": [
+        {
+          "file_id": "file_4f156c6164494040",
+          "bytes": 1288818,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "png",
+              "codec_type": "video",
+              "width": 1024,
+              "height": 1024
+            }
+          ],
+          "format": {}
+        }
+      ],
+      "versions": {
+        "core": "r30",
+        "fish": "r10/r11",
+        "comfy": "r15/r16",
+        "note": "initial feature coverage, not final memory-policy validation"
+      }
+    },
+    {
+      "label": "utilities-0",
+      "job_id": "job_3b42bad1462d499f",
+      "kind": "remove_background",
+      "model": "birefnet",
+      "state": "succeeded",
+      "attempts": 1,
+      "active_seconds": 1.968,
+      "created_utc": "2026-11-09T09:43:37.666002+00:00",
+      "started_utc": "2026-11-09T09:43:37.682957+00:00",
+      "finished_utc": "2026-11-09T09:43:39.650915+00:00",
+      "parameters": {
+        "model": "birefnet",
+        "seed": 1231285267
+      },
+      "measurement_scope": "whole box; includes cooling and pause gaps between started and finished",
+      "sample_count": 2,
+      "peak_used_gib": 58.703,
+      "hottest_acpi_c": 69.0,
+      "outputs": [
+        {
+          "file_id": "file_de25d1bb230f4225",
+          "bytes": 57186,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "png",
+              "codec_type": "video",
+              "width": 2048,
+              "height": 2048
+            }
+          ],
+          "format": {}
+        },
+        {
+          "file_id": "file_d5ba13d14ad748d2",
+          "bytes": 2744624,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "png",
+              "codec_type": "video",
+              "width": 2048,
+              "height": 2048
+            }
+          ],
+          "format": {}
+        }
+      ],
+      "versions": {
+        "core": "r30",
+        "fish": "r10/r11",
+        "comfy": "r15/r16",
+        "note": "initial feature coverage, not final memory-policy validation"
+      }
+    },
+    {
+      "label": "utilities-1",
+      "job_id": "job_bf4a06e9d683445f",
+      "kind": "depth",
+      "model": "da3-mono-large",
+      "state": "succeeded",
+      "attempts": 1,
+      "active_seconds": 2.318,
+      "created_utc": "2026-11-09T09:43:37.668597+00:00",
+      "started_utc": "2026-11-09T09:43:39.653804+00:00",
+      "finished_utc": "2026-11-09T09:43:41.972133+00:00",
+      "parameters": {
+        "model": "da3-mono-large",
+        "seed": 719618663
+      },
+      "measurement_scope": "whole box; includes cooling and pause gaps between started and finished",
+      "sample_count": 2,
+      "peak_used_gib": 58.674,
+      "hottest_acpi_c": 66.8,
+      "outputs": [
+        {
+          "file_id": "file_f2e5ee447ae34d99",
+          "bytes": 186292,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "png",
+              "codec_type": "video",
+              "width": 2048,
+              "height": 2048
+            }
+          ],
+          "format": {}
+        },
+        {
+          "file_id": "file_3fca30431a754855",
+          "bytes": 13293,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "png",
+              "codec_type": "video",
+              "width": 2048,
+              "height": 2048
+            }
+          ],
+          "format": {}
+        }
+      ],
+      "versions": {
+        "core": "r30",
+        "fish": "r10/r11",
+        "comfy": "r15/r16",
+        "note": "initial feature coverage, not final memory-policy validation"
+      }
+    },
+    {
+      "label": "utilities-2",
+      "job_id": "job_2746389d1c454098",
+      "kind": "inpaint",
+      "model": "lama",
+      "state": "succeeded",
+      "attempts": 1,
+      "active_seconds": 4.115,
+      "created_utc": "2026-11-09T09:43:37.669632+00:00",
+      "started_utc": "2026-11-09T09:43:41.975493+00:00",
+      "finished_utc": "2026-11-09T09:43:46.090992+00:00",
+      "parameters": {
+        "model": "lama",
+        "auto_mask": "foreground",
+        "seed": 2126017635
+      },
+      "measurement_scope": "whole box; includes cooling and pause gaps between started and finished",
+      "sample_count": 5,
+      "peak_used_gib": 62.053,
+      "hottest_acpi_c": 72.2,
+      "outputs": [
+        {
+          "file_id": "file_5d54d214cb9f4085",
+          "bytes": 2462656,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "png",
+              "codec_type": "video",
+              "width": 2048,
+              "height": 2048
+            }
+          ],
+          "format": {}
+        }
+      ],
+      "versions": {
+        "core": "r30",
+        "fish": "r10/r11",
+        "comfy": "r15/r16",
+        "note": "initial feature coverage, not final memory-policy validation"
+      }
+    },
+    {
+      "label": "utilities-3",
+      "job_id": "job_4b2ac6f6314d4665",
+      "kind": "upscale_video",
+      "model": "esrgan-animevideo",
+      "state": "succeeded",
+      "attempts": 1,
+      "active_seconds": 2.352,
+      "created_utc": "2026-11-09T09:43:37.670778+00:00",
+      "started_utc": "2026-11-09T09:43:46.094718+00:00",
+      "finished_utc": "2026-11-09T09:43:48.448302+00:00",
+      "parameters": {
+        "model": "esrgan-animevideo",
+        "scale": 2,
+        "seed": 143562282
+      },
+      "measurement_scope": "whole box; includes cooling and pause gaps between started and finished",
+      "sample_count": 2,
+      "peak_used_gib": 58.569,
+      "hottest_acpi_c": 72.0,
+      "outputs": [
+        {
+          "file_id": "file_80d144aed4864318",
+          "bytes": 468460,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "h264",
+              "codec_type": "video",
+              "width": 1024,
+              "height": 768,
+              "nb_frames": "49"
+            }
+          ],
+          "format": {
+            "duration": "2.041667"
+          }
+        }
+      ],
+      "versions": {
+        "core": "r30",
+        "fish": "r10/r11",
+        "comfy": "r15/r16",
+        "note": "initial feature coverage, not final memory-policy validation"
+      }
+    },
+    {
+      "label": "utilities-4",
+      "job_id": "job_4b2eafec04b54028",
+      "kind": "speech",
+      "model": "fish-drama-3",
+      "state": "succeeded",
+      "attempts": 1,
+      "active_seconds": 7.087,
+      "created_utc": "2026-11-09T09:43:37.672396+00:00",
+      "started_utc": "2026-11-09T09:43:48.454847+00:00",
+      "finished_utc": "2026-11-09T09:43:55.541801+00:00",
+      "parameters": {
+        "model": "fish-drama-3",
+        "seed": 46,
+        "text_chars": 78
+      },
+      "measurement_scope": "whole box; includes cooling and pause gaps between started and finished",
+      "sample_count": 7,
+      "peak_used_gib": 58.572,
+      "hottest_acpi_c": 72.9,
+      "outputs": [
+        {
+          "file_id": "file_c1e6aa4b59a14135",
+          "bytes": 446508,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "pcm_s16le",
+              "codec_type": "audio",
+              "sample_rate": "44100",
+              "channels": 1
+            }
+          ],
+          "format": {
+            "duration": "5.061950"
+          }
+        }
+      ],
+      "versions": {
+        "core": "r30",
+        "fish": "r10/r11",
+        "comfy": "r15/r16",
+        "note": "initial feature coverage, not final memory-policy validation"
+      }
+    },
+    {
+      "label": "r12-comfy-pause-resume",
+      "job_id": "job_b8c1570df9184041",
+      "kind": "video",
+      "model": "ltx-2.5",
+      "state": "succeeded",
+      "attempts": 2,
+      "active_seconds": 45.85,
+      "created_utc": "2026-11-09T10:36:02.963269+00:00",
+      "started_utc": "2026-11-09T10:36:02.965498+00:00",
+      "finished_utc": "2026-11-09T10:36:52.064704+00:00",
+      "parameters": {
+        "model": "ltx-2.5",
+        "size": "512x384",
+        "duration": 2,
+        "fps": 24,
+        "seed": 47
+      },
+      "measurement_scope": "whole box; includes cooling and pause gaps between started and finished",
+      "sample_count": 49,
+      "peak_used_gib": 96.627,
+      "hottest_acpi_c": 79.5,
+      "outputs": [
+        {
+          "file_id": "file_2fd5fc7a7cb14868",
+          "bytes": 198376,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "h264",
+              "codec_type": "video",
+              "width": 512,
+              "height": 384,
+              "nb_frames": "49"
+            }
+          ],
+          "format": {
+            "duration": "2.041667"
+          }
+        }
+      ],
+      "versions": {
+        "core": "r31",
+        "fish": "r12",
+        "comfy": "r16"
+      }
+    },
+    {
+      "label": "r12-fish-long-reference",
+      "job_id": "job_bb31165cc396467c",
+      "kind": "speech",
+      "model": "fish-drama-3",
+      "state": "succeeded",
+      "attempts": 1,
+      "active_seconds": 43.239,
+      "created_utc": "2026-11-09T10:33:40.414610+00:00",
+      "started_utc": "2026-11-09T10:33:40.426643+00:00",
+      "finished_utc": "2026-11-09T10:34:23.666354+00:00",
+      "parameters": {
+        "model": "fish-drama-3",
+        "seed": 47,
+        "fp32_encoder": true,
+        "text_chars": 133,
+        "reference_seconds": 176.03047619047618,
+        "reference_transcript_chars": 3002
+      },
+      "measurement_scope": "whole box; includes cooling and pause gaps between started and finished",
+      "sample_count": 42,
+      "peak_used_gib": 93.521,
+      "hottest_acpi_c": 81.7,
+      "outputs": [
+        {
+          "file_id": "file_a16bf482631c4a47",
+          "bytes": 679980,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "pcm_s16le",
+              "codec_type": "audio",
+              "sample_rate": "44100",
+              "channels": 1
+            }
+          ],
+          "format": {
+            "duration": "7.709025"
+          }
+        }
+      ],
+      "versions": {
+        "core": "r31",
+        "fish": "r12",
+        "comfy": "r16"
+      }
+    },
+    {
+      "label": "r12-fish-long-reference-and-text",
+      "job_id": "job_6c7f7bed275d4621",
+      "kind": "speech",
+      "model": "fish-drama-3",
+      "state": "succeeded",
+      "attempts": 1,
+      "active_seconds": 85.433,
+      "created_utc": "2026-11-09T10:34:25.909495+00:00",
+      "started_utc": "2026-11-09T10:34:25.915102+00:00",
+      "finished_utc": "2026-11-09T10:35:51.348563+00:00",
+      "parameters": {
+        "model": "fish-drama-3",
+        "seed": 47,
+        "fp32_encoder": true,
+        "text_chars": 700,
+        "reference_seconds": 176.03047619047618,
+        "reference_transcript_chars": 3002
+      },
+      "measurement_scope": "whole box; includes cooling and pause gaps between started and finished",
+      "sample_count": 85,
+      "peak_used_gib": 93.375,
+      "hottest_acpi_c": 79.9,
+      "outputs": [
+        {
+          "file_id": "file_904b849f198e4cc5",
+          "bytes": 4177964,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "pcm_s16le",
+              "codec_type": "audio",
+              "sample_rate": "44100",
+              "channels": 1
+            }
+          ],
+          "format": {
+            "duration": "47.368707"
+          }
+        }
+      ],
+      "versions": {
+        "core": "r31",
+        "fish": "r12",
+        "comfy": "r16"
+      }
+    },
+    {
+      "label": "r12-fish-reference-churn",
+      "job_id": "job_7315b50a2b8c4d47",
+      "kind": "speech",
+      "model": "fish-drama-3",
+      "state": "succeeded",
+      "attempts": 1,
+      "active_seconds": 8.112,
+      "created_utc": "2026-11-09T10:35:51.877344+00:00",
+      "started_utc": "2026-11-09T10:35:51.881512+00:00",
+      "finished_utc": "2026-11-09T10:35:59.993675+00:00",
+      "parameters": {
+        "model": "fish-drama-3",
+        "seed": 47,
+        "fp32_encoder": true,
+        "text_chars": 96
+      },
+      "measurement_scope": "whole box; includes cooling and pause gaps between started and finished",
+      "sample_count": 8,
+      "peak_used_gib": 60.379,
+      "hottest_acpi_c": 79.7,
+      "outputs": [
+        {
+          "file_id": "file_0727384f98f240d7",
+          "bytes": 466988,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "pcm_s16le",
+              "codec_type": "audio",
+              "sample_rate": "44100",
+              "channels": 1
+            }
+          ],
+          "format": {
+            "duration": "5.294150"
+          }
+        }
+      ],
+      "versions": {
+        "core": "r31",
+        "fish": "r12",
+        "comfy": "r16"
+      }
+    },
+    {
+      "label": "r12-ltx-before-long-reference",
+      "job_id": "job_9e9bd79f3d904b17",
+      "kind": "video",
+      "model": "ltx-2.5",
+      "state": "succeeded",
+      "attempts": 1,
+      "active_seconds": 136.046,
+      "created_utc": "2026-11-09T10:31:21.644260+00:00",
+      "started_utc": "2026-11-09T10:31:21.653306+00:00",
+      "finished_utc": "2026-11-09T10:33:37.701839+00:00",
+      "parameters": {
+        "model": "ltx-2.5",
+        "size": "1280x720",
+        "duration": 5,
+        "fps": 24,
+        "audio": "sfx",
+        "seed": 42,
+        "normalized_size": "1280x704"
+      },
+      "measurement_scope": "whole box; includes cooling and pause gaps between started and finished",
+      "sample_count": 134,
+      "peak_used_gib": 94.844,
+      "hottest_acpi_c": 84.9,
+      "outputs": [
+        {
+          "file_id": "file_cf492d5ba10d4ebd",
+          "bytes": 877131,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "h264",
+              "codec_type": "video",
+              "width": 1280,
+              "height": 704,
+              "nb_frames": "121"
+            },
+            {
+              "codec_name": "aac",
+              "codec_type": "audio",
+              "sample_rate": "48000",
+              "channels": 2,
+              "nb_frames": "236"
+            }
+          ],
+          "format": {
+            "duration": "5.041667"
+          }
+        }
+      ],
+      "versions": {
+        "core": "r31",
+        "fish": "r12",
+        "comfy": "r16"
+      }
+    },
+    {
+      "label": "r13-comfy-pause-resume",
+      "job_id": "job_b7052933156541bf",
+      "kind": "video",
+      "model": "ltx-2.5",
+      "state": "succeeded",
+      "attempts": 2,
+      "active_seconds": 47.35,
+      "created_utc": "2026-11-09T10:52:43.526500+00:00",
+      "started_utc": "2026-11-09T10:52:43.530627+00:00",
+      "finished_utc": "2026-11-09T10:53:32.220104+00:00",
+      "parameters": {
+        "model": "ltx-2.5",
+        "size": "512x384",
+        "duration": 2,
+        "fps": 24,
+        "seed": 47
+      },
+      "measurement_scope": "whole box; includes cooling and pause gaps between started and finished",
+      "sample_count": 48,
+      "peak_used_gib": 96.421,
+      "hottest_acpi_c": 79.2,
+      "outputs": [
+        {
+          "file_id": "file_14e3af5709ad4c9b",
+          "bytes": 198376,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "h264",
+              "codec_type": "video",
+              "width": 512,
+              "height": 384,
+              "nb_frames": "49"
+            }
+          ],
+          "format": {
+            "duration": "2.041667"
+          }
+        }
+      ],
+      "versions": {
+        "core": "r32",
+        "fish": "r13",
+        "comfy": "r16"
+      }
+    },
+    {
+      "label": "r13-fish-cancel",
+      "job_id": "job_d03e89c981684a79",
+      "kind": "speech",
+      "model": "fish-drama-3",
+      "state": "cancelled",
+      "attempts": 1,
+      "active_seconds": 60.287,
+      "created_utc": "2026-11-09T10:54:48.517051+00:00",
+      "started_utc": "2026-11-09T10:54:48.519153+00:00",
+      "finished_utc": "2026-11-09T10:55:48.806066+00:00",
+      "parameters": {
+        "model": "fish-drama-3",
+        "seed": 47,
+        "text_chars": 700
+      },
+      "measurement_scope": "whole box; includes cooling and pause gaps between started and finished",
+      "sample_count": 60,
+      "peak_used_gib": 70.215,
+      "hottest_acpi_c": 79.6,
+      "outputs": [],
+      "versions": {
+        "core": "r32",
+        "fish": "r13",
+        "comfy": "r16"
+      }
+    },
+    {
+      "label": "r13-fish-long-reference-and-text",
+      "job_id": "job_b855fd5a9aea425a",
+      "kind": "speech",
+      "model": "fish-drama-3",
+      "state": "succeeded",
+      "attempts": 1,
+      "active_seconds": 103.351,
+      "created_utc": "2026-11-09T10:50:48.553052+00:00",
+      "started_utc": "2026-11-09T10:50:48.559415+00:00",
+      "finished_utc": "2026-11-09T10:52:31.910409+00:00",
+      "parameters": {
+        "model": "fish-drama-3",
+        "seed": 47,
+        "fp32_encoder": true,
+        "text_chars": 700,
+        "reference_seconds": 176.03047619047618,
+        "reference_transcript_chars": 3002
+      },
+      "measurement_scope": "whole box; includes cooling and pause gaps between started and finished",
+      "sample_count": 101,
+      "peak_used_gib": 92.599,
+      "hottest_acpi_c": 83.0,
+      "outputs": [
+        {
+          "file_id": "file_f573bb7bf6c6435b",
+          "bytes": 4177964,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "pcm_s16le",
+              "codec_type": "audio",
+              "sample_rate": "44100",
+              "channels": 1
+            }
+          ],
+          "format": {
+            "duration": "47.368707"
+          }
+        }
+      ],
+      "versions": {
+        "core": "r32",
+        "fish": "r13",
+        "comfy": "r16"
+      }
+    },
+    {
+      "label": "r13-fish-pause-resume",
+      "job_id": "job_eb4efec489ca4c75",
+      "kind": "speech",
+      "model": "fish-drama-3",
+      "state": "succeeded",
+      "attempts": 2,
+      "active_seconds": 73.496,
+      "created_utc": "2026-11-09T10:53:32.885005+00:00",
+      "started_utc": "2026-11-09T10:53:32.890048+00:00",
+      "finished_utc": "2026-11-09T10:54:47.993446+00:00",
+      "parameters": {
+        "model": "fish-drama-3",
+        "seed": 47,
+        "text_chars": 700
+      },
+      "measurement_scope": "whole box; includes cooling and pause gaps between started and finished",
+      "sample_count": 74,
+      "peak_used_gib": 82.402,
+      "hottest_acpi_c": 80.1,
+      "outputs": [
+        {
+          "file_id": "file_f41c581c04264d7f",
+          "bytes": 4132908,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "pcm_s16le",
+              "codec_type": "audio",
+              "sample_rate": "44100",
+              "channels": 1
+            }
+          ],
+          "format": {
+            "duration": "46.857868"
+          }
+        }
+      ],
+      "versions": {
+        "core": "r32",
+        "fish": "r13",
+        "comfy": "r16"
+      }
+    },
+    {
+      "label": "r13-fish-reference-churn",
+      "job_id": "job_664ec7ba363b4b0a",
+      "kind": "speech",
+      "model": "fish-drama-3",
+      "state": "succeeded",
+      "attempts": 1,
+      "active_seconds": 8.078,
+      "created_utc": "2026-11-09T10:52:33.205347+00:00",
+      "started_utc": "2026-11-09T10:52:33.211943+00:00",
+      "finished_utc": "2026-11-09T10:52:41.290475+00:00",
+      "parameters": {
+        "model": "fish-drama-3",
+        "seed": 47,
+        "fp32_encoder": true,
+        "text_chars": 96
+      },
+      "measurement_scope": "whole box; includes cooling and pause gaps between started and finished",
+      "sample_count": 8,
+      "peak_used_gib": 59.594,
+      "hottest_acpi_c": 82.5,
+      "outputs": [
+        {
+          "file_id": "file_6c72dcb6e69e4acc",
+          "bytes": 466988,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "pcm_s16le",
+              "codec_type": "audio",
+              "sample_rate": "44100",
+              "channels": 1
+            }
+          ],
+          "format": {
+            "duration": "5.294150"
+          }
+        }
+      ],
+      "versions": {
+        "core": "r32",
+        "fish": "r13",
+        "comfy": "r16"
+      }
+    },
+    {
+      "label": "r13-fish-switch-drain",
+      "job_id": "job_cc29c513cd594f3c",
+      "kind": "speech",
+      "model": "fish-drama-3",
+      "state": "succeeded",
+      "attempts": 1,
+      "active_seconds": 60.308,
+      "created_utc": "2026-11-09T11:00:32.918952+00:00",
+      "started_utc": "2026-11-09T11:00:32.921560+00:00",
+      "finished_utc": "2026-11-09T11:01:33.229555+00:00",
+      "parameters": {
+        "model": "fish-drama-3",
+        "seed": 47,
+        "text_chars": 700
+      },
+      "measurement_scope": "whole box; includes cooling and pause gaps between started and finished",
+      "sample_count": 61,
+      "peak_used_gib": 70.277,
+      "hottest_acpi_c": 74.4,
+      "outputs": [
+        {
+          "file_id": "file_75d6c2f6de7e4f43",
+          "bytes": 4263980,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "pcm_s16le",
+              "codec_type": "audio",
+              "sample_rate": "44100",
+              "channels": 1
+            }
+          ],
+          "format": {
+            "duration": "48.343946"
+          }
+        }
+      ],
+      "versions": {
+        "core": "r32",
+        "fish": "r13",
+        "comfy": "r16"
+      }
+    },
+    {
+      "label": "r13-grace-content",
+      "job_id": "job_8ae3f545ee1d4314",
+      "kind": "speech",
+      "model": "fish-drama-3",
+      "state": "succeeded",
+      "attempts": 1,
+      "active_seconds": 6.1,
+      "created_utc": "2026-11-09T10:55:56.896078+00:00",
+      "started_utc": "2026-11-09T10:55:56.901400+00:00",
+      "finished_utc": "2026-11-09T10:56:03.003855+00:00",
+      "parameters": {
+        "model": "fish-drama-3",
+        "seed": 47,
+        "text_chars": 61
+      },
+      "measurement_scope": "whole box; includes cooling and pause gaps between started and finished",
+      "sample_count": 6,
+      "peak_used_gib": 59.992,
+      "hottest_acpi_c": 77.6,
+      "outputs": [
+        {
+          "file_id": "file_1dcf1dcff6794e1c",
+          "bytes": 323628,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "pcm_s16le",
+              "codec_type": "audio",
+              "sample_rate": "44100",
+              "channels": 1
+            }
+          ],
+          "format": {
+            "duration": "3.668753"
+          }
+        }
+      ],
+      "versions": {
+        "core": "r32",
+        "fish": "r13",
+        "comfy": "r16"
+      }
+    },
+    {
+      "label": "r13-invalid-reference",
+      "job_id": "job_fe66444b535f435f",
+      "kind": "speech",
+      "model": "fish-drama-3",
+      "state": "failed",
+      "attempts": 1,
+      "active_seconds": 0.007,
+      "created_utc": "2026-11-09T11:44:09.302205+00:00",
+      "started_utc": "2026-11-09T11:44:09.321304+00:00",
+      "finished_utc": "2026-11-09T11:44:09.328751+00:00",
+      "parameters": {
+        "model": "fish-drama-3",
+        "seed": 49,
+        "text_chars": 60
+      },
+      "measurement_scope": "whole box; includes cooling and pause gaps between started and finished",
+      "sample_count": 0,
+      "peak_used_gib": 0,
+      "hottest_acpi_c": null,
+      "outputs": [],
+      "versions": {
+        "core": "r32",
+        "fish": "r13",
+        "comfy": "r16"
+      },
+      "error": {
+        "message": "invalid reference audio"
+      }
+    },
+    {
+      "label": "r13-ltx-before-long-reference",
+      "job_id": "job_9737e42620474c35",
+      "kind": "video",
+      "model": "ltx-2.5",
+      "state": "succeeded",
+      "attempts": 1,
+      "active_seconds": 125.947,
+      "created_utc": "2026-11-09T10:48:38.952916+00:00",
+      "started_utc": "2026-11-09T10:48:38.956367+00:00",
+      "finished_utc": "2026-11-09T10:50:44.904140+00:00",
+      "parameters": {
+        "model": "ltx-2.5",
+        "size": "1280x720",
+        "duration": 5,
+        "fps": 24,
+        "audio": "sfx",
+        "seed": 42,
+        "normalized_size": "1280x704"
+      },
+      "measurement_scope": "whole box; includes cooling and pause gaps between started and finished",
+      "sample_count": 125,
+      "peak_used_gib": 98.121,
+      "hottest_acpi_c": 85.0,
+      "outputs": [
+        {
+          "file_id": "file_f4b5816761584310",
+          "bytes": 877124,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "h264",
+              "codec_type": "video",
+              "width": 1280,
+              "height": 704,
+              "nb_frames": "121"
+            },
+            {
+              "codec_name": "aac",
+              "codec_type": "audio",
+              "sample_rate": "48000",
+              "channels": 2,
+              "nb_frames": "236"
+            }
+          ],
+          "format": {
+            "duration": "5.041667"
+          }
+        }
+      ],
+      "versions": {
+        "core": "r32",
+        "fish": "r13",
+        "comfy": "r16"
+      }
+    },
+    {
+      "label": "r13-return-speech",
+      "job_id": "job_7448ef98022c405b",
+      "kind": "speech",
+      "model": "fish-drama-3",
+      "state": "succeeded",
+      "attempts": 1,
+      "active_seconds": 8.113,
+      "created_utc": "2026-11-09T11:42:56.612849+00:00",
+      "started_utc": "2026-11-09T11:42:56.615508+00:00",
+      "finished_utc": "2026-11-09T11:43:04.729363+00:00",
+      "parameters": {
+        "model": "fish-drama-3",
+        "seed": 49,
+        "text_chars": 60
+      },
+      "measurement_scope": "whole box; includes cooling and pause gaps between started and finished",
+      "sample_count": 7,
+      "peak_used_gib": 56.658,
+      "hottest_acpi_c": 71.1,
+      "outputs": [
+        {
+          "file_id": "file_8aaa309ca6224893",
+          "bytes": 344108,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "pcm_s16le",
+              "codec_type": "audio",
+              "sample_rate": "44100",
+              "channels": 1
+            }
+          ],
+          "format": {
+            "duration": "3.900952"
+          }
+        }
+      ],
+      "versions": {
+        "core": "r32",
+        "fish": "r13",
+        "comfy": "r16"
+      }
+    },
+    {
+      "label": "r13-text-grace-a",
+      "job_id": "job_920090b2e126439f",
+      "kind": "text",
+      "model": "qwen3.8-flash",
+      "state": "succeeded",
+      "attempts": 1,
+      "active_seconds": 2.141,
+      "created_utc": "2026-11-09T10:55:50.224960+00:00",
+      "started_utc": "2026-11-09T11:06:20.732863+00:00",
+      "finished_utc": "2026-11-09T11:06:22.874226+00:00",
+      "parameters": {
+        "model": "qwen3.8-flash"
+      },
+      "measurement_scope": "whole box; includes cooling and pause gaps between started and finished",
+      "sample_count": 2,
+      "peak_used_gib": 104.64,
+      "hottest_acpi_c": 67.4,
+      "outputs": [],
+      "versions": {
+        "core": "r32",
+        "fish": "r13",
+        "comfy": "r16"
+      }
+    },
+    {
+      "label": "r13-text-grace-b",
+      "job_id": "job_14b606ce5c1d4c91",
+      "kind": "text",
+      "model": "qwen3.8-flash",
+      "state": "succeeded",
+      "attempts": 1,
+      "active_seconds": 2.197,
+      "created_utc": "2026-11-09T10:55:56.129124+00:00",
+      "started_utc": "2026-11-09T11:06:20.732886+00:00",
+      "finished_utc": "2026-11-09T11:06:22.932855+00:00",
+      "parameters": {
+        "model": "qwen3.8-flash"
+      },
+      "measurement_scope": "whole box; includes cooling and pause gaps between started and finished",
+      "sample_count": 2,
+      "peak_used_gib": 104.64,
+      "hottest_acpi_c": 67.4,
+      "outputs": [],
+      "versions": {
+        "core": "r32",
+        "fish": "r13",
+        "comfy": "r16"
+      }
+    },
+    {
+      "label": "r13-text-held-content",
+      "job_id": "job_681ef500a2c046cd",
+      "kind": "image",
+      "model": "flux3-klein",
+      "state": "succeeded",
+      "attempts": 1,
+      "active_seconds": 10.313,
+      "created_utc": "2026-11-09T11:06:24.833551+00:00",
+      "started_utc": "2026-11-09T11:42:40.411098+00:00",
+      "finished_utc": "2026-11-09T11:42:50.724180+00:00",
+      "parameters": {
+        "model": "flux3-klein",
+        "size": "512x512",
+        "steps": 4,
+        "seed": 48
+      },
+      "measurement_scope": "whole box; includes cooling and pause gaps between started and finished",
+      "sample_count": 10,
+      "peak_used_gib": 64.789,
+      "hottest_acpi_c": 66.5,
+      "outputs": [
+        {
+          "file_id": "file_f13358aa74384d22",
+          "bytes": 312477,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "png",
+              "codec_type": "video",
+              "width": 512,
+              "height": 512
+            }
+          ],
+          "format": {}
+        }
+      ],
+      "versions": {
+        "core": "r32",
+        "fish": "r13",
+        "comfy": "r16"
+      }
+    }
+  ],
+  "output_validation": {
+    "successful_media_workloads": 34,
+    "probed_files": 39,
+    "additional_probed_workloads": {
+      "fish-ltx-cached": [
+        {
+          "file_id": "file_ad669aca3ee74040",
+          "bytes": 700460,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "pcm_s16le",
+              "codec_type": "audio",
+              "sample_rate": "44100",
+              "channels": 1
+            }
+          ],
+          "format": {
+            "duration": "7.941224"
+          }
+        }
+      ],
+      "r31-ltx-before-long-reference": [
+        {
+          "file_id": "file_b1753d6f89fd4320",
+          "bytes": 877138,
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "h264",
+              "codec_type": "video",
+              "width": 1280,
+              "height": 704,
+              "nb_frames": "121"
+            },
+            {
+              "codec_name": "aac",
+              "codec_type": "audio",
+              "sample_rate": "48000",
+              "channels": 2,
+              "nb_frames": "236"
+            }
+          ],
+          "format": {
+            "duration": "5.041667"
+          }
+        }
+      ]
+    }
+  },
+  "text_transition": {
+    "containers_before": "/karspark-core 2026-11-09T10:42:40.213976181Z false\n/ks-comfyui-comfy 2026-11-09T10:31:14.604252884Z false\n/ks-fish-drama-3-speech 2026-11-09T10:42:43.260421449Z false\n",
+    "containers_after_workloads": "/karspark-core 2026-11-09T10:42:40.213976181Z false\n/ks-comfyui-comfy 2026-11-09T10:31:14.604252884Z false\n/ks-fish-drama-3-speech 2026-11-09T10:42:43.260421449Z false\n",
+    "grace_initial": {
+      "current": "content",
+      "since": 1794221314.7397304,
+      "switching": null,
+      "switch_reason": null,
+      "hold": null,
+      "pending": null,
+      "default": "content",
+      "text_model": null,
+      "switch_costs_s": {
+        "coding": 268.1,
+        "creative": 285.2,
+        "coldcall": 153.3,
+        "production-media": 13.5,
+        "listening": 151.1,
+        "audio-production": 9.8,
+        "fish-speech": 373.0,
+        "audio-audit": 164.8,
+        "content": 341.1
+      },
+      "thermal_hold": null,
+      "text_grace": {
+        "requested_at": 1794221750.22496,
+        "switch_at": 1794222050.22496,
+        "remaining_s": 300
+      },
+      "family_settle_remaining_s": 0,
+      "gpu_blocked_engines": [],
+      "switch_error": null,
+      "idle_return_in_s": null
+    },
+    "grace_second": {
+      "current": "content",
+      "since": 1794221314.7397304,
+      "switching": null,
+      "switch_reason": null,
+      "hold": null,
+      "pending": null,
+      "default": "content",
+      "text_model": null,
+      "switch_costs_s": {
+        "coding": 268.1,
+        "creative": 285.2,
+        "coldcall": 153.3,
+        "production-media": 13.5,
+        "listening": 151.1,
+        "audio-production": 9.8,
+        "fish-speech": 373.0,
+        "audio-audit": 164.8,
+        "content": 341.1
+      },
+      "thermal_hold": null,
+      "text_grace": {
+        "requested_at": 1794221750.22496,
+        "switch_at": 1794222050.22496,
+        "remaining_s": 294
+      },
+      "family_settle_remaining_s": 0,
+      "gpu_blocked_engines": [],
+      "switch_error": null,
+      "idle_return_in_s": null
+    },
+    "drain_started_at": 1794222033.355441,
+    "draining_mode": {
+      "current": "content",
+      "since": 1794221314.7397304,
+      "switching": "text",
+      "switch_reason": "text request grace expired",
+      "hold": null,
+      "pending": null,
+      "default": "content",
+      "text_model": null,
+      "switch_costs_s": {
+        "coding": 268.1,
+        "creative": 285.2,
+        "coldcall": 153.3,
+        "production-media": 13.5,
+        "listening": 151.1,
+        "audio-production": 9.8,
+        "fish-speech": 373.0,
+        "audio-audit": 164.8,
+        "content": 341.1
+      },
+      "thermal_hold": null,
+      "text_grace": {
+        "requested_at": 1794221750.22496,
+        "switch_at": 1794222050.22496,
+        "remaining_s": 0
+      },
+      "family_settle_remaining_s": 0,
+      "gpu_blocked_engines": [],
+      "switch_error": null,
+      "idle_return_in_s": null
+    },
+    "text_ready_mode": {
+      "current": "text",
+      "since": 1794222380.722904,
+      "switching": null,
+      "switch_reason": null,
+      "hold": {
+        "kind": "text",
+        "ends_in_s": 1798
+      },
+      "pending": null,
+      "default": "content",
+      "text_model": "qwen3.8-flash",
+      "switch_costs_s": {
+        "coding": 268.1,
+        "creative": 285.2,
+        "coldcall": 153.3,
+        "production-media": 13.5,
+        "listening": 151.1,
+        "audio-production": 9.8,
+        "fish-speech": 373.0,
+        "audio-audit": 164.8,
+        "content": 341.1,
+        "text": 329.7
+      },
+      "thermal_hold": null,
+      "text_grace": null,
+      "family_settle_remaining_s": 0,
+      "gpu_blocked_engines": [],
+      "switch_error": null,
+      "idle_return_in_s": 1798
+    },
+    "text_last_finished": 1794222382.932855,
+    "comfy_paused": {
+      "id": "job_b7052933156541bf",
+      "state": "paused",
+      "attempts": 1,
+      "preemptions": 0,
+      "paused_by": "user",
+      "progress": {
+        "stage": "ltx-s1.0",
+        "step": 8,
+        "total": 8,
+        "t": 1794221603.0341027
+      },
+      "created": 1794221563.5265,
+      "started": 1794221563.5306265,
+      "finished": null
+    },
+    "fish_paused": {
+      "id": "job_eb4efec489ca4c75",
+      "state": "paused",
+      "attempts": 1,
+      "preemptions": 0,
+      "paused_by": "user",
+      "progress": null,
+      "created": 1794221612.8850055,
+      "started": 1794221612.8900478,
+      "finished": null
+    },
+    "content_queued_during_text": {
+      "id": "job_681ef500a2c046cd",
+      "state": "queued",
+      "attempts": 0,
+      "preemptions": 0,
+      "paused_by": null,
+      "progress": null,
+      "created": 1794222384.8335507,
+      "started": null,
+      "finished": null
+    }
+  },
+  "grace_cancellation": {
+    "first": {
+      "current": "content",
+      "since": 1794217035.0357966,
+      "switching": null,
+      "switch_reason": null,
+      "hold": null,
+      "pending": null,
+      "default": "content",
+      "text_model": null,
+      "switch_costs_s": {
+        "coding": 268.1,
+        "creative": 285.2,
+        "coldcall": 153.3,
+        "production-media": 13.5,
+        "listening": 151.1,
+        "audio-production": 9.8,
+        "fish-speech": 373.0,
+        "audio-audit": 164.8,
+        "content": 341.1
+      },
+      "thermal_hold": null,
+      "text_grace": {
+        "requested_at": 1794217386.537246,
+        "switch_at": 1794217686.537246,
+        "remaining_s": 300
+      },
+      "family_settle_remaining_s": 0,
+      "gpu_blocked_engines": [],
+      "switch_error": null,
+      "idle_return_in_s": null
+    },
+    "later": {
+      "current": "content",
+      "since": 1794217035.0357966,
+      "switching": null,
+      "switch_reason": null,
+      "hold": null,
+      "pending": null,
+      "default": "content",
+      "text_model": null,
+      "switch_costs_s": {
+        "coding": 268.1,
+        "creative": 285.2,
+        "coldcall": 153.3,
+        "production-media": 13.5,
+        "listening": 151.1,
+        "audio-production": 9.8,
+        "fish-speech": 373.0,
+        "audio-audit": 164.8,
+        "content": 341.1
+      },
+      "thermal_hold": null,
+      "text_grace": {
+        "requested_at": 1794217391.317159,
+        "switch_at": 1794217691.317159,
+        "remaining_s": 300
+      },
+      "family_settle_remaining_s": 0,
+      "gpu_blocked_engines": [],
+      "switch_error": null,
+      "idle_return_in_s": null
+    },
+    "final": {
+      "current": "content",
+      "since": 1794217035.0357966,
+      "switching": null,
+      "switch_reason": null,
+      "hold": null,
+      "pending": null,
+      "default": "content",
+      "text_model": null,
+      "switch_costs_s": {
+        "coding": 268.1,
+        "creative": 285.2,
+        "coldcall": 153.3,
+        "production-media": 13.5,
+        "listening": 151.1,
+        "audio-production": 9.8,
+        "fish-speech": 373.0,
+        "audio-audit": 164.8,
+        "content": 341.1
+      },
+      "thermal_hold": null,
+      "text_grace": null,
+      "family_settle_remaining_s": 0,
+      "gpu_blocked_engines": [],
+      "switch_error": null,
+      "idle_return_in_s": null
+    }
+  },
+  "layers_repaired_continuation": {
+    "job_id": "job_f771120004e0416e",
+    "comfy_image": "karspark/comfyui:0.42.4-r16",
+    "resumed_at": 1794218400.5747058,
+    "finished_at": 1794218496.5001035,
+    "wall_seconds": 95.925,
+    "sample_count": 95,
+    "peak_used_gib": 85.94,
+    "hottest_acpi_c": 93.2,
+    "events": [
+      {
+        "t": 1794218400.5747058,
+        "state": "queued",
+        "actor": "karthik-coding",
+        "reason": "resumed",
+        "data": null
+      },
+      {
+        "t": 1794218400.5796523,
+        "state": "running",
+        "actor": "karspark",
+        "reason": "P1; fair share",
+        "data": null
+      },
+      {
+        "t": 1794218468.8484595,
+        "state": "preempting",
+        "actor": "karspark",
+        "reason": "paused to cool: hottest thermal zone 92 C (limit 92 C)",
+        "data": null
+      },
+      {
+        "t": 1794218477.2612956,
+        "state": "queued",
+        "actor": "karspark",
+        "reason": "paused to cool: hottest thermal zone 92 C (limit 92 C)",
+        "data": null
+      },
+      {
+        "t": 1794218479.2714038,
+        "state": "running",
+        "actor": "karspark",
+        "reason": "P1; fair share",
+        "data": null
+      },
+      {
+        "t": 1794218490.3162794,
+        "state": "preempting",
+        "actor": "karspark",
+        "reason": "paused to cool: hottest thermal zone 92 C (limit 92 C)",
+        "data": null
+      },
+      {
+        "t": 1794218496.500684,
+        "state": "succeeded",
+        "actor": "karspark",
+        "reason": null,
+        "data": {
+          "run_s": 470.9
+        }
+      }
+    ],
+    "caveat": "continuation of the earlier r15 incident job, not a fresh end-to-end performance benchmark"
+  },
+  "hold_and_return": {
+    "text_last_finished": 1794222382.932855,
+    "expected_return_at": 1794224182.932855,
+    "queued_job": "job_681ef500a2c046cd",
+    "started": 1794222462.6220508,
+    "containers_before": "/ks-qwen3.8-flash-vllm-salient karspark/vllm-salient:2026-10-14-77154ca6 2026-11-09T11:01:35.653576358Z oom=false restarts=0\n/karspark-core karspark/core:0.1.0-r32 2026-11-09T10:42:40.213976181Z oom=false restarts=0\n",
+    "mode_before": {
+      "current": "text",
+      "since": 1794222380.722904,
+      "switching": null,
+      "switch_reason": null,
+      "hold": {
+        "kind": "text",
+        "ends_in_s": 1719
+      },
+      "pending": null,
+      "default": "content",
+      "text_model": "qwen3.8-flash",
+      "switch_costs_s": {
+        "coding": 268.1,
+        "creative": 285.2,
+        "coldcall": 153.3,
+        "production-media": 13.5,
+        "listening": 151.1,
+        "audio-production": 9.8,
+        "fish-speech": 373.0,
+        "audio-audit": 164.8,
+        "content": 341.1,
+        "text": 329.7
+      },
+      "thermal_hold": null,
+      "text_grace": null,
+      "family_settle_remaining_s": 0,
+      "gpu_blocked_engines": [],
+      "switch_error": null,
+      "idle_return_in_s": 1719
+    },
+    "last_text_observation": {
+      "at": 1794224177.707214,
+      "mode": {
+        "current": "text",
+        "since": 1794222380.722904,
+        "switching": null,
+        "switch_reason": null,
+        "hold": {
+          "kind": "text",
+          "ends_in_s": 4
+        },
+        "pending": null,
+        "default": "content",
+        "text_model": "qwen3.8-flash",
+        "switch_costs_s": {
+          "coding": 268.1,
+          "creative": 285.2,
+          "coldcall": 153.3,
+          "production-media": 13.5,
+          "listening": 151.1,
+          "audio-production": 9.8,
+          "fish-speech": 373.0,
+          "audio-audit": 164.8,
+          "content": 341.1,
+          "text": 329.7
+        },
+        "thermal_hold": null,
+        "text_grace": null,
+        "family_settle_remaining_s": 0,
+        "gpu_blocked_engines": [],
+        "switch_error": null,
+        "idle_return_in_s": 4
+      },
+      "job_state": "queued"
+    },
+    "return_observed_at": 1794224183.9418116,
+    "return_mode": {
+      "current": "text",
+      "since": 1794222380.722904,
+      "switching": "content",
+      "switch_reason": "text idle hold expired",
+      "hold": null,
+      "pending": null,
+      "default": "content",
+      "text_model": "qwen3.8-flash",
+      "switch_costs_s": {
+        "coding": 268.1,
+        "creative": 285.2,
+        "coldcall": 153.3,
+        "production-media": 13.5,
+        "listening": 151.1,
+        "audio-production": 9.8,
+        "fish-speech": 373.0,
+        "audio-audit": 164.8,
+        "content": 341.1,
+        "text": 329.7
+      },
+      "thermal_hold": null,
+      "text_grace": null,
+      "family_settle_remaining_s": 0,
+      "gpu_blocked_engines": [],
+      "switch_error": null,
+      "idle_return_in_s": 0
+    },
+    "content_ready_at": 1794224563.4767196,
+    "queued_job_result": {
+      "id": "job_681ef500a2c046cd",
+      "kind": "image",
+      "model": "flux3-klein",
+      "state": "succeeded",
+      "priority": 0,
+      "priority_req": 0,
+      "project": "karthik-coding",
+      "created": 1794222384.8335507,
+      "started": 1794224560.4110975,
+      "finished": 1794224570.7241795,
+      "run_s": 10.312718629837036,
+      "progress": {
+        "stage": "flux3.0",
+        "step": 4,
+        "total": 4,
+        "t": 1794224569.8440108
+      },
+      "outputs": [
+        {
+          "file_id": "file_f13358aa74384d22",
+          "name": "image_00001_.png",
+          "mime": "image/png",
+          "size": 312477,
+          "url": "/v1/files/file_f13358aa74384d22/content"
+        }
+      ],
+      "error": null,
+      "preemptions": 0,
+      "paused_by": null,
+      "attempts": 1,
+      "object": "job",
+      "params": {
+        "model": "flux3-klein",
+        "prompt": "A small blue ceramic bowl on a white table.",
+        "size": "512x512",
+        "steps": 4,
+        "seed": 48
+      },
+      "eta_s": null,
+      "waiting_for": null,
+      "required_mode": null,
+      "engine": null,
+      "family": null
+    },
+    "return-speech": {
+      "id": "job_7448ef98022c405b",
+      "kind": "speech",
+      "model": "fish-drama-3",
+      "state": "succeeded",
+      "priority": 0,
+      "priority_req": 0,
+      "project": "karthik-coding",
+      "created": 1794224576.6128488,
+      "started": 1794224576.615508,
+      "finished": 1794224584.7293632,
+      "run_s": 8.113129615783691,
+      "progress": null,
+      "outputs": [
+        {
+          "file_id": "file_8aaa309ca6224893",
+          "name": "speech.wav",
+          "mime": "audio/x-wav",
+          "size": 344108,
+          "url": "/v1/files/file_8aaa309ca6224893/content"
+        }
+      ],
+      "error": null,
+      "preemptions": 0,
+      "paused_by": null,
+      "attempts": 1,
+      "object": "job",
+      "params": {
+        "model": "fish-drama-3",
+        "text": "The service is back in content mode and ready for narration.",
+        "voice_text": "The morning sunlight falls across the quiet garden. A small bird rests on the wooden fence. We are checking clear speech, natural pauses, and a steady voice.",
+        "seed": 49
+      },
+      "eta_s": null,
+      "waiting_for": null,
+      "required_mode": null,
+      "engine": null,
+      "family": null
+    },
+    "containers_before_invalid": "/ks-comfyui-comfy karspark/comfyui:0.42.4-r16 2026-11-09T11:42:27.965909991Z oom=false restarts=0\n/ks-fish-drama-3-speech karspark/fish-drama-3:3.0.0-r13 2026-11-09T11:36:26.308583332Z oom=false restarts=0\n/karspark-core karspark/core:0.1.0-r32 2026-11-09T11:09:45.320389352Z oom=false restarts=0\n",
+    "non_audio_admission": {
+      "status": 400,
+      "message": "voice: expected audio, got application/octet-stream",
+      "note": "non-audio bytes rejected before creating a job"
+    },
+    "invalid-reference": {
+      "id": "job_fe66444b535f435f",
+      "kind": "speech",
+      "model": "fish-drama-3",
+      "state": "failed",
+      "priority": 0,
+      "priority_req": 0,
+      "project": "karthik-coding",
+      "created": 1794224649.3022053,
+      "started": 1794224649.321304,
+      "finished": 1794224649.3287506,
+      "run_s": 0.007167816162109375,
+      "progress": null,
+      "outputs": null,
+      "error": {
+        "message": "invalid reference audio"
+      },
+      "preemptions": 0,
+      "paused_by": null,
+      "attempts": 1,
+      "object": "job",
+      "params": {
+        "model": "fish-drama-3",
+        "text": "The service is back in content mode and ready for narration.",
+        "voice_text": "The morning sunlight falls across the quiet garden. A small bird rests on the wooden fence. We are checking clear speech, natural pauses, and a steady voice.",
+        "seed": 49
+      },
+      "eta_s": null,
+      "waiting_for": null,
+      "required_mode": null,
+      "engine": null,
+      "family": null
+    },
+    "containers_after_invalid": "/ks-comfyui-comfy karspark/comfyui:0.42.4-r16 2026-11-09T11:42:27.965909991Z oom=false restarts=0\n/ks-fish-drama-3-speech karspark/fish-drama-3:3.0.0-r13 2026-11-09T11:36:26.308583332Z oom=false restarts=0\n/karspark-core karspark/core:0.1.0-r32 2026-11-09T11:09:45.320389352Z oom=false restarts=0\n",
+    "final_status": {
+      "mode": {
+        "current": "content",
+        "since": 1794224560.3892024,
+        "switching": null,
+        "switch_reason": null,
+        "hold": null,
+        "pending": null,
+        "default": "content",
+        "text_model": null,
+        "switch_costs_s": {
+          "coding": 268.1,
+          "creative": 285.2,
+          "coldcall": 153.3,
+          "production-media": 13.5,
+          "listening": 151.1,
+          "audio-production": 9.8,
+          "fish-speech": 373.0,
+          "audio-audit": 164.8,
+          "content": 376.8,
+          "text": 329.7
+        },
+        "thermal_hold": null,
+        "text_grace": null,
+        "family_settle_remaining_s": 0,
+        "gpu_blocked_engines": [],
+        "switch_error": null,
+        "idle_return_in_s": null
+      },
+      "engines": [
+        {
+          "recipe": "audio-compare:compare",
+          "state": "stopped",
+          "since": 1794222586.2077553,
+          "error": null,
+          "load_s": null,
+          "models": [
+            "w2vbert-take-compare"
+          ],
+          "loaded_model": null,
+          "port": 10052,
+          "memory_gib": 8
+        },
+        {
+          "recipe": "comfyui:comfy",
+          "state": "ready",
+          "since": 1794224560.3891394,
+          "error": null,
+          "load_s": 12.6,
+          "models": [
+            "flux2-dev",
+            "flux3-klein",
+            "qwen-image-layered",
+            "ltx-2.5",
+            "seedvr2-7b",
+            "seedvr2-7b-sharp",
+            "seedvr2-3b",
+            "flux2-refine",
+            "esrgan-anime",
+            "esrgan-animevideo",
+            "indextts-2.5",
+            "birefnet",
+            "da3-mono-large",
+            "lama"
+          ],
+          "loaded_model": "",
+          "port": 10020,
+          "memory_gib": 50
+        },
+        {
+          "recipe": "fish-drama-3:speech",
+          "state": "ready",
+          "since": 1794224547.7909887,
+          "error": null,
+          "load_s": 361.6,
+          "models": [
+            "fish-drama-3"
+          ],
+          "loaded_model": null,
+          "port": 10054,
+          "memory_gib": 60
+        },
+        {
+          "recipe": "gemma4-listener:listener",
+          "state": "stopped",
+          "since": 1794222586.2077572,
+          "error": null,
+          "load_s": null,
+          "models": [
+            "gemma4-12b-listener"
+          ],
+          "loaded_model": null,
+          "port": 10050,
+          "memory_gib": 40
+        },
+        {
+          "recipe": "muse-glimmer-30b:vllm-dflash",
+          "state": "stopped",
+          "since": 1794222586.2077575,
+          "error": null,
+          "load_s": null,
+          "models": [
+            "muse-glimmer-30b"
+          ],
+          "loaded_model": null,
+          "port": 10031,
+          "memory_gib": 36
+        },
+        {
+          "recipe": "qwen3-0.6b:vllm",
+          "state": "stopped",
+          "since": 1794222586.2077577,
+          "error": null,
+          "load_s": null,
+          "models": [
+            "qwen3-0.6b"
+          ],
+          "loaded_model": null,
+          "port": 10002,
+          "memory_gib": 12
+        },
+        {
+          "recipe": "qwen3.8-27b:vllm",
+          "state": "stopped",
+          "since": 1794222586.2077584,
+          "error": null,
+          "load_s": null,
+          "models": [
+            "qwen3.8-27b"
+          ],
+          "loaded_model": null,
+          "port": 10030,
+          "memory_gib": 38
+        },
+        {
+          "recipe": "qwen3.8-flash:vllm-salient",
+          "state": "stopped",
+          "since": 1794224186.1140168,
+          "error": null,
+          "load_s": null,
+          "models": [
+            "qwen3.8-flash"
+          ],
+          "loaded_model": null,
+          "port": 10011,
+          "memory_gib": 100
+        },
+        {
+          "recipe": "voice:voice",
+          "state": "stopped",
+          "since": 1794222586.207759,
+          "error": null,
+          "load_s": null,
+          "models": [
+            "parakeet-tdt-0.6b-v2",
+            "kokoro"
+          ],
+          "loaded_model": null,
+          "port": 10040,
+          "memory_gib": 12
+        },
+        {
+          "recipe": "whisper-audit:audit",
+          "state": "stopped",
+          "since": 1794222586.2077591,
+          "error": null,
+          "load_s": null,
+          "models": [
+            "whisper-telugu-audit"
+          ],
+          "loaded_model": null,
+          "port": 10051,
+          "memory_gib": 8
+        },
+        {
+          "recipe": "whisper-te-small:audit",
+          "state": "stopped",
+          "since": 1794222586.2077594,
+          "error": null,
+          "load_s": null,
+          "models": [
+            "whisper-te-small-audit"
+          ],
+          "loaded_model": null,
+          "port": 10053,
+          "memory_gib": 4
+        }
+      ],
+      "resources": {
+        "mem_total_gib": 121.7,
+        "mem_avail_gib": 65.3,
+        "mem_used_gib": 56.4,
+        "gpu_util": 0.0,
+        "gpu_temp": 57.0,
+        "gpu_power_w": 9.91,
+        "therm_c": 59.8,
+        "t": 1794224644.2199955
+      },
+      "running_jobs": [],
+      "text_streams": [],
+      "queued": {
+        "total": 0,
+        "by_engine_priority": {},
+        "mine": 0
+      },
+      "paused": 0,
+      "you": {
+        "project": "karthik-coding",
+        "tier": "owner",
+        "max_priority": "P0"
+      }
+    },
+    "finished": 1794224651.1081083,
+    "return_scheduler_events": [
+      {
+        "t": 1794224183.6358476,
+        "kind": "mode_switch_start",
+        "data": {
+          "src": "text",
+          "dst": "content",
+          "reason": "text idle hold expired"
+        }
+      },
+      {
+        "t": 1794224560.3892422,
+        "kind": "mode_switch_done",
+        "data": {
+          "src": "text",
+          "dst": "content",
+          "reason": "text idle hold expired",
+          "seconds": 376.8,
+          "engines": [
+            {
+              "recipe": "audio-compare:compare",
+              "state": "stopped",
+              "since": 1794222586.2077553,
+              "error": null,
+              "load_s": null,
+              "models": [
+                "w2vbert-take-compare"
+              ],
+              "loaded_model": null,
+              "port": 10052,
+              "memory_gib": 8
+            },
+            {
+              "recipe": "comfyui:comfy",
+              "state": "ready",
+              "since": 1794224560.3891394,
+              "error": null,
+              "load_s": 12.6,
+              "models": [
+                "flux2-dev",
+                "flux3-klein",
+                "qwen-image-layered",
+                "ltx-2.5",
+                "seedvr2-7b",
+                "seedvr2-7b-sharp",
+                "seedvr2-3b",
+                "flux2-refine",
+                "esrgan-anime",
+                "esrgan-animevideo",
+                "indextts-2.5",
+                "birefnet",
+                "da3-mono-large",
+                "lama"
+              ],
+              "loaded_model": null,
+              "port": 10020,
+              "memory_gib": 50
+            },
+            {
+              "recipe": "fish-drama-3:speech",
+              "state": "ready",
+              "since": 1794224547.7909887,
+              "error": null,
+              "load_s": 361.6,
+              "models": [
+                "fish-drama-3"
+              ],
+              "loaded_model": null,
+              "port": 10054,
+              "memory_gib": 60
+            },
+            {
+              "recipe": "gemma4-listener:listener",
+              "state": "stopped",
+              "since": 1794222586.2077572,
+              "error": null,
+              "load_s": null,
+              "models": [
+                "gemma4-12b-listener"
+              ],
+              "loaded_model": null,
+              "port": 10050,
+              "memory_gib": 40
+            },
+            {
+              "recipe": "muse-glimmer-30b:vllm-dflash",
+              "state": "stopped",
+              "since": 1794222586.2077575,
+              "error": null,
+              "load_s": null,
+              "models": [
+                "muse-glimmer-30b"
+              ],
+              "loaded_model": null,
+              "port": 10031,
+              "memory_gib": 36
+            },
+            {
+              "recipe": "qwen3-0.6b:vllm",
+              "state": "stopped",
+              "since": 1794222586.2077577,
+              "error": null,
+              "load_s": null,
+              "models": [
+                "qwen3-0.6b"
+              ],
+              "loaded_model": null,
+              "port": 10002,
+              "memory_gib": 12
+            },
+            {
+              "recipe": "qwen3.8-27b:vllm",
+              "state": "stopped",
+              "since": 1794222586.2077584,
+              "error": null,
+              "load_s": null,
+              "models": [
+                "qwen3.8-27b"
+              ],
+              "loaded_model": null,
+              "port": 10030,
+              "memory_gib": 38
+            },
+            {
+              "recipe": "qwen3.8-flash:vllm-salient",
+              "state": "stopped",
+              "since": 1794224186.1140168,
+              "error": null,
+              "load_s": null,
+              "models": [
+                "qwen3.8-flash"
+              ],
+              "loaded_model": null,
+              "port": 10011,
+              "memory_gib": 100
+            },
+            {
+              "recipe": "voice:voice",
+              "state": "stopped",
+              "since": 1794222586.207759,
+              "error": null,
+              "load_s": null,
+              "models": [
+                "parakeet-tdt-0.6b-v2",
+                "kokoro"
+              ],
+              "loaded_model": null,
+              "port": 10040,
+              "memory_gib": 12
+            },
+            {
+              "recipe": "whisper-audit:audit",
+              "state": "stopped",
+              "since": 1794222586.2077591,
+              "error": null,
+              "load_s": null,
+              "models": [
+                "whisper-telugu-audit"
+              ],
+              "loaded_model": null,
+              "port": 10051,
+              "memory_gib": 8
+            },
+            {
+              "recipe": "whisper-te-small:audit",
+              "state": "stopped",
+              "since": 1794222586.2077594,
+              "error": null,
+              "load_s": null,
+              "models": [
+                "whisper-te-small-audit"
+              ],
+              "loaded_model": null,
+              "port": 10053,
+              "memory_gib": 4
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "deployment_during_hold": {
+    "started": 1794222545.500044,
+    "mode_before": {
+      "current": "text",
+      "since": 1794222380.722904,
+      "switching": null,
+      "switch_reason": null,
+      "hold": {
+        "kind": "text",
+        "ends_in_s": 1637
+      },
+      "pending": null,
+      "default": "content",
+      "text_model": "qwen3.8-flash",
+      "switch_costs_s": {
+        "coding": 268.1,
+        "creative": 285.2,
+        "coldcall": 153.3,
+        "production-media": 13.5,
+        "listening": 151.1,
+        "audio-production": 9.8,
+        "fish-speech": 373.0,
+        "audio-audit": 164.8,
+        "content": 341.1,
+        "text": 329.7
+      },
+      "thermal_hold": null,
+      "text_grace": null,
+      "family_settle_remaining_s": 0,
+      "gpu_blocked_engines": [],
+      "switch_error": null,
+      "idle_return_in_s": 1637
+    },
+    "containers_before": {
+      "/ks-qwen3.8-flash-vllm-salient": "/ks-qwen3.8-flash-vllm-salient bb7b70bf7516c6ad12f3620bf5303a6d18c7b160468354a92f766d4035fce2d0 karspark/vllm-salient:2026-10-14-77154ca6 2026-11-09T11:01:35.653576358Z oom=false restarts=0",
+      "/karspark-core": "/karspark-core d5899bc0e5e00e6adb948b8de36404157031d0ae68d3be3941737c80fba95e75 karspark/core:0.1.0-r32 2026-11-09T10:42:40.213976181Z oom=false restarts=0"
+    },
+    "job_before": {
+      "id": "job_681ef500a2c046cd",
+      "kind": "image",
+      "model": "flux3-klein",
+      "state": "queued",
+      "priority": 0,
+      "priority_req": 0,
+      "project": "karthik-coding",
+      "created": 1794222384.8335507,
+      "started": null,
+      "finished": null,
+      "run_s": 0.0,
+      "progress": null,
+      "outputs": null,
+      "error": null,
+      "preemptions": 0,
+      "paused_by": null,
+      "attempts": 0,
+      "object": "job",
+      "params": {
+        "model": "flux3-klein",
+        "prompt": "A small blue ceramic bowl on a white table.",
+        "size": "512x512",
+        "steps": 4,
+        "seed": 48
+      },
+      "eta_s": 1986,
+      "waiting_for": {
+        "code": "mode",
+        "message": "waiting for content mode after text",
+        "mode": "content"
+      },
+      "required_mode": "content",
+      "engine": "comfyui:comfy",
+      "family": "flux3-klein"
+    },
+    "command": "scripts/deploy.sh",
+    "returncode": 0,
+    "deploy_finished": 1794222587.597049,
+    "finished": 1794222588.019691,
+    "mode_after": {
+      "current": "text",
+      "since": 1794222380.722904,
+      "switching": null,
+      "switch_reason": null,
+      "hold": {
+        "kind": "text",
+        "ends_in_s": 1594
+      },
+      "pending": null,
+      "default": "content",
+      "text_model": "qwen3.8-flash",
+      "switch_costs_s": {
+        "coding": 268.1,
+        "creative": 285.2,
+        "coldcall": 153.3,
+        "production-media": 13.5,
+        "listening": 151.1,
+        "audio-production": 9.8,
+        "fish-speech": 373.0,
+        "audio-audit": 164.8,
+        "content": 341.1,
+        "text": 329.7
+      },
+      "thermal_hold": null,
+      "text_grace": null,
+      "family_settle_remaining_s": 0,
+      "gpu_blocked_engines": [],
+      "switch_error": null,
+      "idle_return_in_s": 1594
+    },
+    "containers_after": {
+      "/ks-qwen3.8-flash-vllm-salient": "/ks-qwen3.8-flash-vllm-salient bb7b70bf7516c6ad12f3620bf5303a6d18c7b160468354a92f766d4035fce2d0 karspark/vllm-salient:2026-10-14-77154ca6 2026-11-09T11:01:35.653576358Z oom=false restarts=0",
+      "/karspark-core": "/karspark-core 02d82f4797cd3e363914509fb3d93c954778bb7b175c19f872788d8f814416ee karspark/core:0.1.0-r32 2026-11-09T11:09:45.320389352Z oom=false restarts=0"
+    },
+    "job_after": {
+      "id": "job_681ef500a2c046cd",
+      "kind": "image",
+      "model": "flux3-klein",
+      "state": "queued",
+      "priority": 0,
+      "priority_req": 0,
+      "project": "karthik-coding",
+      "created": 1794222384.8335507,
+      "started": null,
+      "finished": null,
+      "run_s": 0.0,
+      "progress": null,
+      "outputs": null,
+      "error": null,
+      "preemptions": 0,
+      "paused_by": null,
+      "attempts": 0,
+      "object": "job",
+      "params": {
+        "model": "flux3-klein",
+        "prompt": "A small blue ceramic bowl on a white table.",
+        "size": "512x512",
+        "steps": 4,
+        "seed": 48
+      },
+      "eta_s": 1944,
+      "waiting_for": {
+        "code": "mode",
+        "message": "waiting for content mode after text",
+        "mode": "content"
+      },
+      "required_mode": "content",
+      "engine": "comfyui:comfy",
+      "family": "flux3-klein"
+    },
+    "flash_adopted": true,
+    "core_restarted": true,
+    "hold_deadline_before": 1794224182.500044,
+    "hold_deadline_after": 1794224182.019691,
+    "hold_preserved": true,
+    "queued_job_preserved": true
+  },
+  "final_health": {
+    "checked_at": 1794224676.914898,
+    "status": {
+      "mode": {
+        "current": "content",
+        "since": 1794224560.3892024,
+        "switching": null,
+        "switch_reason": null,
+        "hold": null,
+        "pending": null,
+        "default": "content",
+        "text_model": null,
+        "switch_costs_s": {
+          "coding": 268.1,
+          "creative": 285.2,
+          "coldcall": 153.3,
+          "production-media": 13.5,
+          "listening": 151.1,
+          "audio-production": 9.8,
+          "fish-speech": 373.0,
+          "audio-audit": 164.8,
+          "content": 376.8,
+          "text": 329.7
+        },
+        "thermal_hold": null,
+        "text_grace": null,
+        "family_settle_remaining_s": 0,
+        "gpu_blocked_engines": [],
+        "switch_error": null,
+        "idle_return_in_s": null
+      },
+      "engines": [
+        {
+          "recipe": "audio-compare:compare",
+          "state": "stopped",
+          "since": 1794222586.2077553,
+          "error": null,
+          "load_s": null,
+          "models": [
+            "w2vbert-take-compare"
+          ],
+          "loaded_model": null,
+          "port": 10052,
+          "memory_gib": 8
+        },
+        {
+          "recipe": "comfyui:comfy",
+          "state": "ready",
+          "since": 1794224560.3891394,
+          "error": null,
+          "load_s": 12.6,
+          "models": [
+            "flux2-dev",
+            "flux3-klein",
+            "qwen-image-layered",
+            "ltx-2.5",
+            "seedvr2-7b",
+            "seedvr2-7b-sharp",
+            "seedvr2-3b",
+            "flux2-refine",
+            "esrgan-anime",
+            "esrgan-animevideo",
+            "indextts-2.5",
+            "birefnet",
+            "da3-mono-large",
+            "lama"
+          ],
+          "loaded_model": "",
+          "port": 10020,
+          "memory_gib": 50
+        },
+        {
+          "recipe": "fish-drama-3:speech",
+          "state": "ready",
+          "since": 1794224547.7909887,
+          "error": null,
+          "load_s": 361.6,
+          "models": [
+            "fish-drama-3"
+          ],
+          "loaded_model": null,
+          "port": 10054,
+          "memory_gib": 60
+        },
+        {
+          "recipe": "gemma4-listener:listener",
+          "state": "stopped",
+          "since": 1794222586.2077572,
+          "error": null,
+          "load_s": null,
+          "models": [
+            "gemma4-12b-listener"
+          ],
+          "loaded_model": null,
+          "port": 10050,
+          "memory_gib": 40
+        },
+        {
+          "recipe": "muse-glimmer-30b:vllm-dflash",
+          "state": "stopped",
+          "since": 1794222586.2077575,
+          "error": null,
+          "load_s": null,
+          "models": [
+            "muse-glimmer-30b"
+          ],
+          "loaded_model": null,
+          "port": 10031,
+          "memory_gib": 36
+        },
+        {
+          "recipe": "qwen3-0.6b:vllm",
+          "state": "stopped",
+          "since": 1794222586.2077577,
+          "error": null,
+          "load_s": null,
+          "models": [
+            "qwen3-0.6b"
+          ],
+          "loaded_model": null,
+          "port": 10002,
+          "memory_gib": 12
+        },
+        {
+          "recipe": "qwen3.8-27b:vllm",
+          "state": "stopped",
+          "since": 1794222586.2077584,
+          "error": null,
+          "load_s": null,
+          "models": [
+            "qwen3.8-27b"
+          ],
+          "loaded_model": null,
+          "port": 10030,
+          "memory_gib": 38
+        },
+        {
+          "recipe": "qwen3.8-flash:vllm-salient",
+          "state": "stopped",
+          "since": 1794224186.1140168,
+          "error": null,
+          "load_s": null,
+          "models": [
+            "qwen3.8-flash"
+          ],
+          "loaded_model": null,
+          "port": 10011,
+          "memory_gib": 100
+        },
+        {
+          "recipe": "voice:voice",
+          "state": "stopped",
+          "since": 1794222586.207759,
+          "error": null,
+          "load_s": null,
+          "models": [
+            "parakeet-tdt-0.6b-v2",
+            "kokoro"
+          ],
+          "loaded_model": null,
+          "port": 10040,
+          "memory_gib": 12
+        },
+        {
+          "recipe": "whisper-audit:audit",
+          "state": "stopped",
+          "since": 1794222586.2077591,
+          "error": null,
+          "load_s": null,
+          "models": [
+            "whisper-telugu-audit"
+          ],
+          "loaded_model": null,
+          "port": 10051,
+          "memory_gib": 8
+        },
+        {
+          "recipe": "whisper-te-small:audit",
+          "state": "stopped",
+          "since": 1794222586.2077594,
+          "error": null,
+          "load_s": null,
+          "models": [
+            "whisper-te-small-audit"
+          ],
+          "loaded_model": null,
+          "port": 10053,
+          "memory_gib": 4
+        }
+      ],
+      "resources": {
+        "mem_total_gib": 121.7,
+        "mem_avail_gib": 65.3,
+        "mem_used_gib": 56.4,
+        "gpu_util": 0.0,
+        "gpu_temp": 56.0,
+        "gpu_power_w": 9.76,
+        "therm_c": 58.8,
+        "t": 1794224674.3220932
+      },
+      "running_jobs": [],
+      "text_streams": [],
+      "queued": {
+        "total": 0,
+        "by_engine_priority": {},
+        "mine": 0
+      },
+      "paused": 0,
+      "you": {
+        "project": "karthik-coding",
+        "tier": "owner",
+        "max_priority": "P0"
+      }
+    },
+    "runtime": "/ks-comfyui-comfy karspark/comfyui:0.42.4-r16 oom=false restarts=0 started=2026-11-09T11:42:27.965909991Z ports={\"8000/tcp\":[{\"HostIp\":\"127.0.0.1\",\"HostPort\":\"10020\"}]}\n/ks-fish-drama-3-speech karspark/fish-drama-3:3.0.0-r13 oom=false restarts=0 started=2026-11-09T11:36:26.308583332Z ports={\"8000/tcp\":[{\"HostIp\":\"127.0.0.1\",\"HostPort\":\"10054\"}]}\n/karspark-core karspark/core:0.1.0-r32 oom=false restarts=0 started=2026-11-09T11:09:45.320389352Z ports={}\nactive\n{\"ok\":true,\"mode\":\"content\",\"switching\":null}",
+    "scheduler_events": [
+      {
+        "t": 1794224183.6358476,
+        "kind": "mode_switch_start",
+        "data": {
+          "src": "text",
+          "dst": "content",
+          "reason": "text idle hold expired"
+        }
+      },
+      {
+        "t": 1794224560.3892422,
+        "kind": "mode_switch_done",
+        "data": {
+          "src": "text",
+          "dst": "content",
+          "reason": "text idle hold expired",
+          "seconds": 376.8,
+          "engines": [
+            {
+              "recipe": "audio-compare:compare",
+              "state": "stopped",
+              "since": 1794222586.2077553,
+              "error": null,
+              "load_s": null,
+              "models": [
+                "w2vbert-take-compare"
+              ],
+              "loaded_model": null,
+              "port": 10052,
+              "memory_gib": 8
+            },
+            {
+              "recipe": "comfyui:comfy",
+              "state": "ready",
+              "since": 1794224560.3891394,
+              "error": null,
+              "load_s": 12.6,
+              "models": [
+                "flux2-dev",
+                "flux3-klein",
+                "qwen-image-layered",
+                "ltx-2.5",
+                "seedvr2-7b",
+                "seedvr2-7b-sharp",
+                "seedvr2-3b",
+                "flux2-refine",
+                "esrgan-anime",
+                "esrgan-animevideo",
+                "indextts-2.5",
+                "birefnet",
+                "da3-mono-large",
+                "lama"
+              ],
+              "loaded_model": null,
+              "port": 10020,
+              "memory_gib": 50
+            },
+            {
+              "recipe": "fish-drama-3:speech",
+              "state": "ready",
+              "since": 1794224547.7909887,
+              "error": null,
+              "load_s": 361.6,
+              "models": [
+                "fish-drama-3"
+              ],
+              "loaded_model": null,
+              "port": 10054,
+              "memory_gib": 60
+            },
+            {
+              "recipe": "gemma4-listener:listener",
+              "state": "stopped",
+              "since": 1794222586.2077572,
+              "error": null,
+              "load_s": null,
+              "models": [
+                "gemma4-12b-listener"
+              ],
+              "loaded_model": null,
+              "port": 10050,
+              "memory_gib": 40
+            },
+            {
+              "recipe": "muse-glimmer-30b:vllm-dflash",
+              "state": "stopped",
+              "since": 1794222586.2077575,
+              "error": null,
+              "load_s": null,
+              "models": [
+                "muse-glimmer-30b"
+              ],
+              "loaded_model": null,
+              "port": 10031,
+              "memory_gib": 36
+            },
+            {
+              "recipe": "qwen3-0.6b:vllm",
+              "state": "stopped",
+              "since": 1794222586.2077577,
+              "error": null,
+              "load_s": null,
+              "models": [
+                "qwen3-0.6b"
+              ],
+              "loaded_model": null,
+              "port": 10002,
+              "memory_gib": 12
+            },
+            {
+              "recipe": "qwen3.8-27b:vllm",
+              "state": "stopped",
+              "since": 1794222586.2077584,
+              "error": null,
+              "load_s": null,
+              "models": [
+                "qwen3.8-27b"
+              ],
+              "loaded_model": null,
+              "port": 10030,
+              "memory_gib": 38
+            },
+            {
+              "recipe": "qwen3.8-flash:vllm-salient",
+              "state": "stopped",
+              "since": 1794224186.1140168,
+              "error": null,
+              "load_s": null,
+              "models": [
+                "qwen3.8-flash"
+              ],
+              "loaded_model": null,
+              "port": 10011,
+              "memory_gib": 100
+            },
+            {
+              "recipe": "voice:voice",
+              "state": "stopped",
+              "since": 1794222586.207759,
+              "error": null,
+              "load_s": null,
+              "models": [
+                "parakeet-tdt-0.6b-v2",
+                "kokoro"
+              ],
+              "loaded_model": null,
+              "port": 10040,
+              "memory_gib": 12
+            },
+            {
+              "recipe": "whisper-audit:audit",
+              "state": "stopped",
+              "since": 1794222586.2077591,
+              "error": null,
+              "load_s": null,
+              "models": [
+                "whisper-telugu-audit"
+              ],
+              "loaded_model": null,
+              "port": 10051,
+              "memory_gib": 8
+            },
+            {
+              "recipe": "whisper-te-small:audit",
+              "state": "stopped",
+              "since": 1794222586.2077594,
+              "error": null,
+              "load_s": null,
+              "models": [
+                "whisper-te-small-audit"
+              ],
+              "loaded_model": null,
+              "port": 10053,
+              "memory_gib": 4
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "incidents": [
+    {
+      "time_local": "2026-11-09T15:36:00+05:30",
+      "type": "OOM during candidate validation",
+      "peak_used_gib": 120.16,
+      "resolution": "verified sibling cache eviction, available-memory preflight and Fish scratch release; retry after cache loss excluded from passes"
+    },
+    {
+      "type": "old Fish scratch retained headroom",
+      "resolution": "preflight refused before inference; r12/r13 frees scratch before slot release"
+    },
+    {
+      "type": "thermal sampler pause repeated a step",
+      "resolution": "Comfy r16 checkpoints completed latent/next step and preserves seeded ancestral noise",
+      "remaining_limit": "layered test reached 94.6 C; sustained hours not validated"
+    },
+    {
+      "type": "pause/cancel raced memory preparation and run acceptance",
+      "resolution": "core r32 withdraws preparation, retries raced signals, and allows cancel to supersede pause"
+    }
+  ]
+}

@@ -79,6 +79,8 @@ CTX = {"job_dir": "/tmp/jobs/j1", "run_id": "check", "out": "j1/out"}
 async def main():
     await nodes.init_extra_nodes(init_custom_nodes=False, init_api_nodes=False)
     nodes.NODE_CLASS_MAPPINGS.update(karspark_nodes.NODE_CLASS_MAPPINGS)
+    from check_sampler import check_sampler
+    check_sampler()
     bad = 0
     for label, kind, params, inputs in CASES:
         graph = workflows.build(kind, {**params, "seed": 1}, inputs, CTX)

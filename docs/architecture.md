@@ -52,8 +52,8 @@ remains logged. ACPI thermal limits and the host clock cap remain necessary.
 
 ## Limits to keep in mind
 
-- Declared mode memory must fit 115 GiB of the whole 121 GiB. Candidate combined content limits need
-  approved real GPU validation; independent historical runs do not prove combined safety.
+- Declared mode memory must fit 115 GiB of the whole 121 GiB. Combined content limits require
+  recorded real GPU validation; see content-validation.md for measured inputs, incidents and limits.
 - Switching to Flash-Next and back costs minutes. Family replacement and thermal cooling add delays.
 - ETA is nullable when work, loading or text/thermal delay cannot be estimated; it is not an SLA.
 - Coldcall/realtime, Qwen-27B planning and native-audio audit modes are inactive. Retained recipes are not

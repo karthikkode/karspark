@@ -2,7 +2,7 @@
 
 Tested 2026-10-22 with opencode v2.0.32: `opencode run --model karspark/qwen3.8-flash` works through the gateway.
 karspark-core keeps the same URL and accepts the same key (it becomes the owner key `karthik-coding`), so
-the endpoint remains compatible. In candidate core r30, `text` and `qwen3.8-flash` both select Flash-Next
+the endpoint remains compatible. In the two-mode service, `text` and `qwen3.8-flash` both select Flash-Next
 and require owner/coding permission. Content is default: a text call waits for the five-minute grace plus
 model loading. Keep streaming/client deadlines long enough, or explicitly request text mode with the owner
 key to skip grace. Text returns to content after a 30-minute idle hold. See [modes](../modes.md).

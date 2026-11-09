@@ -1,6 +1,6 @@
 # qwen3.8-27b (creative-mode planner)
 
-**Inactive in candidate core r30:** retained recipe and weights for history, in no active mode and not
+**Inactive in the two-mode service:** retained recipe and weights for history, in no active mode and not
 callable through core. Dedicated legacy modes are retired. Measurements and descriptions below are
 historical; restoring this recipe needs a separate routing/memory review. See [registry](../../docs/registry.md).
 

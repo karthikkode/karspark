@@ -120,7 +120,7 @@ Files and job outputs are kept for your tier's `retention_days`.
 
 | route | |
 |---|---|
-| `GET /v1/mode` | `{current, since, switching, hold: {kind, ends_in_s}, pending, text_model, switch_costs_s, thermal_hold: {since, hottest_c, resume_below_c} or null, idle_return_in_s}` |
+| `GET /v1/mode` | `{current, since, switching, switch_reason, hold: {kind, ends_in_s} or null, pending, default, text_model, switch_costs_s, text_grace: {requested_at, switch_at, remaining_s} or null, family_settle_remaining_s, gpu_blocked_engines, switch_error, thermal_hold, idle_return_in_s}` |
 | `POST /v1/mode` `{"mode", "hold_minutes"?}` | `200 active` · `202 switching` · `202 pending {retry_after, reason}` · `403` (coding without a coding key). Owner keys skip grace but drain media safely; project keys cannot enter text (see [modes.md](modes.md)) |
 | `GET /v1/status` | mode, engines (state, loaded model family, load time, error), resources (memory, GPU), running jobs, text streams, queue depth by engine and priority |
 | `GET /v1/queue?engine=` | dispatch order with `why` (priority, aging, fair share) and `eta_s`; other projects are anonymised |
@@ -156,7 +156,7 @@ open-job quota. No dependency references to future jobs are supported.
 Use file IDs to make retries byte-for-byte stable. Identical concurrent retries publish once. Single-job
 submission and batch admission share validation, quotas and serialization.
 
-## Scheduling fields (candidate r30)
+## Scheduling fields
 
 Queued jobs and queue rows include `eta_s` (nullable seconds until execution), `waiting_for` (nullable
 object with `code`, `message` and optional mode/family/countdown), `required_mode`, `engine`, `family`.

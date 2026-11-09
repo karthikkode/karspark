@@ -369,12 +369,16 @@ class Scheduler:
             result = {"state": "failed", "error": {"message": f"worker error: {e!r}"}}
         # Never release the GPU merely because a worker lost its connection.
         if result["state"] in ("lost", "failed") and job["kind"] != "text" and not result.get("backend_stopped"):
-            self.blocked_engines.add(eng.id)
+            # A failed sibling eviction also leaves that sibling's GPU state uncertain.
+            # Stop and verify every affected engine before releasing the global reservation.
+            affected = set(result.get("unconfirmed_engines", ())) | {eng.id}
+            self.blocked_engines.update(affected)
             try:
-                await self.engines.stop(eng.id)
-                if await self.engines.runner.running(eng):
-                    raise EngineError("backend still running after stop")
-                self.blocked_engines.discard(eng.id)
+                for rid in sorted(affected):
+                    await self.engines.stop(rid)
+                    if await self.engines.runner.running(self.cfg.recipes[rid]):
+                        raise EngineError(f"backend {rid} still running after stop")
+                    self.blocked_engines.discard(rid)
                 await self.engines.ensure(list(self.cfg.modes[self.state.current].engines))
             except Exception as exc:
                 self.log.scheduler_event("gpu_reservation_blocked", engine=eng.id, error=str(exc))

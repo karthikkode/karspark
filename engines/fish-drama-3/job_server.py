@@ -1,5 +1,7 @@
 """Loopback job adapter for one short Drama 3 narration chunk per core job."""
 
+import gc
+import io
 import json
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -19,6 +21,7 @@ from tools.server.model_manager import ModelManager
 
 JOBS = Path("/jobs")
 JOB_ID = r"job_[0-9a-f]{16}"
+MAX_REFERENCE_SECONDS = 180
 SAMPLING_DEFAULTS = {"temperature": 0.7, "top_p": 1.0, "top_k": 0, "epsilon_cutoff": 0.001}
 
 
@@ -83,10 +86,17 @@ class Adapter:
         if not transcript:
             raise ValueError("reference transcript required")
         sampling = {name: default if params.get(name) is None else params[name] for name, default in SAMPLING_DEFAULTS.items()}
+        audio = (job_dir / "in" / voice).read_bytes()
+        try:
+            info = soundfile.info(io.BytesIO(audio))
+        except soundfile.LibsndfileError as exc:
+            raise ValueError("invalid reference audio") from exc
+        if not 0 < info.duration <= MAX_REFERENCE_SECONDS:
+            raise ValueError(f"Drama 3 reference must be at most {MAX_REFERENCE_SECONDS} seconds")
         request = ServeTTSRequest(
             text="<|speaker:0|>" + text,
             references=[ServeReferenceAudio(
-                audio=(job_dir / "in" / voice).read_bytes(),
+                audio=audio,
                 text=transcript,
                 speaker=0,
             )],
@@ -131,6 +141,11 @@ class Adapter:
         except Exception as exc:
             logger.exception("Speech job {} failed", job)
             result = {"state": "failed", "error": {"message": str(exc) or type(exc).__name__}}
+        finally:
+            # Return transient encoder/decoder allocations before core releases the GPU slot.
+            # A prior long reference otherwise leaves ~11 GiB reserved across later Comfy work.
+            gc.collect()
+            torch.cuda.empty_cache()
         with self.lock:
             if self.stop == "cancelled":
                 output.unlink(missing_ok=True)

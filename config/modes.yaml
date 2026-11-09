@@ -1,6 +1,6 @@
 # Two active modes. See docs/modes.md. Combined content memory validation is a release gate.
 default_mode: content
-content_memory_validated: false  # set true only with recorded co-resident GPU measurements in registry/READMEs
+content_memory_validated: true  # measured co-resident workloads: docs/content-validation.md (2026-11-09)
 text_grace_s: 300           # first waiting text request starts this countdown; media continues meanwhile
 text_hold_s: 1800           # after the last text request finishes, return to content
 idle_return_s: 1800

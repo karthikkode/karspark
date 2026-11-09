@@ -41,7 +41,7 @@ Raw results: [bench/2026-10-22-salient/](bench/2026-10-22-salient/SUMMARY.md). U
   helps less under load. If parallel agents become the main workload, benchmark a throughput recipe
   (plan step 5: AutoRound / v16b).
 
-## Two-mode access (candidate core r30)
+## Two-mode access
 
 Content is the default mode; this recipe runs alone only in `text`. Both `text` and `qwen3.8-flash`
 require owner/coding permission. A normal text request in content waits for a five-minute grace, safe

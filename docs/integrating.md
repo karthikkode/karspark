@@ -113,12 +113,13 @@ Submit one short chunk per job. Optional `temperature`, `top_p`, `top_k`, `epsil
 and a fixed unsigned 32-bit `seed` are forwarded to Fish. Temperature/top-p must be 0.1..1, top-k a
 nonnegative integer, epsilon cutoff 0..1 exclusive of 1, and fp32_encoder boolean; bad values reject at
 submission, including inside an atomic batch. Fish finishes the current chunk before yielding;
-there is no mid-chunk pause. Reference caching is disabled in candidate r11 to bound resident memory.
+there is no mid-chunk pause. References are limited to 180 seconds. Reference caching is disabled; transient CUDA allocations are
+returned after each chunk. Core frees idle ComfyUI families before Fish work and verifies headroom.
 
 ## 5. Controlling your jobs
 
 ```
-POST  /v1/jobs/{id}/pause      stops at the next sampling step; progress is kept on disk
+POST  /v1/jobs/{id}/pause      pauses at a supported boundary; Fish finishes its chunk; progress is kept on disk
 POST  /v1/jobs/{id}/resume     continues from that step (same seed, same result)
 POST  /v1/jobs/{id}/cancel     requests cancellation; confirmed after the backend stops
 PATCH /v1/jobs/{id}            {"priority": 1}   (capped by your tier)

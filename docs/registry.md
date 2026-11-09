@@ -4,39 +4,39 @@ Endpoint: **http://100.101.249.74:8080**. Core is the only public service; engin
 
 ## Release state (2026-11-09)
 
-**Live, verified read-only during this implementation:** `karspark/core:0.1.0-r29`, mode `coding`,
-Flash-Next running; no switch in progress. The previously uncommitted audio/core work is preserved in
-baseline commit `c9cf110`. This section distinguishes live state from candidate configuration.
+Core **r32**, Fish **r13** and ComfyUI **r16** implement the content-first service. The active modes
+are `content` (default) and owner-authorised `text`. The co-resident memory gate is enabled from the
+corrected live measurements below. The real 30-minute text hold, deployment adoption and automatic
+return passed: core began returning at 17:06:23.636 IST and content was ready at 17:12:40.389 IST.
+Queued Klein and fresh Fish work succeeded; final health showed an empty queue, no blocked engines
+and zero container restarts. See [content-validation.md](content-validation.md) for results, incidents
+and tested limits.
 
-**Candidate, not deployed:** `karspark/core:0.1.0-r30` and Fish `3.0.0-r11`. Two active modes, shared media
-scheduling, five-minute text grace, 30-minute text idle hold, atomic batches and explicit waiting reasons.
-`content_memory_validated` is false; normal deploy refuses this candidate. An approved measurement
-deployment uses `scripts/deploy.sh --validate-content`. The candidate requires combined GPU/memory validation before
-normal use. Config declaration validation does not prove co-resident safety. See [modes.md](modes.md).
+| mode | recipes | declared budget |
+|---|---|---|
+| content (default) | fish-drama-3:speech + comfyui:comfy | 60 + 50 = 110 GiB |
+| text | qwen3.8-flash:vllm-salient | 100 GiB |
 
-| candidate mode | recipes | declared budget | status |
-|---|---|---|---|
-| content (default) | fish-drama-3:speech + comfyui:comfy | 60 + 50 = 110 GiB | provisional, combined workloads unmeasured |
-| text | qwen3.8-flash:vllm-salient | 100 GiB | existing Flash-Next recipe; renamed mode and changed access/grace policy |
+These are admission budgets with matching media container RAM limits, not measured CUDA ceilings.
+Every media workload shares one GPU reservation. Core frees the idle ComfyUI family before fresh Fish
+inference and waits for 60 GiB available whole-box memory; Fish releases transient allocations between
+chunks. A failed eviction or uncertain backend stop blocks further media execution.
 
-The 60/50 GiB budgets and matching container RAM limits are candidate settings. Validate startup, idle,
-Fish with LTX resident, LTX with Fish resident, Klein, family replacements, helpers, long inputs and
-reference churn. Record whole-box peaks, temperature, load time and safe supported input limits before
-marking this release deployed. Container limits alone may not account for every CUDA allocation.
+## Active recipes
 
-## Active candidate recipes
-
-| recipe | models | port | runtime | status / measurements |
+| recipe | models | port | runtime | measurements / behavior |
 |---|---|---|---|---|
-| qwen3.8-flash:vllm-salient | qwen3.8-flash, alias text | 10011 | karspark/vllm-salient:2026-10-14-77154ca6 | existing live engine; 100 GiB budget; historical ~265 s load |
-| fish-drama-3:speech | fish-drama-3 | 10054 | karspark/fish-drama-3:3.0.0-r11 | candidate: finish-only chunks, disabled reference cache, durable result/WAV; prior r10 used by live r29 |
-| comfyui:comfy | FLUX.2, FLUX 3 Klein, Qwen layers, LTX-2.5, SeedVR2, ESRGAN, IndexTTS-2.5, BiRefNet, DA3, LaMa | 10020 | karspark/comfyui:0.42.4-r15 | existing adapter; candidate 50 GiB cap; one large family at a time |
+| qwen3.8-flash:vllm-salient | qwen3.8-flash, alias text | 10011 | karspark/vllm-salient:2026-10-14-77154ca6 | 100 GiB budget; historical ~265 s load; owner/coding access |
+| fish-drama-3:speech | fish-drama-3 | 10054 | karspark/fish-drama-3:3.0.0-r13 | finish-only chunks, disabled reference cache, durable WAV/results, scratch cleanup; 1–700 text characters and reference ≤180 s |
+| comfyui:comfy | FLUX.2, FLUX 3 Klein, Qwen layers, LTX-2.5, SeedVR2, ESRGAN, IndexTTS-2.5, BiRefNet, DA3, LaMa | 10020 | karspark/comfyui:0.42.4-r16 | 50 GiB budget; one large family; checkpoint progress survives repeated thermal pauses |
 
-Prior isolated telemetry (whole-box, sampled every 10 s; **not combined validation**): LTX in Comfy-only
-mode 45.8 GiB typical / 48.4 peak across 11 jobs; Fish across 461 jobs 54.8 GiB typical / p99 64.8 /
-historical max 87.4; Klein 16.6 typical / 45.5 peak. Fish's 87.4 GiB outlier was on an older runtime.
-Sampling can miss short peaks. Historical speech first chunk ~40 s; Fish load ~4 minutes. No equivalent
-r11 co-resident measurements exist yet.
+Corrected r32/r13 co-resident measurements: LTX 1280×704, 5 s/24 fps with sound effects took 125.95 s
+with 98.12 GiB whole-box peak; Fish with a 176.03-second FP32 reference and 700 characters took 103.35 s
+with 92.60 GiB peak. Long-reference and reference-churn cases completed on their first attempt without
+engine/core restart or OOM. Pause/resume, cancellation and grace-period content execution also passed.
+Exact jobs, versions and transition evidence are recorded in the validation report.
+Measurements sample whole-box `MemAvailable` and hottest ACPI thermal zone every second; brief peaks
+can be missed. Older isolated-engine measurements remain historical and are not co-resident guarantees.
 
 ## Retained inactive recipes and history
 
@@ -57,7 +57,7 @@ Audio experiment records:
   karspark/audio-compare:1.0.0-r1. Candidate matching is experimental, not calibrated classification.
 - Fish: fishaudio/drama-3 @ 78e5ab79e49aa9a25abe8799eff2c4d73a1c3216,
   `~/models/audio/fish-drama-3`, 41,502,571,262 bytes; 25 files verified. r10 sampling defaults:
-  temperature 0.7, top-p 1.0, top-k 0, epsilon cutoff 0.001; r11 retains these.
+  temperature 0.7, top-p 1.0, top-k 0, epsilon cutoff 0.001; r13 retains these.
 
 Historical media timings and recipe-specific checkpoints remain in recipe READMEs and lessons.md.
 The clock cap was installed on 2026-10-24 after two hard power-offs; it and core's thermal guard remain
@@ -92,8 +92,8 @@ no claim is made that only the current image tags remain on the box.
 
 ## Images and build sources
 
-Candidate core r30 comes from `core/Dockerfile`; Fish r11 from `engines/fish-drama-3/Dockerfile` (pinned
-upstream source). ComfyUI r15 comes from `engines/comfyui/Dockerfile`; Flash-Next keeps its existing
+Core r32 comes from `core/Dockerfile`; Fish r13 from `engines/fish-drama-3/Dockerfile` (pinned
+upstream source). ComfyUI r16 comes from `engines/comfyui/Dockerfile`; Flash-Next keeps its existing
 vllm-salient image. `scripts/build-images.sh` records exact active build tags. Archived audio/voice
 images remain historical artifacts and are not built as part of this deployment. Nothing is installed
 on the host. See the recipe/engine READMEs for revisions and upstream sources.
@@ -103,7 +103,7 @@ on the host. See the recipe/engine READMEs for revisions and upstream sources.
 | port | bind | what |
 |---|---|---|
 | 22 | all | sshd |
-| **8080** | all | **karspark-core** (the gateway until cutover), the only user-facing port |
+| **8080** | all | **karspark-core**, the only user-facing port |
 | 10001–10999 | 127.0.0.1 | engine containers, a fixed port per recipe (see Recipes) |
 
 ## Box baseline (after wipe, 2026-10-22)
@@ -111,10 +111,10 @@ on the host. See the recipe/engine READMEs for revisions and upstream sources.
 DGX OS 7.6.0 (Ubuntu 24.04 base), NVIDIA driver 580.178.04, CUDA 13.0, Docker + NVIDIA runtime, Tailscale.
 LAN IP `192.168.29.130` (DHCP, Wi-Fi). Kept in `~`: `.ssh`, default dotfiles, `.local/share/keyrings`.
 
-## Candidate verification (2026-11-09)
+## Verification (2026-11-09)
 
-Local tests: **74 passed**, using fake engines and a fake clock, including HTTP, Streamable HTTP MCP and
-Python SDK flows. All **26 CPU ComfyUI graph/spec cases** passed on Spark without GPU weights or a Docker
-socket mount. OpenAPI was regenerated; Python compilation, shell syntax and diff whitespace checks pass.
-These checks do not execute Fish r11 inference or establish combined content memory/performance.
-The normal deployment gate was tested and refused the unvalidated profile before remote changes.
+**84 core tests**, **26 CPU graph/spec cases**, and **3 sampler continuation regressions** pass.
+The Fish image also passes CPU lifecycle checks covering success/pause/cancel/failure cleanup,
+completed-WAV resume, malformed reference audio and the 180-second reference limit. These isolated
+checks load no GPU model and mount no Docker socket. Live jobs, the real grace/hold interval,
+restart adoption and automatic return are tracked in [content-validation.md](content-validation.md).

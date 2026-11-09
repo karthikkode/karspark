@@ -53,6 +53,8 @@ ssh "$HOST" 'mkdir -p ~/bin ~/models ~/engines ~/core/config ~/data ~/scratch ~/
 
 echo "== images"
 "$ROOT/scripts/build-images.sh" "$HOST"
+echo "== Fish adapter lifecycle validation (CPU only, no model or Docker socket)"
+"$ROOT/scripts/validate-fish-adapter.sh" "$HOST"
 
 echo "== helpers -> ~/bin"
 scp -q "$ROOT"/spark-bin/* "$HOST:bin/"

@@ -292,3 +292,131 @@ async def test_pausing_or_cancelling_text_waiting_for_slot_withdraws_lease(env):
     await env.k.sched.tick()
     assert not env.flash.requests
     assert not env.k.sched.text_waiters and job['id'] not in env.k.sched.runs
+
+
+async def test_fish_evicts_cached_comfy_before_allocation(env, monkeypatch):
+    cached = env.k.engines.engines['comfyui:comfy']
+    cached.loaded_model = 'ltx'
+    original = env.fish.handle
+    def checked(req):
+        if req.url.path == '/v1/run':
+            assert env.comfy.frees == 1
+            assert cached.loaded_model == ''
+        return original(req)
+    monkeypatch.setattr(env.fish, 'handle', checked)
+    for _ in range(2):
+        job = (await env.c.post('/v1/jobs', json=await fish_body(env), headers=env.owner)).json()
+        await env.until(lambda: _state(env, job['id'], 'succeeded'))
+    assert env.comfy.frees == 1  # no repeated eviction between consecutive Fish jobs
+    assert env.fish.frees == 0
+
+
+async def test_reattached_fish_does_not_evict_sibling(env):
+    from karspark.scheduler import Run
+    owner = await env.k.keys.verify(OWNER)
+    await env.k.sched.stop()
+    job = await env.k.jobs.create(owner, 'speech', 'fish-drama-3', {'text': 'adopted'}, 0)
+    env.fish.jobs[job['id']] = {'state': 'running', 'step': 0, 'pause': False, 'cancel': False, 'body': {}}
+    env.k.engines.engines['comfyui:comfy'].loaded_model = None
+    eng = env.k.cfg.recipes['fish-drama-3:speech']
+    result = await env.k.workers.run(job, eng, Run(job=job, engine=eng.id, started=env.clock()))
+    assert result['state'] == 'succeeded'
+    assert env.comfy.frees == 0 and not env.fish.runs
+
+
+@pytest.mark.parametrize('failure', ['http', 'unacknowledged'])
+async def test_failed_sibling_eviction_never_starts_fish_and_blocks_uncertain_backend(env, monkeypatch, failure):
+    import httpx
+    original = env.comfy.handle
+    def reject(req):
+        if req.url.path == '/v1/free':
+            return httpx.Response(503 if failure == 'http' else 200, json={'ok': False})
+        return original(req)
+    monkeypatch.setattr(env.comfy, 'handle', reject)
+    original_stop = env.runner.stop
+    async def stuck(recipe):
+        if recipe.id != 'comfyui:comfy':
+            await original_stop(recipe)
+    monkeypatch.setattr(env.runner, 'stop', stuck)
+    job = (await env.c.post('/v1/jobs', json=await fish_body(env), headers=env.owner)).json()
+    await env.until(lambda: bool(env.k.sched.blocked_engines))
+    await env.until(lambda: job['id'] not in env.k.sched.runs)
+    assert 'comfyui:comfy' in env.k.sched.blocked_engines
+    assert not env.fish.runs
+
+
+async def test_fish_waits_for_whole_box_headroom_after_async_eviction(env, monkeypatch):
+    checks = []
+    def available():
+        checks.append(1)
+        return 10 if len(checks) < 4 else 1000
+    monkeypatch.setattr(env.k.engines, 'mem_free', available)
+    original = env.fish.handle
+    def checked(req):
+        if req.url.path == '/v1/run':
+            assert len(checks) >= 4
+        return original(req)
+    monkeypatch.setattr(env.fish, 'handle', checked)
+    job = (await env.c.post('/v1/jobs', json=await fish_body(env), headers=env.owner)).json()
+    await env.until(lambda: _state(env, job['id'], 'succeeded'))
+    assert env.comfy.frees == 1
+
+
+async def test_fish_refuses_to_allocate_when_eviction_does_not_restore_headroom(env, monkeypatch):
+    from karspark import workers
+    monkeypatch.setattr(workers, 'MEMORY_WAIT_S', 0)
+    monkeypatch.setattr(env.k.engines, 'mem_free', lambda: 10)
+    job = (await env.c.post('/v1/jobs', json=await fish_body(env), headers=env.owner)).json()
+    await env.until(lambda: _state(env, job['id'], 'failed'))
+    assert not env.fish.runs
+    row = await env.k.jobs.get(job['id'])
+    assert 'insufficient memory' in row['error']['message']
+
+
+@pytest.mark.parametrize('command, state', [('pause', 'paused'), ('cancel', 'cancelled')])
+async def test_fish_stop_during_memory_preparation_never_starts_inference(env, monkeypatch, command, state):
+    monkeypatch.setattr(env.k.engines, 'mem_free', lambda: 10)
+    original = env.fish.handle
+    def unknown_is_conflict(req):
+        if req.url.path.endswith(('/pause', '/cancel')):
+            import httpx
+            return httpx.Response(409, json={'error': {'message': 'job is not running'}})
+        return original(req)
+    monkeypatch.setattr(env.fish, 'handle', unknown_is_conflict)
+    job = (await env.c.post('/v1/jobs', json=await fish_body(env), headers=env.owner)).json()
+    await env.until(lambda: env.comfy.frees == 1)
+    await env.c.post('/v1/jobs/' + job['id'] + '/' + command, headers=env.owner)
+    await env.until(lambda: _state(env, job['id'], state))
+    assert not env.fish.runs
+    assert not env.k.sched.blocked_engines
+
+
+async def test_cancel_supersedes_acknowledged_pause(env):
+    env.comfy.hold = True
+    job = (await env.c.post('/v1/jobs', json={'type': 'image', 'prompt': 'hold'}, headers=env.owner)).json()
+    await env.until(lambda: job['id'] in env.comfy.jobs)
+    await env.c.post('/v1/jobs/' + job['id'] + '/pause', headers=env.owner)
+    await env.c.post('/v1/jobs/' + job['id'] + '/cancel', headers=env.owner)
+    assert env.comfy.jobs[job['id']]['cancel'] is True
+    env.comfy.hold = False
+    await env.until(lambda: _state(env, job['id'], 'cancelled'))
+
+
+async def test_pause_racing_run_admission_is_delivered_to_new_run(env, monkeypatch):
+    import httpx
+    entering, release = asyncio.Event(), asyncio.Event()
+    original_post = env.k.workers.http.post
+    async def delayed_post(url, **kwargs):
+        if url == env.k.cfg.recipes['fish-drama-3:speech'].base_url + '/v1/run':
+            entering.set()
+            await release.wait()
+        if url.endswith('/pause') and not env.fish.runs:
+            return httpx.Response(409, json={'error': {'message': 'job is not running'}})
+        return await original_post(url, **kwargs)
+    monkeypatch.setattr(env.k.workers.http, 'post', delayed_post)
+    job = (await env.c.post('/v1/jobs', json=await fish_body(env), headers=env.owner)).json()
+    await entering.wait()
+    await env.c.post('/v1/jobs/' + job['id'] + '/pause', headers=env.owner)
+    release.set()
+    await env.until(lambda: _state(env, job['id'], 'paused'))
+    assert len(env.fish.runs) == 1
