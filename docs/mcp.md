@@ -1,11 +1,5 @@
 # The `karspark` MCP server
 
-Native audio listening (2026-11-03 experiment): the explicit model
-gemma4-12b-listener accepts OpenAI input_audio content via /v1/chat/completions,
-in dedicated listening mode. It is not a generate_text MCP capability and rejects
-text-only work. Audio is limited to 29.5 seconds combined per call. Model timestamps
-are provisional edit suggestions; caller validates boundaries. See recipes/gemma4-listener.
-
 Streamable HTTP at **`http://100.101.249.74:8080/mcp`**, with the same keys as the HTTP API. Your key sets
 your tier, so the same priorities, limits and ownership apply. Every tool call appears in the request log
 with its tool name. The server sends usage guidance on connect; the full playbook is
@@ -42,7 +36,7 @@ with `wait_job`.
 
 | tool | defaults |
 |---|---|
-| `generate_text(prompt, system?, max_tokens?, reasoning_effort?, temperature?, model="text", images?, json_schema?, priority?, as_job=false, wait_s=50, idempotency_key?)` | the loaded text model; returns `{text, reasoning, usage}`. No cap unless you pass `max_tokens`; gives up after 10 min. `as_job=true` runs it as a text job instead (pausable, no time limit, answer in `outputs[0].text`). `json_schema` (a JSON Schema object): the answer is JSON matching it, enforced while decoding. `images` (file_id/base64): the creative planner sees them |
+| `generate_text(prompt, system?, max_tokens?, reasoning_effort?, temperature?, model="text", images?, json_schema?, priority?, as_job=false, wait_s=50, idempotency_key?)` | owner-authorised Flash-Next; returns `{text, reasoning, usage}`. No cap unless you pass `max_tokens`; allows 30 minutes each for queue wait and generation. `as_job=true` runs it as a text job instead (pausable, subject to running-time limit, answer in `outputs[0].text`). `json_schema` (a JSON Schema object): the answer is JSON matching it, enforced while decoding. `images` (file_id/base64): the owner-authorised Flash-Next sees them |
 | `generate_image(prompt, size?, reference_images?, loras?, steps?, seed?, turbo=true, model?, priority?, wait_s=50)` | FLUX.2 + Turbo LoRA, 12 steps; `model="flux3-klein"` is ~3.5x faster (references leak into every image; no "painterly"/"watercolor"/"texture" in prompts) |
 | `split_layers(image, layers=4, prompt?, resolution?, seed?, priority?, wait_s=50)` | Qwen-Image-Layered |
 | `upscale_image(image, model="seedvr2-7b", scale=2, prompt?, loras?, priority?, wait_s=50)` | also `seedvr2-7b-sharp`, `seedvr2-3b`, `flux2-refine`, `esrgan-anime` |
@@ -51,16 +45,15 @@ with `wait_job`.
 | `inpaint_image(image, mask?, auto_mask?, grow=16, priority?, wait_s=50)` | LaMa: fills `mask` (white = fill), or `auto_mask="foreground"` removes the subject in one job (the clean background behind the characters). Soft on big holes; a `flux3-klein` edit fills big reveals better |
 | `generate_video(prompt, first_frame?, last_frame?, duration=5, size="1280x720", fps=24, audio="none", seed?, priority?, wait_s=50)` | LTX-2.5; the frames choose t2v, i2v or first-to-last; `audio="sfx"` for sound effects only |
 | `upscale_video(video, model="seedvr2-3b", scale=2, priority?, wait_s=50)` | SeedVR2 (`seedvr2-7b` for hero shots); `esrgan-anime` for anime: clean lines, fast, `scale=3` takes 720p to 4K (clips under ~8 s); `esrgan-animevideo` ~10x faster, softer |
-| `generate_speech(text, voice="narrator-male", lang="EN", pause_ms=600, seed?, priority?, wait_s=50)` | IndexTTS-2.5 → WAV (22.05 kHz mono). `voice` is a built-in name or the `file_id` of a clip to clone. The only source of voices: videos stay silent, so mux the narration on afterwards |
+| `generate_speech(text, voice="narrator-male", model?, voice_text?, lang="EN", pause_ms=600, seed?, priority?, wait_s=50)` | IndexTTS-2.5 → WAV (22.05 kHz mono). `voice` is a built-in name or the `file_id` of a clip to clone. The only source of voices: videos stay silent, so mux the narration on afterwards |
 | every generation tool | also takes `idempotency_key`: a repeated call returns the same job |
 | `upload_file(name, data_base64)` | returns a `file_id` to pass as any image, video or audio input |
 
 **Job control** (your own jobs; owner keys: any job)
 
 `get_job(job_id)` · `wait_job(job_id, timeout_s=50)` · `pause_job(job_id)` · `resume_job(job_id)` ·
-`cancel_job(job_id)` · `set_priority(job_id, priority)` · `request_mode(mode, hold_minutes?)` (owner and coldcall keys switch at once; `coldcall` is sticky and leaves only on a request)
+`cancel_job(job_id)` · `set_priority(job_id, priority)` · `request_mode(mode, hold_minutes?)` (content/text; owner can skip grace, other keys wait out the text hold)
 
-Realtime voice (`coldcall` mode: `POST /v1/tts/stream`, `WS /v1/asr/stream`) is HTTP/WebSocket only, with no MCP tool. See [api.md](api.md#realtime-voice-coldcall-mode).
 
 **Observability**
 
@@ -87,11 +80,31 @@ and when the status changes (coalesced to at most one a second).
 
 ## A typical agent loop
 
-1. `generate_text` to plan the shots (the planner LLM is always loaded in creative mode).
+1. Plan the shots with your own model. Submit independent ready work early, using `submit_batch` where useful.
 2. `upload_file` for the character sheet → `generate_image(prompt, reference_images=[file_id])`.
 3. For parallax: `remove_background`, `estimate_depth` and `inpaint_image(auto_mask="foreground")` on the
    image (or `split_layers` for Qwen-Image-Layered's RGBA layers); `upscale_image(..., model="flux2-refine")` for finals.
 4. `generate_video(prompt, first_frame=<start>, last_frame=<end>)`, which returns a job, then `wait_job` until done.
 5. Need the GPU for something urgent? `pause_job` the video, and `resume_job` later. Nothing is lost.
 
-2026-11-03 audio update: whisper-te-small-audit supports transcript-based retake editing and optional audio_word_timestamps. Experimental word timing requires acoustic validation. Core r27 startup retains the saved full mode when a stale engine remains, rather than adopting a healthy subset as a different mode.
+
+## Two-mode contract (candidate r30)
+
+Content is default (Fish + ComfyUI, one shared media slot). Core owns scheduling and family batching.
+Project agents should plan with their own model; `generate_text`, including `as_job=true`, requires
+owner/coding permission. `text` always resolves to Flash-Next. An authorised text request starts a
+five-minute grace; content resumes after the text session and 30-minute idle hold. `status` reports
+`text_grace`, holds, errors and thermal state. See [modes.md](modes.md).
+
+`submit_batch(jobs=[...], idempotency_key="plan-v1")` accepts 1..100 independent single-job bodies, within
+your remaining tier quota. It returns `object=list`, `data=[jobs...]` in input order. Keep the batch key
+and the payload identical on retries; changed payload gets 409. Per-item keys are supported; duplicate
+item keys are rejected. Publication is atomic. Submit dependent stages after their input outputs exist.
+
+Generation tools still accept individual submissions and `wait_s`; collect with `wait_job` rather than
+resubmitting. Job/queue views include `required_mode`, `engine`, `family`, `waiting_for` (code/message),
+and nullable `eta_s`. Core groups work across all projects, so manual model/mode ordering is unnecessary.
+
+`generate_speech(model="fish-drama-3", text="...", voice=<file_id>, voice_text="...")` runs a short cloned
+chunk (text 1..700 characters, transcript up to 4000); IndexTTS remains the default. Fish finishes the
+chunk before yielding. Coldcall/realtime and dedicated native-audio audit modes are inactive.

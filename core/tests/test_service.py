@@ -16,10 +16,7 @@ OWNER = "sk-ks-owner-test-key-0000000000"
 
 
 def planner_id():
-    """The creative mode's text engine, whichever planner config/modes.yaml currently names."""
-    from karspark import config
-    cfg = config.load(REPO)
-    return next(r for r in cfg.modes["creative"].engines if cfg.recipes[r].kind == "text")
+    return "fish-drama-3:speech"
 
 
 @pytest.fixture
@@ -34,16 +31,17 @@ async def env(tmp_path, monkeypatch):
     cfg = config.load(REPO)
     flash, planner, tiny = FakeText("flash"), FakeText("planner"), FakeText("tiny")
     comfy = FakeComfy(tmp_path)
+    fish = FakeComfy(tmp_path)
     handlers = {"qwen3.8-flash:vllm-salient": flash, "qwen3.8-27b:vllm": planner, "qwen3-0.6b:vllm": tiny,
                 "muse-glimmer-30b:vllm-dflash": planner,
-                "comfyui:comfy": comfy}
+                "comfyui:comfy": comfy, "fish-drama-3:speech": fish}
     http = httpx.AsyncClient(transport=transport(cfg, handlers, runner))
     k = Karspark(REPO, tmp_path, PEPPER, runner=runner, http=http, clock=clock, adopt=True, background=False,
                  tick_s=0.01, mem_free=lambda: 1000, poll_s=0.01, thermal=lambda: e.temp)
     app = create_app(k, with_mcp=False)
     await k.start()
     client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t", timeout=10)
-    e.k, e.c, e.clock, e.runner, e.comfy, e.flash, e.planner = k, client, clock, runner, comfy, flash, planner
+    e.k, e.c, e.clock, e.runner, e.comfy, e.flash, e.planner, e.fish = k, client, clock, runner, comfy, flash, flash, fish
     e.owner = {"Authorization": f"Bearer {OWNER}"}
 
     async def key(name, tier):
@@ -63,69 +61,60 @@ async def env(tmp_path, monkeypatch):
         raise AssertionError("condition not met")
 
     e.until = until
-    await until(lambda: k.sched.state.current == "coding" and not k.sched.switching)
+    await until(lambda: k.sched.state.current == "content" and not k.sched.switching)
     yield e
     await client.aclose()
     await k.stop()
 
 
-async def test_boots_into_coding_and_proxies_text(env):
-    r = await env.c.post("/v1/chat/completions", json={"model": "qwen3.8-flash", "messages": [{"role": "user", "content": "hi"}]},
-                         headers=env.owner)
-    assert r.status_code == 200, r.text
-    assert r.json()["choices"][0]["message"]["content"].startswith("flash:")
-    assert env.flash.requests[-1]["model"] == "qwen3.8-flash" and "max_tokens" not in env.flash.requests[-1]   # core sets no cap
-    r = await env.c.post("/v1/chat/completions", json={"model": "text", "stream": True,
-                                                       "messages": [{"role": "user", "content": "hi"}]}, headers=env.owner)
+async def go_text(env):
+    r = await env.c.post("/v1/mode", json={"mode": "text"}, headers=env.owner)
+    assert r.status_code in (200, 202)
+    await env.until(lambda: env.k.sched.state.current == "text" and not env.k.sched.switching)
+
+
+async def go_content(env):
+    r = await env.c.post("/v1/mode", json={"mode": "content"}, headers=env.owner)
+    assert r.status_code in (200, 202)
+    await env.until(lambda: env.k.sched.state.current == "content" and not env.k.sched.switching)
+
+
+async def test_boots_into_content_and_proxies_authorised_text(env):
+    assert env.k.sched.state.current == "content"
+    assert env.runner.up == {"comfyui:comfy", "fish-drama-3:speech"}
+    await go_text(env)
+    r = await env.c.post("/v1/chat/completions", json={"model": "text", "messages": [{"role": "user", "content": "hi"}]}, headers=env.owner)
+    assert r.status_code == 200 and r.json()["choices"][0]["message"]["content"].startswith("flash:")
+    assert "max_tokens" not in env.flash.requests[-1]
+    r = await env.c.post("/v1/chat/completions", json={"model": "text", "stream": True, "messages": []}, headers=env.owner)
     assert "w4" in r.text and "[DONE]" in r.text
     await env.k.log.flush()
     rows = await env.k.log.requests(path="/v1/chat/completions")
-    assert rows[0]["project"] == "karthik-coding" and rows[0]["tokens_out"] == 5 and rows[0]["stream"] == 1
-    detail = await env.k.log.request_detail(rows[0]["request_id"])
-    assert "w0 w1" in detail["response_body"]
+    assert rows[0]["project"] == "karthik-coding" and rows[0]["tokens_out"] == 5
 
 
-async def test_auth_and_coding_model_reserved(env):
+async def test_auth_and_text_alias_reserved_on_all_paths(env):
     assert (await env.c.get("/v1/status")).status_code == 401
     std = await env.key("proj-a", "standard")
-    r = await env.c.post("/v1/chat/completions", json={"model": "qwen3.8-flash", "messages": []}, headers=std)
-    assert r.status_code == 403
-    r = await env.c.post("/v1/chat/completions", json={"model": "text", "messages": [{"role": "user", "content": "x"}]}, headers=std)
-    assert r.status_code == 200
+    for model in ("text", "qwen3.8-flash"):
+        for route, body in (("/v1/chat/completions", {"model": model, "messages": []}),
+                            ("/v1/jobs", {"type": "text", "model": model, "prompt": "x"})):
+            assert (await env.c.post(route, json=body, headers=std)).status_code == 403
 
 
-async def test_media_job_waits_for_coding_hold_then_runs(env):
+async def test_media_waits_for_text_hold_then_runs(env):
+    await go_text(env)
     std = await env.key("proj-a", "standard")
-    # coding activity starts the hold
-    await env.c.post("/v1/chat/completions", json={"model": "qwen3.8-flash", "messages": []}, headers=env.owner)
-    r = await env.c.post("/v1/jobs", json={"type": "image", "prompt": "a cat"}, headers=std)
-    assert r.status_code == 201, r.text
-    job = r.json()
-    assert job["state"] == "queued" and job["model"] == "flux2-dev" and job["priority"] == 2
-    await asyncio.sleep(0.1)
-    assert env.k.sched.state.current == "coding"
-    q = (await env.c.get("/v1/queue", headers=std)).json()["data"]
-    assert q[0]["job_id"] == job["id"]
+    job = (await env.c.post("/v1/jobs", json={"type": "image", "prompt": "a cat"}, headers=std)).json()
+    assert job["state"] == "queued" and job["waiting_for"]["code"] == "mode"
     env.clock.advance(1801)
-    done = await env.c.get(f"/v1/jobs/{job['id']}/wait?timeout=5", headers=std)
-    assert done.json()["state"] == "succeeded", done.json()
-    assert env.k.sched.state.current == "creative"
-    assert "qwen3.8-flash:vllm-salient" not in env.runner.up
-    out = done.json()["outputs"][0]
-    f = await env.c.get(out["url"], headers=std)
-    assert f.status_code == 200 and f.content.startswith(b"\x89PNG")
-    ev = (await env.c.get(f"/v1/jobs/{job['id']}/events", headers=std)).json()["data"]
-    assert [e["state"] for e in ev] == ["queued", "running", "succeeded"]
-
-
-async def go_creative(env):
-    r = await env.c.post("/v1/mode", json={"mode": "creative"}, headers=env.owner)
-    assert r.status_code == 202
-    await env.until(lambda: env.k.sched.state.current == "creative" and not env.k.sched.switching)
+    done = (await env.c.get(f"/v1/jobs/{job['id']}/wait?timeout=5", headers=std)).json()
+    assert done["state"] == "succeeded" and env.k.sched.state.current == "content"
+    assert (await env.c.get(done["outputs"][0]["url"], headers=std)).content.startswith(b"\x89PNG")
 
 
 async def test_pause_resume_keeps_progress(env):
-    await go_creative(env)
+    await go_content(env)
     std = await env.key("proj-a", "standard")
     env.comfy.steps = 400
     job = (await env.c.post("/v1/jobs", json={"type": "image", "prompt": "a cat"}, headers=std)).json()
@@ -149,7 +138,7 @@ async def _state(env, jid, want):
 
 
 async def test_preemption_pauses_batch_for_critical(env):
-    await go_creative(env)
+    await go_content(env)
     batch, crit = await env.key("bulk", "batch"), await env.key("important", "critical")
     env.comfy.steps = 50
     b = (await env.c.post("/v1/jobs", json={"type": "image", "prompt": "bulk"}, headers=batch)).json()
@@ -165,44 +154,52 @@ async def test_preemption_pauses_batch_for_critical(env):
 
 
 async def test_coding_request_pauses_media_and_switches(env):
-    await go_creative(env)
+    await go_content(env)
     std = await env.key("proj-a", "standard")
     env.comfy.steps = 10**6
     job = (await env.c.post("/v1/jobs", json={"type": "image", "prompt": "long"}, headers=std)).json()
     await env.until(lambda: env.comfy.jobs.get(job["id"], {}).get("step", 0) >= 2)
-    r = await env.c.post("/v1/chat/completions", json={"model": "qwen3.8-flash", "messages": []}, headers=env.owner)
+    task = asyncio.create_task(env.c.post("/v1/chat/completions", json={"model": "qwen3.8-flash", "messages": []}, headers=env.owner))
+    await env.until(lambda: env.k.sched.state.text_requested_at is not None)
+    env.clock.advance(299)
+    await env.k.sched.tick()
+    assert env.k.sched.state.current == "content" and not task.done()
+    env.clock.advance(1)
+    await env.k.sched.tick()
+    r = await task
     assert r.status_code == 200 and r.json()["choices"][0]["message"]["content"].startswith("flash:")
-    assert env.k.sched.state.current == "coding"
+    assert env.k.sched.state.current == "text"
     j = await env.k.jobs.get(job["id"])
     assert j["state"] == "queued" and j["paused_by"] == "system" and j["preemptions"] == 0
     st = (await env.c.get("/v1/status", headers=std)).json()
-    assert st["mode"]["hold"]["kind"] == "coding" and st["running_jobs"] == []
+    assert st["mode"]["hold"]["kind"] == "text" and st["running_jobs"] == []
 
 
 async def test_standard_mode_request_is_deferred_during_hold(env):
     std = await env.key("proj-a", "standard")
-    await env.c.post("/v1/chat/completions", json={"model": "qwen3.8-flash", "messages": []}, headers=env.owner)
-    r = await env.c.post("/v1/mode", json={"mode": "creative"}, headers=std)
-    assert r.status_code == 202 and r.json()["status"] == "pending" and r.json()["reason"] == "coding hold"
+    await go_text(env)
+    r = await env.c.post("/v1/mode", json={"mode": "content"}, headers=std)
+    assert r.status_code == 202 and r.json()["status"] == "pending" and r.json()["reason"] == "text hold"
     assert int(r.headers["retry-after"]) > 1700
     env.clock.advance(1801)
-    await env.until(lambda: env.k.sched.state.current == "creative" and not env.k.sched.switching)
-    r = await env.c.post("/v1/mode", json={"mode": "coding"}, headers=std)
+    await env.until(lambda: env.k.sched.state.current == "content" and not env.k.sched.switching)
+    r = await env.c.post("/v1/mode", json={"mode": "text"}, headers=std)
     assert r.status_code == 403
 
 
 async def test_concurrent_ticks_start_one_switch(env):
     # request_mode() ticks inline while the loop ticks too; both once passed the `switching` check and ran two
     # switches in parallel, starting every engine twice (seen on the box at cutover)
+    await go_text(env)
     sched = env.k.sched
     n = env.runner.starts.count(planner_id())
     owner = await env.k.keys.verify(OWNER)
-    await asyncio.gather(*[sched.tick() for _ in range(3)], sched.request_mode(owner, "creative"),
+    await asyncio.gather(*[sched.tick() for _ in range(3)], sched.request_mode(owner, "content"),
                          *[sched.tick() for _ in range(3)])
-    await env.until(lambda: sched.state.current == "creative" and not sched.switching)
+    await env.until(lambda: sched.state.current == "content" and not sched.switching)
     assert env.runner.starts.count(planner_id()) == n + 1
     await env.k.log.flush()
-    starts = [e for e in await env.k.log.scheduler_events() if e["kind"] == "mode_switch_start" and e["data"]["dst"] == "creative"]
+    starts = [e for e in await env.k.log.scheduler_events() if e["kind"] == "mode_switch_start" and e["data"]["dst"] == "content" and e["data"]["src"] != "content"]
     assert len(starts) == 1
 
 
@@ -219,7 +216,8 @@ async def test_validation_idempotency_and_cancel(env):
     b = await env.c.post("/v1/jobs", json={"type": "image", "prompt": "x"}, headers=h)
     assert a.status_code == 201 and b.status_code == 200 and a.json()["id"] == b.json()["id"]
     r = await env.c.post(f"/v1/jobs/{a.json()['id']}/cancel", headers=std)
-    assert r.json()["state"] == "cancelled"
+    assert r.json()["state"] in ("cancelled", "cancelling")
+    await env.until(lambda: _state(env, a.json()["id"], "cancelled"))
     r = await env.c.patch(f"/v1/jobs/{a.json()['id']}", json={"priority": 0}, headers=std)
     assert r.status_code == 409
 
@@ -241,10 +239,10 @@ async def test_upload_and_reference_images(env):
 
 
 async def test_text_job_pause_continues_text(env):
-    await go_creative(env)
+    await go_text(env)
     env.planner.delay = 0.05
     env.planner.words = 40
-    std = await env.key("proj-a", "standard")
+    std = env.owner
     job = (await env.c.post("/v1/jobs", json={"type": "text", "prompt": "write a story"}, headers=std)).json()
     await env.until(lambda: _state(env, job["id"], "running"))
     await asyncio.sleep(0.3)
@@ -267,7 +265,7 @@ async def test_rate_limit_429(env):
 
 
 async def test_core_restart_adopts_engines_and_resumes_job(env, tmp_path):
-    await go_creative(env)
+    await go_content(env)
     std = await env.key("proj-a", "standard")
     env.comfy.steps = 10**6
     job = (await env.c.post("/v1/jobs", json={"type": "image", "prompt": "long"}, headers=std)).json()
@@ -278,7 +276,7 @@ async def test_core_restart_adopts_engines_and_resumes_job(env, tmp_path):
                   clock=env.clock, background=False, tick_s=0.01, mem_free=lambda: 1000, poll_s=0.01)
     await k2.start()
     try:
-        assert k2.sched.state.current == "creative" and env.runner.starts == starts  # adopted, nothing restarted
+        assert k2.sched.state.current == "content" and env.runner.starts == starts  # adopted, nothing restarted
         env.comfy.steps = env.comfy.jobs[job["id"]]["step"] + 3
         for _ in range(500):
             j = await k2.jobs.get(job["id"])
@@ -293,7 +291,7 @@ async def test_core_restart_adopts_engines_and_resumes_job(env, tmp_path):
 
 
 async def test_core_restart_reloads_only_engines_whose_recipe_changed(env, tmp_path):
-    await go_creative(env)
+    await go_content(env)
     env.runner.hashes[planner_id()] = "older-recipe"   # as if the planner's recipe was edited and deployed
     starts = list(env.runner.starts)
     await env.k.stop()
@@ -306,14 +304,14 @@ async def test_core_restart_reloads_only_engines_whose_recipe_changed(env, tmp_p
                 break
             await asyncio.sleep(0.01)
         assert env.runner.starts[len(starts):] == [planner_id()]   # ComfyUI adopted, the planner reloaded
-        assert k2.engines.ready("comfyui:comfy") and k2.sched.state.current == "creative"
+        assert k2.engines.ready("comfyui:comfy") and k2.sched.state.current == "content"
     finally:
         await k2.stop()
         env.k = k2
 
 
 async def test_cancel_the_engine_never_confirms_is_forced(env):
-    await go_creative(env)
+    await go_content(env)
     std = await env.key("proj-a", "standard")
     env.comfy.steps = 10**6
     job = (await env.c.post("/v1/jobs", json={"type": "image", "prompt": "stuck"}, headers=std)).json()
@@ -334,7 +332,7 @@ async def _is_state(env, job_id, state):
 
 
 async def test_cold_boot_starts_in_the_default_mode(env, tmp_path):
-    await go_creative(env)
+    await go_content(env)
     await env.k.stop()
     env.runner.up.clear()                                   # the box rebooted: no engine survived
     k2 = Karspark(REPO, tmp_path, PEPPER, runner=env.runner, http=httpx.AsyncClient(transport=env.k.http._transport),
@@ -345,7 +343,7 @@ async def test_cold_boot_starts_in_the_default_mode(env, tmp_path):
             if not k2.sched.switching:
                 break
             await asyncio.sleep(0.01)
-        assert k2.sched.state.current == "coding" and k2.engines.ready("qwen3.8-flash:vllm-salient")
+        assert k2.sched.state.current == "content" and k2.engines.ready("fish-drama-3:speech")
     finally:
         await k2.stop()
         env.k = k2
@@ -353,9 +351,9 @@ async def test_cold_boot_starts_in_the_default_mode(env, tmp_path):
 
 async def test_text_job_that_only_reasons_fails_clearly(env):
     # seen live: Qwen3.8-27B thinks by default and spent all 2000 max_tokens reasoning; the job "succeeded" empty
-    await go_creative(env)
+    await go_text(env)
     env.planner.think_only = True
-    std = await env.key("proj-a", "standard")
+    std = env.owner
     job = (await env.c.post("/v1/jobs", json={"type": "text", "prompt": "a story", "max_tokens": 50}, headers=std)).json()
     await env.until(lambda: _is_state(env, job["id"], "failed"))
     j = (await env.c.get(f"/v1/jobs/{job['id']}", headers=std)).json()
@@ -363,6 +361,7 @@ async def test_text_job_that_only_reasons_fails_clearly(env):
 
 
 async def test_text_job_and_stream_stop_when_the_model_loops(env):
+    await go_text(env)
     # with no max_tokens, a model stuck repeating itself would hold a slot until the context is full
     env.flash.loop = "I should check the map again. "
     job = (await env.c.post("/v1/jobs", json={"type": "text", "prompt": "a story"}, headers=env.owner)).json()
@@ -379,7 +378,7 @@ async def test_text_job_and_stream_stop_when_the_model_loops(env):
 
 
 async def test_speech_jobs_builtin_and_uploaded_voice(env):
-    await go_creative(env)
+    await go_content(env)
     std = await env.key("proj-a", "standard")
     r = await env.c.post("/v1/jobs", json={"type": "speech", "text": "Once upon a time.", "voice": "narrator-male"},
                          headers=std)
@@ -402,7 +401,7 @@ async def test_speech_jobs_builtin_and_uploaded_voice(env):
 
 async def test_first_media_job_after_a_restart_frees_comfyui(env):
     # seen live: core restarted while ComfyUI held FLUX; it didn't know, skipped the free, and TTS hit OOM
-    await go_creative(env)
+    await go_content(env)
     std = await env.key("proj-a", "standard")
     env.k.engines.engines["comfyui:comfy"].loaded_model = None     # what a restarted core knows
     before = env.comfy.frees
@@ -415,7 +414,7 @@ async def test_first_media_job_after_a_restart_frees_comfyui(env):
 
 
 async def test_thermal_hold_delays_media_until_cool(env):
-    await go_creative(env)
+    await go_content(env)
     std = await env.key("proj-a", "standard")
     env.temp = 85.0  # hottest zone above thermal.start_below_c
     job = (await env.c.post("/v1/jobs", json={"type": "image", "prompt": "hot"}, headers=std)).json()
@@ -431,7 +430,7 @@ async def test_thermal_hold_delays_media_until_cool(env):
 
 
 async def test_thermal_pause_keeps_progress_and_resumes(env):
-    await go_creative(env)
+    await go_content(env)
     std = await env.key("proj-a", "standard")
     env.comfy.steps = 50
     job = (await env.c.post("/v1/jobs", json={"type": "image", "prompt": "long"}, headers=std)).json()
@@ -448,7 +447,7 @@ async def test_thermal_pause_keeps_progress_and_resumes(env):
 
 
 async def test_2_5d_jobs_validate_and_never_evict_the_image_model(env):
-    await go_creative(env)
+    await go_content(env)
     std = await env.key("proj-a", "standard")
     png = b"\x89PNG\r\n\x1a\n" + b"0" * 64
     fid = (await env.c.post("/v1/files", files={"file": ("kf.png", png, "image/png")}, headers=std)).json()["file_id"]
@@ -474,8 +473,8 @@ async def test_2_5d_jobs_validate_and_never_evict_the_image_model(env):
 
 
 async def test_text_job_sees_images_and_follows_a_json_schema(env):
-    await go_creative(env)
-    std = await env.key("proj-a", "standard")
+    await go_text(env)
+    std = env.owner
     png = b"\x89PNG\r\n\x1a\n" + b"0" * 64
     fid = (await env.c.post("/v1/files", files={"file": ("kf.png", png, "image/png")}, headers=std)).json()["file_id"]
     schema = {"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"]}

@@ -1,0 +1,294 @@
+"""Two-mode scheduling and atomic submission through production interfaces with fake engines only."""
+import asyncio
+import json
+
+import pytest
+
+from test_service import env, go_text, go_content, _state, OWNER  # noqa: F401
+
+
+async def fish_body(env, headers=None):
+    headers = headers or env.owner
+    wav = b"RIFF\x24\x00\x00\x00WAVEfmt " + b"\0" * 64
+    r = await env.c.post('/v1/files', files={'file': ('voice.wav', wav, 'audio/wav')}, headers=headers)
+    return {'type': 'speech', 'model': 'fish-drama-3', 'text': 'Hello.', 'voice_text': 'Reference.',
+            'voice': r.json()['file_id']}
+
+
+async def test_multi_engine_content_never_overlaps_media(env):
+    env.comfy.steps = 50
+    image = (await env.c.post('/v1/jobs', json={'type': 'image', 'prompt': 'long'}, headers=env.owner)).json()
+    await env.until(lambda: image['id'] in env.comfy.jobs)
+    fish = (await env.c.post('/v1/jobs', json=await fish_body(env), headers=env.owner)).json()
+    await asyncio.sleep(.03)
+    assert not env.fish.runs
+    await env.until(lambda: _state(env, image['id'], 'succeeded'))
+    await env.until(lambda: _state(env, fish['id'], 'succeeded'))
+    assert env.fish.frees == 0  # Fish has no /v1/free; it stays resident
+
+
+async def test_text_countdown_uses_first_request_and_cancels_without_demand(env):
+    owner = await env.k.keys.verify(OWNER)
+    first = asyncio.create_task(env.k.sched.acquire_text(owner, 'qwen3.8-flash', 0, 'one', True))
+    await env.until(lambda: bool(env.k.sched.text_waiters))
+    await env.k.sched.tick()
+    started = env.k.sched.state.text_requested_at
+    env.clock.advance(100)
+    second = asyncio.create_task(env.k.sched.acquire_text(owner, 'qwen3.8-flash', 0, 'two', True))
+    await env.until(lambda: len(env.k.sched.text_waiters) == 2)
+    await env.k.sched.tick()
+    assert env.k.sched.state.text_requested_at == started
+    first.cancel()
+    await asyncio.gather(first, return_exceptions=True)
+    await env.k.sched.tick()
+    assert env.k.sched.state.text_requested_at == started
+    second.cancel()
+    await asyncio.gather(second, return_exceptions=True)
+    env.clock.advance(300)
+    await env.k.sched.tick()
+    assert env.k.sched.state.text_requested_at is None and not env.k.sched.switching
+    assert env.k.sched.state.current == 'content'
+
+
+async def test_durable_text_job_triggers_grace_and_idle_return(env):
+    r = await env.c.post('/v1/jobs', json={'type': 'text', 'prompt': 'hello'}, headers=env.owner)
+    job = r.json()
+    await env.until(lambda: env.k.sched.state.text_requested_at is not None)
+    env.clock.advance(300)
+    await env.until(lambda: _state(env, job['id'], 'succeeded'))
+    assert env.k.sched.state.current == 'text'
+    env.clock.advance(1799)
+    await env.k.sched.tick()
+    assert env.k.sched.state.current == 'text'
+    env.clock.advance(1)
+    await env.until(lambda: env.k.sched.state.current == 'content' and not env.k.sched.switching)
+
+
+async def test_switch_waits_for_fish_completion_without_pause_signal(env):
+    env.fish.steps = 100000
+    j = (await env.c.post('/v1/jobs', json=await fish_body(env), headers=env.owner)).json()
+    await env.until(lambda: j['id'] in env.fish.jobs)
+    await env.c.post('/v1/mode', json={'mode': 'text'}, headers=env.owner)
+    await env.until(lambda: env.k.sched.switching == 'text')
+    assert not env.fish.jobs[j['id']]['pause']
+    env.clock.advance(200)  # old 180-second mode-switch timeout must not discard this chunk
+    await asyncio.sleep(.03)
+    assert 'fish-drama-3:speech' in env.runner.up
+    env.fish.steps = 1
+    await env.until(lambda: env.k.sched.state.current == 'text' and not env.k.sched.switching)
+    assert (await env.k.jobs.get(j['id']))['state'] == 'succeeded'
+
+
+async def test_atomic_batch_validation_retry_identity_and_quota(env):
+    std = await env.key('batch-client', 'standard')
+    await go_text(env)
+    headers = {**std, 'Idempotency-Key': 'whole-plan'}
+    items = [{'type': 'image', 'prompt': 'cat', 'idempotency_key': 'cat'}, {'type': 'image', 'prompt': 'dog'}]
+    r = await env.c.post('/v1/jobs/batch', json={'jobs': items}, headers=headers)
+    assert r.status_code == 201, r.text
+    ids = [x['id'] for x in r.json()['data']]
+    replay = await env.c.post('/v1/jobs/batch', json={'jobs': items}, headers=headers)
+    assert replay.status_code == 200 and [x['id'] for x in replay.json()['data']] == ids
+    changed = await env.c.post('/v1/jobs/batch', json={'jobs': items[:1]}, headers=headers)
+    assert changed.status_code == 409
+    before = await env.k.db.one('SELECT COUNT(*) AS n FROM jobs')
+    bad = await env.c.post('/v1/jobs/batch', json={'jobs': [items[0], {'type': 'video', 'duration': 99, 'prompt': 'x'}]}, headers=std)
+    assert bad.status_code == 400 and 'jobs[1]' in bad.text
+    assert await env.k.db.one('SELECT COUNT(*) AS n FROM jobs') == before
+    too_many = await env.c.post('/v1/jobs/batch', json={'jobs': [{'type': 'image', 'prompt': str(i)} for i in range(49)]}, headers=std)
+    assert too_many.status_code == 429
+    assert await env.k.db.one('SELECT COUNT(*) AS n FROM jobs') == before
+    duplicate = await env.c.post('/v1/jobs/batch', json={'jobs': [items[0], items[0]]}, headers=std)
+    assert duplicate.status_code == 400
+
+
+async def test_concurrent_batch_retries_publish_once(env):
+    await go_text(env)
+    body = {'jobs': [{'type': 'image', 'prompt': 'cat'}] * 3}
+    h = {**env.owner, 'Idempotency-Key': 'concurrent'}
+    responses = await asyncio.gather(*[env.c.post('/v1/jobs/batch', json=body, headers=h) for _ in range(5)])
+    assert sorted(r.status_code for r in responses) == [200, 200, 200, 200, 201]
+    assert len({tuple(j['id'] for j in r.json()['data']) for r in responses}) == 1
+    assert (await env.k.db.one('SELECT COUNT(*) AS n FROM jobs'))['n'] == 3
+
+
+async def test_batch_authorisation_rejects_every_item_before_publication(env):
+    std = await env.key('media-only', 'standard')
+    r = await env.c.post('/v1/jobs/batch', json={'jobs': [{'type': 'image', 'prompt': 'cat'},
+                                                        {'type': 'text', 'prompt': 'forbidden'}]}, headers=std)
+    assert r.status_code == 403 and 'jobs[1]' in r.text
+    assert not await env.k.jobs.waiting()
+    assert not env.k.sched.text_waiters
+
+
+async def test_shared_queue_projection_and_engine_filter_include_other_engine_work(env):
+    await go_text(env)
+    fish = await fish_body(env)
+    r = await env.c.post('/v1/jobs/batch', json={'jobs': [fish, {'type': 'image', 'prompt': 'cat'}]}, headers=env.owner)
+    ids = [j['id'] for j in r.json()['data']]
+    await go_content(env)
+    env.fish.hold = True
+    await env.until(lambda: ids[0] in env.fish.jobs)
+    env.k.sched.durations.update({'speech:fish-drama-3': 40, 'image:flux2-dev': 20})
+    env.k.sched.family_loads['flux2'] = 10
+    rows = await env.k.sched.queue_view('comfyui:comfy')
+    assert len(rows) == 1 and rows[0]['eta_s'] == 50
+    view = (await env.c.get('/v1/jobs/' + ids[1], headers=env.owner)).json()
+    assert view['eta_s'] == 50 and view['required_mode'] == 'content' and view['family'] == 'flux2'
+    env.fish.hold = False
+
+
+async def test_unknown_durations_and_thermal_hold_do_not_claim_zero_eta(env):
+    env.temp = 85
+    r = await env.c.post('/v1/jobs', json={'type': 'image', 'prompt': 'cat'}, headers=env.owner)
+    await env.until(lambda: env.k.sched.thermal_hold)
+    view = (await env.c.get('/v1/jobs/' + r.json()['id'], headers=env.owner)).json()
+    assert view['waiting_for']['code'] == 'thermal' and view['eta_s'] is None
+
+
+async def test_failed_batch_transaction_rolls_back_rows_and_manifest(env):
+    import sqlite3
+    await go_text(env)
+    await env.k.db.run("CREATE TRIGGER failbatch BEFORE INSERT ON kv WHEN NEW.k LIKE 'batch:%' "
+                       "BEGIN SELECT RAISE(ABORT, 'disk full'); END")
+    owner = await env.k.keys.verify(OWNER)
+    with pytest.raises(sqlite3.IntegrityError, match='disk full'):
+        await env.k.svc.submit_batch(owner, [{'type': 'image', 'prompt': 'cat'}], idem_key='rollback')
+    assert (await env.k.db.one('SELECT COUNT(*) AS n FROM jobs'))['n'] == 0
+    assert not list((env.k.data / 'jobs').glob('*/in/*'))
+
+
+async def test_failed_text_load_is_visible_and_needs_explicit_retry(env):
+    env.runner.fail.add('qwen3.8-flash:vllm-salient')
+    await env.c.post('/v1/mode', json={'mode': 'text'}, headers=env.owner)
+    await env.until(lambda: env.k.sched.switch_error is not None and not env.k.sched.switching)
+    assert env.k.sched.state.current == 'content'
+    assert env.k.sched.mode_view()['switch_error']['mode'] == 'text'
+    owner = await env.k.keys.verify(OWNER)
+    with pytest.raises(Exception, match='failed to load'):
+        await env.k.sched.acquire_text(owner, 'qwen3.8-flash', 0, 'failed', True)
+    for _ in range(4):
+        await env.k.sched.tick()
+    assert not env.k.sched.switching
+    env.runner.fail.clear()
+    await go_text(env)
+    assert env.k.sched.switch_error is None
+
+
+async def test_uncertain_backend_holds_global_slot_until_stop_confirmed(env, monkeypatch):
+    env.comfy.steps = 100000
+    image = (await env.c.post('/v1/jobs', json={'type': 'image', 'prompt': 'stuck'}, headers=env.owner)).json()
+    await env.until(lambda: image['id'] in env.comfy.jobs)
+    env.comfy.hold = True
+    original = env.runner.stop
+    async def no_stop(recipe):
+        pass
+    monkeypatch.setattr(env.runner, 'stop', no_stop)
+    await env.c.post('/v1/jobs/' + image['id'] + '/cancel', headers=env.owner)
+    fish = (await env.c.post('/v1/jobs', json=await fish_body(env), headers=env.owner)).json()
+    env.clock.advance(121)
+    await env.until(lambda: bool(env.k.sched.blocked_engines))
+    assert not env.fish.runs and image['id'] in env.k.sched.runs
+    monkeypatch.setattr(env.runner, 'stop', original)
+    await env.until(lambda: _state(env, image['id'], 'cancelled'))
+    await env.until(lambda: _state(env, fish['id'], 'succeeded'))
+
+
+async def test_cancel_during_batch_commit_keeps_published_inputs(env, monkeypatch):
+    await go_text(env)
+    owner = await env.k.keys.verify(OWNER)
+    publishing, finish = asyncio.Event(), asyncio.Event()
+    original = env.k.db.publish_jobs
+    async def delayed(rows, manifest=None):
+        publishing.set()
+        await finish.wait()
+        await original(rows, manifest)
+    monkeypatch.setattr(env.k.db, 'publish_jobs', delayed)
+    task = asyncio.create_task(env.k.svc.submit_batch(owner, [{'type': 'image', 'prompt': 'cat'}], idem_key='drop'))
+    await publishing.wait()
+    task.cancel()
+    finish.set()
+    views, _ = await task
+    assert len(views) == 1 and (env.k.jobs.dir(views[0]['id']) / 'in').is_dir()
+    replay, created = await env.k.svc.submit_batch(owner, [{'type': 'image', 'prompt': 'cat'}], idem_key='drop')
+    assert not created and replay[0]['id'] == views[0]['id']
+
+
+async def test_startup_migrates_retired_jobs_and_preserves_disabled_legacy_key(env, tmp_path):
+    import httpx
+    import sqlite3
+    from karspark.app import Karspark
+    await go_text(env)
+    owner = await env.k.keys.verify(OWNER)
+    old = await env.k.jobs.create(owner, 'text', 'gemma4-12b-listener', {'prompt': 'legacy'}, 2)
+    await env.k.jobs.set(old['id'], 'paused', paused_by='user')
+    kid, secret = await env.k.keys.create('retired-caller', 'standard', secret='ks-retired-example')
+    await env.k.db.update('keys', 'key_id', kid, {'tier': 'coldcall'})
+    await env.k.stop()
+    with sqlite3.connect(tmp_path / 'karspark.db') as db:
+        saved = json.loads(db.execute("SELECT v FROM kv WHERE k='mode'").fetchone()[0])
+        saved['current'] = 'coding'
+        saved.pop('text_requested_at', None)
+        db.execute("UPDATE kv SET v=? WHERE k='mode'", (json.dumps(saved),))
+    k2 = Karspark(env.k.root, tmp_path, 'x' * 40, runner=env.runner,
+                  http=httpx.AsyncClient(transport=env.k.http._transport), clock=env.clock, background=False,
+                  tick_s=.01, mem_free=lambda: 1000, poll_s=.01)
+    await k2.start()
+    try:
+        assert k2.sched.state.current == 'text'
+        job = await k2.jobs.get(old['id'])
+        assert job['state'] == 'failed' and 'no longer active' in job['error']['message']
+        assert await k2.db.one('SELECT 1 AS x FROM keys WHERE key_id=?', (kid,))
+        assert await k2.keys.verify(secret) is None
+    finally:
+        await k2.stop()
+        env.k = k2
+
+
+@pytest.mark.parametrize('flavor, expected', [('openai', b': keepalive'), ('anthropic', b'event: ping')])
+async def test_text_wait_stream_keepalive_and_disconnect_cleanup(env, flavor, expected):
+    from dataclasses import replace
+    from karspark.api_text import _stream
+    env.k.cfg.sched = replace(env.k.cfg.sched, keepalive_s=.01)
+    owner = await env.k.keys.verify(OWNER)
+    stream = _stream(None, env.k, owner, '/v1/chat/completions', flavor, {'stream': True},
+                     'qwen3.8-flash', 0, True, 'waiting-stream', {}, 0)
+    assert (await anext(stream)).startswith(expected)
+    await stream.aclose()
+    await env.k.sched.tick()
+    assert not env.k.sched.text_waiters and not env.k.sched.streams
+    assert not any(env.k.sched.text_active.values())
+    assert env.k.sched.state.text_requested_at is None
+
+
+async def test_invalid_fish_sampling_rejects_atomic_batch_before_publication(env):
+    fish = await fish_body(env)
+    fish['top_p'] = 0.01
+    r = await env.c.post('/v1/jobs/batch', json={'jobs': [{'type': 'image', 'prompt': 'cat'}, fish]}, headers=env.owner)
+    assert r.status_code == 400 and 'jobs[1]' in r.text and 'top_p' in r.text
+    assert not await env.k.jobs.waiting()
+    assert not list((env.k.data / 'jobs').iterdir())
+
+
+async def test_pausing_or_cancelling_text_waiting_for_slot_withdraws_lease(env):
+    await go_text(env)
+    owner = await env.k.keys.verify(OWNER)
+    slots = env.k.cfg.recipes['qwen3.8-flash:vllm-salient'].slots
+    leases = [await env.k.sched.acquire_text(owner, 'qwen3.8-flash', 0, f'hold-{n}', True) for n in range(slots)]
+    job = (await env.c.post('/v1/jobs', json={'type': 'text', 'prompt': 'must wait'}, headers=env.owner)).json()
+    await env.until(lambda: any(w.item.id == job['id'] for w in env.k.sched.text_waiters))
+    env.clock.advance(3601)
+    await env.k.sched.tick()
+    assert (await env.k.jobs.get(job['id']))['state'] == 'queued'  # queue time is not running time
+    paused = await env.c.post('/v1/jobs/' + job['id'] + '/pause', headers=env.owner)
+    assert paused.json()['state'] == 'paused'
+    assert not any(w.item.id == job['id'] for w in env.k.sched.text_waiters)
+    await env.c.post('/v1/jobs/' + job['id'] + '/resume', headers=env.owner)
+    await env.until(lambda: any(w.item.id == job['id'] for w in env.k.sched.text_waiters))
+    cancelled = await env.c.post('/v1/jobs/' + job['id'] + '/cancel', headers=env.owner)
+    assert cancelled.json()['state'] == 'cancelled'
+    for _, stream in leases:
+        env.k.sched.release_text(stream)
+    await env.k.sched.tick()
+    assert not env.flash.requests
+    assert not env.k.sched.text_waiters and job['id'] not in env.k.sched.runs

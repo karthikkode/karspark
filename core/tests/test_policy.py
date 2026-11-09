@@ -64,81 +64,61 @@ def D(waiting=None, running=0, coding=False):
 
 
 def kw(**o):
-    base = dict(coding_mode="coding", default_mode="coding", coding_hold_s=1800, idle_return_s=3600)
-    return {**base, **o}
+    return dict(coding_mode="text", default_mode="content", coding_hold_s=1800,
+                idle_return_s=1800, text_grace_s=300, **o)
 
 
-def test_coding_request_wins_immediately():
-    st = ModeState("creative", 0, last_activity=0)
-    assert decide_mode(st, D({"creative": [1]}, running=1, coding=True), 10, **kw())[0] == "coding"
+def test_text_grace_boundary_overrides_content_work_and_pin():
+    st = ModeState("content", 0, text_requested_at=10, pinned_until=9999)
+    d = D({"content": [0]}, running=1, coding=True)
+    assert decide_mode(st, d, 309, **kw()) is None
+    assert decide_mode(st, d, 310, **kw()) == ("text", "text request grace expired")
 
 
-def test_coding_hold_blocks_demand_switch_then_releases():
-    st = ModeState("coding", 0, last_coding=100, last_activity=100)
-    d = D({"creative": [2]})
-    assert decide_mode(st, d, 100 + 1799, **kw()) is None
-    assert decide_mode(st, d, 100 + 1800, **kw())[0] == "creative"
+def test_cancelled_text_demand_does_not_switch():
+    st = ModeState("content", 0, text_requested_at=0)
+    assert decide_mode(st, D(), 1000, **kw()) is None
 
 
-def test_owner_request_is_immediate_standard_request_waits_for_hold():
-    st = ModeState("coding", 0, last_coding=100, last_activity=100,
-                   pending={"mode": "creative", "project": "x", "immediate": False, "priority": 2})
-    assert decide_mode(st, D(), 200, **kw()) is None
-    assert decide_mode(st, D(), 100 + 1800, **kw())[0] == "creative"
-    st.pending["immediate"] = True
-    assert decide_mode(st, D(), 200, **kw())[0] == "creative"
+def test_idle_text_returns_to_content_even_without_media_demand():
+    st = ModeState("text", 0, last_coding=100)
+    assert decide_mode(st, D(), 1899, **kw()) is None
+    assert decide_mode(st, D(), 1900, **kw())[0] == "content"
+    assert decide_mode(st, D(running=1), 9999, **kw()) is None
+    assert decide_mode(st, D(coding=True), 9999, **kw()) is None
 
 
-def test_request_does_not_cut_in_front_of_running_work():
-    st = ModeState("creative", 0, pending={"mode": "test", "project": "x", "immediate": False, "priority": 2})
-    assert decide_mode(st, D({"creative": [3]}, running=1), 10, **kw()) is None
-    assert decide_mode(st, D({"creative": [3]}), 10, **kw())[0] == "test"     # only less urgent work waiting
-    assert decide_mode(st, D({"creative": [1]}), 10, **kw()) is None
+def test_explicit_owner_request_skips_grace():
+    st = ModeState("content", 0, pending={"mode": "text", "immediate": True, "project": "owner"})
+    assert decide_mode(st, D(running=1), 1, **kw())[0] == "text"
 
 
-def test_demand_never_auto_enters_coding_and_waits_for_running_work():
-    st = ModeState("creative", 0)
-    assert decide_mode(st, D({"coding": [0]}), 10, **kw(default_mode="creative")) is None
-    st = ModeState("test", 0)
-    assert decide_mode(st, D({"creative": [2]}, running=1), 10, **kw()) is None
-    assert decide_mode(st, D({"creative": [2]}), 10, **kw()) == ("creative", "1 waiting job(s) need creative")
+def media(items, now=10, loaded="flux2", since=0, last=0):
+    from karspark.policy import plan_media
+    return plan_media(items, now, AGE, FairShare(), "comfy", loaded, since, last, 60, 120,
+                      {1: 300, 2: 900, 3: 2700})
 
 
-def test_sticky_mode_never_auto_leaves():
-    st = ModeState("coldcall", 0, last_activity=0)
-    # idle far past the return window, urgent work elsewhere, even a coding pull: stays
-    assert decide_mode(st, D({"creative": [1]}, coding=True), 99999, **kw(), sticky=True) is None
-    # only an explicit mode request moves it
-    st.pending = {"mode": "coding", "project": "owner", "immediate": True, "priority": 0}
-    assert decide_mode(st, D(), 99999, **kw(), sticky=True)[0] == "coding"
+def test_shared_affinity_keeps_family_and_can_dispatch_fish():
+    video = it("video", model="ltx-2.5", engine="comfy")
+    image = it("image", model="flux2-dev", engine="comfy", enq=1)
+    fish = it("fish", model="fish-drama-3", engine="fish", enq=2)
+    assert media([video, image]).pick.item.id == "image"
+    assert media([video, fish]).pick.item.id == "fish"
 
 
-def test_sticky_mode_non_immediate_request_waits_for_live_sessions():
-    st = ModeState("coldcall", 0, last_activity=0,
-                   pending={"mode": "creative", "project": "x", "immediate": False, "priority": 2})
-    # a live realtime session (or any run/stream) holds the sticky mode against a standard request
-    assert decide_mode(st, D(running=1), 10, **kw(), sticky=True) is None
-    # once nothing runs here it leaves, even with no idle time passed
-    assert decide_mode(st, D(), 10, **kw(), sticky=True) == ("creative", "requested by x")
+def test_family_settle_and_overdue_work_cross_priority():
+    video = it("video", model="ltx-2.5", engine="comfy", p=3)
+    assert media([video], now=10, last=0).wait_until == 60
+    assert media([video], now=60, last=0).pick.item.id == "video"
+    urgent = it("fresh", model="flux2-dev", engine="comfy", p=1, enq=2700)
+    assert media([video, urgent], now=2700).pick.item.id == "video"
+    urgent.priority = 0
+    assert media([video, urgent], now=2700).pick.item.id == "fresh"
 
 
-def test_sticky_mode_immediate_request_leaves_despite_live_sessions():
-    st = ModeState("coldcall", 0, last_activity=0,
-                   pending={"mode": "creative", "project": "caller", "immediate": True, "priority": 1})
-    assert decide_mode(st, D(running=2), 10, **kw(), sticky=True)[0] == "creative"
-
-
-def test_sticky_mode_ignores_pending_for_current_mode():
-    st = ModeState("coldcall", 0, pending={"mode": "coldcall", "project": "x", "immediate": True, "priority": 1})
-    assert decide_mode(st, D(), 10, **kw(), sticky=True) is None
-
-
-def test_idle_return_to_default():
-    st = ModeState("creative", 0, last_activity=0)
-    assert decide_mode(st, D(), 3599, **kw()) is None
-    assert decide_mode(st, D(), 3600, **kw())[0] == "coding"
-
-
-def test_pin_blocks_demand():
-    st = ModeState("creative", 0, pinned_until=500)
-    assert decide_mode(st, D({"test": [2]}), 100, **kw()) is None
+def test_minimum_residence_yields_to_p0_and_deadlines():
+    video = it("video", model="ltx-2.5", engine="comfy", p=1)
+    fish = it("fish", engine="fish", p=2)
+    assert media([video, fish], now=50).pick.item.id == "fish"
+    assert media([video, fish], now=300).pick.item.id == "video"

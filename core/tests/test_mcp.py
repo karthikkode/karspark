@@ -26,7 +26,7 @@ async def served(tmp_path, monkeypatch):
     comfy = FakeComfy(tmp_path, steps=3)
     handlers = {"qwen3.8-flash:vllm-salient": FakeText("flash"), "qwen3.8-27b:vllm": FakeText("planner"),
                 "muse-glimmer-30b:vllm-dflash": FakeText("planner"),
-                "qwen3-0.6b:vllm": FakeText("tiny"), "comfyui:comfy": comfy}
+                "qwen3-0.6b:vllm": FakeText("tiny"), "comfyui:comfy": comfy, "fish-drama-3:speech": FakeComfy(tmp_path)}
     k = Karspark(REPO, tmp_path, "x" * 40, runner=runner, http=httpx.AsyncClient(transport=transport(cfg, handlers, runner)),
                  clock=Clock(), background=False, tick_s=0.01, mem_free=lambda: 1000, poll_s=0.01)
     app = create_app(k)
@@ -40,7 +40,7 @@ async def served(tmp_path, monkeypatch):
     t = asyncio.create_task(life())
     await started.wait()
     for _ in range(500):
-        if k.sched.state.current == "coding" and not k.sched.switching:
+        if k.sched.state.current == "content" and not k.sched.switching:
             break
         await asyncio.sleep(0.01)
     yield app, k
@@ -69,18 +69,23 @@ async def test_tools_status_text_and_image(served):
         assert {"generate_text", "generate_image", "generate_speech", "split_layers", "upscale_image", "generate_video", "upscale_video",
                 "get_job", "wait_job", "pause_job", "resume_job", "cancel_job", "set_priority", "status", "list_jobs",
                 "queue", "job_events", "list_models", "usage", "recent_requests", "request_mode", "upload_file",
-                "remove_background", "estimate_depth", "inpaint_image"} <= names
+                "remove_background", "estimate_depth", "inpaint_image", "submit_batch"} <= names
         st = await s.call_tool("status", {})
         data = json.loads(st.content[0].text)
-        assert data["mode"]["current"] == "coding" and data["you"]["tier"] == "owner"
+        assert data["mode"]["current"] == "content" and data["you"]["tier"] == "owner"
+        await s.call_tool("request_mode", {"mode": "text"})
+        for _ in range(500):
+            if k.sched.state.current == "text" and not k.sched.switching:
+                break
+            await asyncio.sleep(0.01)
         t = await s.call_tool("generate_text", {"prompt": "hello"})
         assert json.loads(t.content[0].text)["text"].startswith("flash:")
         t = await s.call_tool("generate_text", {"prompt": "a long story", "as_job": True, "wait_s": 5})
         job = json.loads(t.content[0].text)
         assert job["kind"] == "text" and job["state"] == "succeeded" and job["outputs"][0]["text"].startswith("w0")
-        await s.call_tool("request_mode", {"mode": "creative"})
+        await s.call_tool("request_mode", {"mode": "content"})
         for _ in range(500):
-            if k.sched.state.current == "creative" and not k.sched.switching:
+            if k.sched.state.current == "content" and not k.sched.switching:
                 break
             await asyncio.sleep(0.01)
         img = await s.call_tool("generate_image", {"prompt": "a cat", "wait_s": 10})
@@ -91,10 +96,23 @@ async def test_tools_status_text_and_image(served):
         a = await s.call_tool("generate_image", {"prompt": "a dog", "idempotency_key": "dog-1", "wait_s": 0})
         b = await s.call_tool("generate_image", {"prompt": "a dog", "idempotency_key": "dog-1", "wait_s": 0})
         assert json.loads(a.content[-1].text)["id"] == json.loads(b.content[-1].text)["id"]
+        bodies = [{"type": "image", "prompt": "batch-cat"}, {"type": "image", "prompt": "batch-dog"}]
+        batch = json.loads((await s.call_tool("submit_batch", {"jobs": bodies, "idempotency_key": "mcp-batch"})).content[0].text)
+        replay = json.loads((await s.call_tool("submit_batch", {"jobs": bodies, "idempotency_key": "mcp-batch"})).content[0].text)
+        assert len(batch["data"]) == 2
+        assert [j["id"] for j in batch["data"]] == [j["id"] for j in replay["data"]]
+        for item in batch["data"]:
+            await s.call_tool("wait_job", {"job_id": item["id"], "timeout_s": 5})
+        import base64
+        uploaded = json.loads((await s.call_tool("upload_file", {"name": "voice.wav", "data_base64": base64.b64encode(
+            b"RIFF\x24\x00\x00\x00WAVEfmt " + b"\0" * 64).decode()})).content[0].text)
+        speech = await s.call_tool("generate_speech", {"model": "fish-drama-3", "text": "Hello", "voice": uploaded["file_id"],
+                                                        "voice_text": "Reference", "wait_s": 5})
+        assert json.loads(speech.content[-1].text)["model"] == "fish-drama-3"
         ev = json.loads((await s.call_tool("job_events", {"job_id": job["id"]})).content[0].text)
         assert [e["state"] for e in ev["events"]][-1] == "succeeded"
         res = await s.read_resource("karspark://status")
-        assert json.loads(res.contents[0].text)["mode"]["current"] == "creative"
+        assert json.loads(res.contents[0].text)["mode"]["current"] == "content"
     await k.log.flush()
     tools = [r["tool"] for r in await k.log.requests(path="/mcp", limit=200)]
     assert "generate_image" in tools and "status" in tools

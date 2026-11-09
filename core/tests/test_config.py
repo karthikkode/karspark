@@ -7,11 +7,11 @@ from conftest import REPO
 
 
 def test_repo_config_loads(cfg):
-    assert cfg.sched.default_mode == "coding"
-    assert cfg.modes["coding"].coding
-    assert cfg.engine_for("creative", "flux2-dev").id == "comfyui:comfy"
-    assert cfg.mode_of_model("qwen3.8-flash") == ["coding"]
-    assert cfg.media_engine("coding") is None
+    assert cfg.sched.default_mode == "content"
+    assert cfg.modes["text"].coding
+    assert cfg.engine_for("content", "flux2-dev").id == "comfyui:comfy"
+    assert cfg.mode_of_model("qwen3.8-flash") == ["text"]
+    assert cfg.media_engines("text") == []
     assert "seedvr2-7b" in cfg.capability_models("upscale_image")
 
 
@@ -35,7 +35,7 @@ def test_rejects_public_port_and_unpinned_image(tmp_path):
 def test_rejects_mode_over_memory(tmp_path):
     root = _copy(tmp_path)
     p = root / "config/modes.yaml"
-    p.write_text(p.read_text().replace('"comfyui:comfy"]', '"comfyui:comfy", "qwen3-0.6b:vllm"]'))
+    p.write_text(p.read_text().replace('"comfyui:comfy"]', '"comfyui:comfy", "qwen3.8-27b:vllm"]'))
     with pytest.raises(cfgmod.ConfigError, match="limit 115"):
         cfgmod.load(root)
 

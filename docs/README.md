@@ -18,8 +18,8 @@ Start with the row for what you're doing.
 | doc | covers |
 |---|---|
 | [concepts.md](concepts.md) | the vocabulary (model, recipe, engine, mode, job, tier, slot, checkpoint) and how a request flows |
-| [modes.md](modes.md) | which engines load together and the five rules that switch modes |
-| [scheduler.md](scheduler.md) | priority, aging, fair share, model affinity, preemption, lossless pause, ETAs, limits |
+| [modes.md](modes.md) | content/text, five-minute text grace, idle hold, migration and deployment gate |
+| [scheduler.md](scheduler.md) | shared media dispatch, bounded family batching, safe stop contracts, queue projections and atomic admission |
 | [logging.md](logging.md) | what is recorded, for how long, and who can read it |
 | [architecture.md](architecture.md) | why karspark-core exists and what it guarantees |
 

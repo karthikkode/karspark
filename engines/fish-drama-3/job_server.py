@@ -1,6 +1,7 @@
 """Loopback job adapter for one short Drama 3 narration chunk per core job."""
 
 import json
+import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import re
@@ -93,7 +94,7 @@ class Adapter:
             single_chunk=True,
             max_new_tokens=2048,
             # The cache is keyed by reference audio, not by encoder precision.
-            use_memory_cache="off" if params.get("fp32_encoder") else "on",
+            use_memory_cache="off",  # bound resident memory across projects and reference recordings
             **sampling,
         )
         with self.lock:
@@ -119,7 +120,14 @@ class Adapter:
                     temporary, samples, engine.decoder_model.sample_rate,
                     format="WAV", subtype="PCM_16",
                 )
+                with temporary.open("rb") as stream:
+                    os.fsync(stream.fileno())
                 temporary.replace(output)
+                fd = os.open(output.parent, os.O_RDONLY | os.O_DIRECTORY)
+                try:
+                    os.fsync(fd)
+                finally:
+                    os.close(fd)
         except Exception as exc:
             logger.exception("Speech job {} failed", job)
             result = {"state": "failed", "error": {"message": str(exc) or type(exc).__name__}}
@@ -130,8 +138,16 @@ class Adapter:
             elif self.stop == "paused" and result["state"] == "succeeded":
                 result = {"state": "paused"}
             temp_result = checkpoint.with_suffix(".part")
-            temp_result.write_text(json.dumps(result))
+            with temp_result.open("w") as stream:
+                stream.write(json.dumps(result))
+                stream.flush()
+                os.fsync(stream.fileno())
             temp_result.replace(checkpoint)
+            fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fsync(fd)
+            finally:
+                os.close(fd)
             self.active = None
 
     def status(self, job):

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import importlib.util
 import ipaddress
+import math
 import os
 import random
 import sys
@@ -53,7 +54,7 @@ async def principal(request: Request) -> Principal:
     return p
 
 
-def job_view(j: dict, eta=None) -> dict:
+def job_view(j: dict, eta=None, scheduling=None) -> dict:
     out = {k: j.get(k) for k in ("id", "kind", "model", "state", "priority", "priority_req", "project", "created",
                                  "started", "finished", "run_s", "progress", "outputs", "error", "preemptions",
                                  "paused_by", "attempts")}
@@ -64,8 +65,11 @@ def job_view(j: dict, eta=None) -> dict:
         p["partial_chars"] = len(p.pop("partial") or "")
         p["reasoning_chars"] = len(p.pop("reasoning", None) or "")   # thinking models reason before answering
         out["progress"] = p
-    if eta is not None:
-        out["eta_s"] = eta
+    out.update(eta_s=eta, waiting_for=None, required_mode=None, engine=None, family=None)
+    if scheduling:
+        out.update({k: scheduling.get(k) for k in ("eta_s", "waiting_for", "required_mode", "engine", "family")})
+    if j["state"] == "paused":
+        out["waiting_for"] = {"code": "user", "message": "waiting for resume"}
     return out
 
 
@@ -119,6 +123,17 @@ def validate_media(kind, params, inputs):
             raise JobError("Fish Drama 3 requires a voice file and its transcript in voice_text")
         if not isinstance(params.get("seed"), int) or not 0 <= params["seed"] < 2**32:
             raise JobError("Fish Drama 3 seed must be an unsigned 32-bit integer")
+        for name in ("temperature", "top_p", "epsilon_cutoff"):
+            value = params.get(name)
+            if value is not None:
+                low = 0 if name == "epsilon_cutoff" else .1
+                if (type(value) not in (int, float) or not math.isfinite(value) or value < low or value > 1
+                        or (name == "epsilon_cutoff" and value == 1)):
+                    raise JobError(f"Fish {name} must be {low}..1" + (" (exclusive of 1)" if name == "epsilon_cutoff" else ""))
+        if params.get("top_k") is not None and (type(params["top_k"]) is not int or params["top_k"] < 0):
+            raise JobError("Fish top_k must be a nonnegative integer")
+        if params.get("fp32_encoder") is not None and type(params["fp32_encoder"]) is not bool:
+            raise JobError("Fish fp32_encoder must be boolean")
         return
     wf = workflows()
     dummy = {k: ([f"x{i}.png" for i, _ in enumerate(v)] if isinstance(v, list) else "x.png") for k, v in inputs.items()}

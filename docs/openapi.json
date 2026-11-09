@@ -800,6 +800,65 @@
     "summary": "Create Job"
    }
   },
+  "/v1/jobs/batch": {
+   "post": {
+    "operationId": "create_batch_v1_jobs_batch_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "idempotency_key": {
+          "maxLength": 256,
+          "minLength": 1,
+          "type": "string"
+         },
+         "jobs": {
+          "items": {
+           "type": "object"
+          },
+          "maxItems": 100,
+          "minItems": 1,
+          "type": "array"
+         }
+        },
+        "required": [
+         "jobs"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Idempotent replay"
+     },
+     "201": {
+      "description": "Batch published atomically"
+     },
+     "400": {
+      "description": "Invalid batch or indexed job"
+     },
+     "403": {
+      "description": "Forbidden job"
+     },
+     "409": {
+      "description": "Batch key payload conflict"
+     },
+     "429": {
+      "description": "Aggregate quota exceeded"
+     }
+    },
+    "summary": "Submit an atomic batch of independent jobs"
+   }
+  },
   "/v1/jobs/cancel": {
    "post": {
     "operationId": "cancel_many_v1_jobs_cancel_post",
@@ -1273,56 +1332,6 @@
      }
     },
     "summary": "Status"
-   }
-  },
-  "/v1/tts/stream": {
-   "post": {
-    "operationId": "tts_stream_v1_tts_stream_post",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "properties": {
-         "text": {
-          "type": "string"
-         },
-         "voice": {
-          "default": "us-female",
-          "enum": [
-           "us-female",
-           "us-male",
-           "uk-female",
-           "uk-male"
-          ],
-          "type": "string"
-         }
-        },
-        "required": [
-         "text"
-        ],
-        "type": "object"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "audio/wav": {
-        "schema": {
-         "format": "binary",
-         "type": "string"
-        }
-       }
-      },
-      "description": "A sequence of complete WAV files (24 kHz mono 16-bit), one per sentence; split on RIFF headers."
-     },
-     "503": {
-      "description": "voice is not loaded; request mode coldcall first"
-     }
-    },
-    "summary": "Stream speech (coldcall mode)"
    }
   },
   "/v1/usage": {

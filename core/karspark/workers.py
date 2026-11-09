@@ -64,28 +64,40 @@ class Workers:
         jid = job["id"]
         e = self.engines.engines[eng.id]
         fam = family(job["model"])
-        if fam and e.loaded_model != fam:
+        family_start = time.monotonic()
+        changing_family = eng.family_cache and bool(fam) and e.loaded_model != fam
+        family_load_s = None
+        # Reattach before freeing caches: a detached engine may still be executing this very job.
+        try:
+            previous = await self.http.get(f"{eng.base_url}/v1/jobs/{jid}", timeout=10)
+        except httpx.HTTPError as ex:
+            return {"state": "lost", "error": f"adapter unreachable: {ex!r}"}
+        following = previous.status_code == 200 and previous.json().get("state") == "running"
+        if previous.status_code == 200 and previous.json().get("state") == "succeeded":
+            return {"state": "succeeded", "outputs": await self._register(job, previous.json().get("outputs") or [])}
+        if eng.family_cache and not following and e.loaded_model != fam and (fam or e.loaded_model is None):
             # ComfyUI keeps every model it has loaded; drop the previous family before loading the next.
             # Unknown (None: core restarted, adopting a ComfyUI that may hold anything) frees too: seen live,
             # FLUX stayed loaded after a core restart and the next speech job ran out of memory.
             try:
-                await self.http.post(f"{eng.base_url}/v1/free", timeout=60)
-            except httpx.HTTPError:
-                pass
-        if fam:
-            e.loaded_model = fam
+                freed = await self.http.post(f"{eng.base_url}/v1/free", timeout=60)
+                freed.raise_for_status()
+            except httpx.HTTPError as ex:
+                return {"state": "lost", "error": f"cannot confirm family eviction: {ex!r}"}
         body = {"job_id": jid, "run_id": uuid.uuid4().hex[:12], "kind": job["kind"],
                 "params": {**job["params"], "model": job["model"]}, "inputs": job["inputs"]}
         try:
-            r = await self.http.post(f"{eng.base_url}/v1/run", json=body, timeout=60)
+            r = httpx.Response(409) if following else await self.http.post(f"{eng.base_url}/v1/run", json=body, timeout=60)
         except httpx.HTTPError as ex:
             return {"state": "lost", "error": f"adapter unreachable: {ex!r}"}
         if r.status_code == 400:
-            return {"state": "failed", "error": r.json().get("error", {"message": r.text})}
+            return {"state": "failed", "backend_stopped": True, "error": r.json().get("error", {"message": r.text})}
         if r.status_code == 409:  # still running from before a core restart: just follow it
             pass
         elif r.status_code != 202:
             return {"state": "lost", "error": f"adapter said {r.status_code}: {r.text[:500]}"}
+        if eng.family_cache and fam:
+            e.loaded_model = fam
         last_ok, last_progress = time.monotonic(), None
         started = last_ok
         while True:
@@ -105,6 +117,8 @@ class Workers:
             last_ok = time.monotonic()
             st = s.json()
             prog = st.get("progress")
+            if changing_family and not following and family_load_s is None and (prog or {}).get("step", 0) >= 1:
+                family_load_s = round(time.monotonic() - family_start, 2)
             if prog and prog != last_progress:
                 last_progress = prog
                 await self.jobs.db.update("jobs", "id", jid, {"progress": prog})
@@ -114,10 +128,11 @@ class Workers:
                 continue
             if state == "succeeded":
                 return {"state": "succeeded", "outputs": await self._register(job, st.get("outputs") or []),
-                        "progress": prog}
+                        "progress": prog, "family": fam, "family_load_s": family_load_s}
             if state in ("paused", "cancelled"):
                 return {"state": state, "progress": prog}
-            return {"state": "failed", "error": st.get("error") or {"message": "ComfyUI job failed"}}
+            return {"state": "failed", "backend_stopped": state == "failed",
+                    "error": st.get("error") or {"message": "media adapter job failed"}}
 
     async def _register(self, job, paths):
         p = await self.keys.get(job["key_id"])

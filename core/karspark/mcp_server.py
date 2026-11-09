@@ -25,46 +25,32 @@ from .jobs import FINAL, JobError
 from .keys import bearer
 from .service import complete
 
-INSTRUCTIONS = """karspark runs every model on the owner's DGX Spark behind one API. Full playbook: docs/agents.md.
-Tools
-- Text: generate_text (model "text" = whatever is loaded; it never waits for a model switch). json_schema makes
-  the answer schema-valid JSON (plans, shot lists); images lets the creative planner look (check a keyframe
-  against the brief). Ask about concrete things you can see ("what is the road surface made of? painted lines?"),
-  not "anything out of period?", which it waves through, and not "which of these items appear?", which it
-  answers by echoing the list back. Use one boolean or enum per thing. The planner serves 4 requests at once
-  (4 scene plans in ~40 s against ~31 s for one): plan long pieces in parallel chunks, and keep each schema'd
-  answer short (a 42-scene outline inside the world bible came back with every beat empty; ask for it on its
-  own). A job stopped for repeating itself is safe to resubmit.
-- Images: generate_image (FLUX.2 + Turbo LoRA, 12 steps; model="flux3-klein" ~3.5x faster, but it copies reference images into every shot; for flux3-klein avoid 'painterly', 'watercolor' and 'texture' in its prompts (it paints them literally as blotchy brush strokes and paper grain); say 'smooth flat cel colours, crisp line art, no grain, no paper texture' instead), split_layers (Qwen-Image-Layered), upscale_image.
-- Video: generate_video (LTX-2.5; first_frame = image-to-video, first_frame + last_frame = first-to-last
-  transition; silent unless audio="sfx", which adds sound effects only, never music or voices), upscale_video.
-- 2.5D (motion from stills, no video model): remove_background (character cut-out), estimate_depth
-  (parallax map), inpaint_image (auto_mask="foreground" = the clean background behind them). 1-3 s each, and
-  they stay loaded beside the image models, so mixing them with generate_image costs no weight swaps.
-- Speech: generate_speech (IndexTTS-2.5): text -> narration WAV, built-in voice "narrator-male" or your own
-  3-15 s clip as voice. This is the only source of voices: videos never get speech from the video model.
-- Media tools are jobs: they wait up to wait_s (max 55), then return the job with eta_s. Continue with wait_job.
-  pause_job / resume_job / cancel_job / set_priority control your own jobs; a paused job keeps its progress.
-- Inputs: a file_id (upload_file once, reuse it), a karspark file URL, or base64. Outputs are karspark URLs.
-- status / list_jobs / queue / job_events / list_models / usage show what is happening right now.
-Working efficiently
-- The GPU runs one media job at a time and one mode at a time (coding = Flash-Next only; creative = planner
-  LLM + media). Media submitted in coding mode waits until the coding hold ends; status() shows it. Tell the
-  user the eta instead of retrying.
-- A third mode, coldcall (realtime voice), is sticky: while status() shows it, text and media wait until someone
-  requests another mode. Realtime voice is HTTP/WebSocket only (POST /v1/tts/stream, WS /v1/asr/stream), not MCP.
-- Submit every independent job first (wait_s=0), then wait_job each one. Queued work lets karspark group
-  jobs by model and skip weight swaps; group your plan the same way (all images, then layers, then video).
-- Draft cheap, finish expensive: small sizes and short clips while iterating, upscale only the keepers.
-  Fix the seed when only the prompt changes.
-- Pass idempotency_key on generation tools so a retried call never makes a duplicate job. After a dropped
-  call without one, check list_jobs before resubmitting.
-- Use the lowest priority that is good enough; your key's tier caps it anyway.
-- Media waits for the box to cool between jobs, and a job that runs hot pauses (progress kept) and resumes by
-  itself. status() shows mode.thermal_hold; long video batches take longer than the sum of job times.
-- No max_tokens is needed: karspark sets no cap, and a model runs until it is done (a looping model is
-  stopped). The creative planner reasons first, which can take many minutes on long prose: use
-  generate_text(as_job=true) for long writing, or pass reasoning_effort="none" for the text alone."""
+INSTRUCTIONS = """karspark runs local media behind one API. Full playbook: docs/agents.md.
+Content is default: Fish Drama 3 and ComfyUI stay resident, sharing one GPU execution slot. Core owns
+ordering, fair share, model-family batching and switching; agents do planning with their own model.
+Text (model text or qwen3.8-flash) selects Flash-Next and requires owner/coding permission, on every API.
+An authorised text request starts one five-minute grace period while content continues, then core drains
+Fish or checkpoints ComfyUI and loads text. Content queues until the text session and 30-minute idle hold
+end. Ordinary project keys cannot trigger text. Do not ask for mode changes to optimise media yourself.
+Submit ready independent work early with submit_batch (1..100 items, within remaining tier quota), or the
+single-job tools with wait_s=0. Core schedules individual submissions efficiently too. A batch is not a
+workflow graph: collect dependencies first, then submit the next ready stage. Upload once, reuse file IDs.
+Pass idempotency_key on submits; batch retries must have the same payload. Never duplicate slow jobs.
+Collect with wait_job, webhooks or events. Read waiting_for and eta_s; unknown estimates are null, not zero.
+Tools: generate_image (flux2-dev default, flux3-klein faster); split_layers; generate_video (LTX-2.5);
+upscale_image/upscale_video; remove_background; estimate_depth; inpaint_image. Videos are silent unless
+audio=sfx, which adds effects, never narration. Generate speech separately and mix externally.
+generate_speech defaults to IndexTTS-2.5 (built-in narrator-male or a reference). Explicit fish-drama-3
+needs 1..700 text characters, uploaded voice and its exact voice_text (up to 4000 chars) per chunk. Fish
+finishes a chunk before yielding. Small helper jobs also use the shared GPU slot.
+Draft small and upscale only keepers. Fix seeds when editing prompts. Klein copies reference composition:
+attach a character only if they belong in that shot; for clean anime avoid painterly/watercolor/texture,
+use smooth flat cel colours, crisp line art, no grain, no paper texture.
+status/queue/get_job/list_jobs/job_events/list_models/usage expose state with project ownership filtering.
+User pauses require resume_job; system pauses resume automatically. Thermal holds mean wait for cooling.
+Failed mode loads require owner recovery rather than endless resubmits. Coldcall/realtime routes, the
+Qwen-27B planner and native-audio audit modes are retired. Keepalives apply to streaming text; for durable
+owner text use generate_text(as_job=true). No max_tokens cap is imposed unless supplied by the caller."""
 
 
 def build_mcp(k) -> MCPServer:
@@ -85,10 +71,18 @@ def build_mcp(k) -> MCPServer:
         return await _result(k, p, view)
 
     # ---------------------------------------------------------------- generation
-    @mcp.tool(description="Generate text with the loaded LLM (default model 'text'). Returns the answer. No "
+    @mcp.tool(description="Atomically submit 1..100 independent jobs across images, video, speech and utilities. "
+                          "Core schedules all engines together. Respect your tier's remaining open-job quota. "
+                          "Use file IDs as inputs, retain idempotency_key for retries, and collect with wait_job.")
+    async def submit_batch(ctx: Context, jobs: list[dict], idempotency_key: str | None = None):
+        p = await who(ctx)
+        views, _ = await k.svc.submit_batch(p, jobs, idem_key=idempotency_key)
+        return {"object": "list", "data": views}
+
+    @mcp.tool(description="Owner-authorised Flash-Next (model 'text'). Requests in content wait through five-minute grace plus load. No "
                           "max_tokens needed (no cap). For long writing set as_job=true: it runs as a text job you can "
                           "wait_job, pause and resume, and the answer is in outputs[0].text. images (file_id/base64): "
-                          "the creative planner can see them (check a keyframe against the brief). json_schema: the "
+                          "image inputs are forwarded to the configured text engine. json_schema: the "
                           "answer is JSON that matches this schema, enforced while decoding (shot lists, plans).")
     async def generate_text(ctx: Context, prompt: str, system: str | None = None, max_tokens: int | None = None,
                             reasoning_effort: str | None = None, temperature: float | None = None,
@@ -183,15 +177,22 @@ def build_mcp(k) -> MCPServer:
         return await media(ctx, {"type": "upscale_video", "video": video, "model": model, "scale": scale,
                                  "priority": priority, "idempotency_key": idempotency_key}, wait_s)
 
-    @mcp.tool(description="Narrate text with IndexTTS-2.5 -> WAV (22.05 kHz mono). voice: 'narrator-male' (built in) "
+    @mcp.tool(description="Narrate text with IndexTTS-2.5 (default) or model=fish-drama-3. Fish needs uploaded voice "
+                          "and its exact voice_text; text is 1..700 chars per chunk. IndexTTS voice: 'narrator-male' (built in) "
                           "or a file_id of a 3-15 s clean speech clip to clone. lang EN (default), ZH, JA, ES, FR, DE, "
                           "KO, YUE. Blank lines are paragraph breaks (pause_ms of silence). Up to 20000 characters; "
                           "spell out numbers and abbreviations as you want them read.")
     async def generate_speech(ctx: Context, text: str, voice: str = "narrator-male", lang: str = "EN",
                               pause_ms: int = 600, seed: int | None = None, priority: int | None = None,
-                              idempotency_key: str | None = None, wait_s: float = 50):
+                              idempotency_key: str | None = None, wait_s: float = 50,
+                              model: str | None = None, voice_text: str | None = None,
+                              temperature: float | None = None, top_p: float | None = None,
+                              top_k: int | None = None, epsilon_cutoff: float | None = None,
+                              fp32_encoder: bool | None = None):
         return await media(ctx, {"type": "speech", "text": text, "voice": voice,
                                  "lang": lang, "pause_ms": pause_ms, "seed": seed, "priority": priority,
+                                 "model": model, "voice_text": voice_text, "temperature": temperature,
+                                 "top_p": top_p, "top_k": top_k, "epsilon_cutoff": epsilon_cutoff, "fp32_encoder": fp32_encoder,
                                  "idempotency_key": idempotency_key}, wait_s)
 
     @mcp.tool(description="Upload a file (base64) for use as an input; returns its file_id.")
@@ -233,8 +234,8 @@ def build_mcp(k) -> MCPServer:
         p = await who(ctx)
         return await k.svc.set_priority(p, job_id, priority)
 
-    @mcp.tool(description="Ask for a mode (coding | creative | coldcall | ...). Owner and coldcall keys switch at once; others may be "
-                          "deferred (coding hold, running work) and the switch happens automatically later.")
+    @mcp.tool(description="Ask for content or text mode. Owner requests skip the text grace but drain media safely. "
+                          "Text needs coding permission. Project content requests wait out the text idle hold.")
     async def request_mode(ctx: Context, mode: str, hold_minutes: float | None = None) -> dict:
         p = await who(ctx)
         return await k.sched.request_mode(p, mode, hold_minutes)

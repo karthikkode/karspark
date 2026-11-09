@@ -1,5 +1,9 @@
 # Whisper source-content audit
 
+**Inactive in candidate core r30:** retained recipe and weights for history, in no active mode and not
+callable through core. Dedicated legacy modes are retired. Measurements and descriptions below are
+historical; restoring this recipe needs a separate routing/memory review. See [registry](../../docs/registry.md).
+
 Model openai/whisper-large-v3-turbo at 41f01f3fe87f28c78e2fbf8b568835947dd65ed9,
 ~/models/audio/whisper-large-v3-turbo, MIT upstream license.
 Recipe whisper-audit:audit, model whisper-telugu-audit, port 10051, 8 GiB budget.

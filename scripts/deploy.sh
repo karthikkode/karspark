@@ -4,19 +4,44 @@
 # ~/core/config. Restarting core does not unload models: engines run detached and core adopts them, except an
 # engine whose recipe changed, which reloads.
 #
-#   scripts/deploy.sh [--cutover] [ssh-host]      default host: spark
+#   scripts/deploy.sh [--cutover] [--validate-content] [ssh-host]      default host: spark
+# --validate-content: deploy the unmeasured candidate specifically for approved co-resident validation.
+# Normal deployment refuses a content profile not yet marked memory-validated in config/modes.yaml.
 #
 # --cutover: the one-time switch from the llama-swap gateway. Stopping the gateway stops every model it
 # started (Flash-Next reloads, ~6 min), so deploy refuses to do it without this flag.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-CUTOVER=0; [ "${1:-}" = "--cutover" ] && { CUTOVER=1; shift; }
+CUTOVER=0
+VALIDATE_CONTENT=0
+while [[ "${1:-}" == --* ]]; do
+  case "$1" in
+    --cutover) CUTOVER=1 ;;
+    --validate-content) VALIDATE_CONTENT=1 ;;
+    *) echo "unknown option: $1" >&2; exit 2 ;;
+  esac
+  shift
+done
 HOST="${1:-spark}"
 IMAGE="$(sed -n 's/^.*\(karspark\/core:[^ ]*\).*$/\1/p' "$ROOT/core/karspark-core.service" | head -1)"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 
 echo "== validate config"
 (cd "$ROOT/core" && uv run --quiet python -m karspark.config "$ROOT")
+
+if ! (cd "$ROOT/core" && uv run --quiet python -c 'import sys,yaml; sys.exit(0 if yaml.safe_load(open("../config/modes.yaml")).get("content_memory_validated") is True else 1)'); then
+  if (( ! VALIDATE_CONTENT )); then
+    echo "content memory profile is not validated; normal deployment refused before any remote changes." >&2
+    echo "After owner approval, use --validate-content for measurement, then record results before normal use." >&2
+    exit 1
+  fi
+  echo "== candidate deployment for approved content-memory validation (not a validated release)"
+fi
+
+echo "== core tests"
+(cd "$ROOT/core" && uv run --frozen pytest)
+echo "== ComfyUI graph validation (CPU only, no Docker socket)"
+"$ROOT/scripts/validate-comfy-graphs.sh" "$HOST"
 
 if ssh "$HOST" 'systemctl --user is-active --quiet karspark-gateway' && (( ! CUTOVER )); then
   echo "the llama-swap gateway is still running. Stopping it unloads its models (Flash-Next reloads, ~6 min)." >&2
@@ -74,6 +99,10 @@ for i in $(seq 1 120); do
   (( i == 1 )) && echo "   a mode switch to $sw is running; waiting for it before restarting core"
   sleep 10
 done
+if [ -n "$sw" ]; then
+  echo "mode switch to $sw is still running; refusing to restart core" >&2
+  exit 1
+fi
 scp -q "$ROOT/core/karspark-core.service" "$HOST:core/karspark-core.service.new"
 ssh "$HOST" "unit=~/.config/systemd/user/karspark-core.service
   if cmp -s ~/core/karspark-core.service.new \$unit && [ $CHANGED = 0 ] \

@@ -1,4 +1,4 @@
-# qwen3.8-flash (the default model)
+# qwen3.8-flash (the text-mode model)
 
 | | |
 |---|---|
@@ -11,7 +11,7 @@
 
 | id | engine | memory | notes |
 |---|---|---|---|
-| `qwen3.8-flash:vllm-salient` (model **`qwen3.8-flash`**, mode `coding`, port 10011) | [vllm-salient](../../engines/vllm-salient/README.md) build 2026-10-14-77154ca6 | ~100 GiB (0.80 util, 112g cap). Runs alone | MTP up to 6 drafts with a confidence stop (3 under load), FP8 KV, prefix caching, `qwen3_xml` tools, `qwen3` reasoning, thinking **off** by default, max 6 concurrent sequences |
+| `qwen3.8-flash:vllm-salient` (model **`qwen3.8-flash`**, mode `text`, port 10011) | [vllm-salient](../../engines/vllm-salient/README.md) build 2026-10-14-77154ca6 | ~100 GiB (0.80 util, 112g cap). Runs alone | MTP up to 6 drafts with a confidence stop (3 under load), FP8 KV, prefix caching, `qwen3_xml` tools, `qwen3` reasoning, thinking **off** by default, max 6 concurrent sequences |
 
 ## Using it
 
@@ -40,3 +40,11 @@ Raw results: [bench/2026-10-22-salient/](bench/2026-10-22-salient/SUMMARY.md). U
 - Weak spot: total throughput only reaches ~100 tok/s at 8 streams, because the deep MTP drafting that wins at 1 stream
   helps less under load. If parallel agents become the main workload, benchmark a throughput recipe
   (plan step 5: AutoRound / v16b).
+
+## Two-mode access (candidate core r30)
+
+Content is the default mode; this recipe runs alone only in `text`. Both `text` and `qwen3.8-flash`
+require owner/coding permission. A normal text request in content waits for a five-minute grace, safe
+media drain and model load. Text remains while queued/running, then holds for 30 minutes after completion.
+Explicit owner mode requests skip grace. The image/weights and 100 GiB budget are unchanged. Historical
+throughput above is not a benchmark of the new mode policy. See docs/modes.md and docs/registry.md.

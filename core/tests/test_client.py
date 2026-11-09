@@ -7,7 +7,7 @@ import pytest
 import uvicorn
 
 from conftest import REPO
-from test_service import OWNER, env, go_creative  # noqa: F401  (fixture)
+from test_service import OWNER, env, go_content  # noqa: F401  (fixture)
 
 sys.path.insert(0, str(REPO / "clients" / "python"))
 from karspark_client import JobFailed, Karspark, KarsparkError  # noqa: E402
@@ -30,7 +30,7 @@ async def served(env):
 
 async def test_sdk_image_layers_text_and_control(served, tmp_path):
     env = served
-    await go_creative(env)
+    await go_content(env)
     std = (await env.key("sdk-proj", "standard"))["Authorization"].split()[1]
 
     def flow():
@@ -39,19 +39,33 @@ async def test_sdk_image_layers_text_and_control(served, tmp_path):
         assert job.kind == "image" and job.model == "flux2-dev" and job.priority == 2
         saved = job.wait(timeout=10).save(tmp_path / "cat.png")
         assert saved[0].read_bytes().startswith(b"\x89PNG")
+        env.clock.advance(61)  # family settle is clock-driven
         lay = ks.layers(saved[0]).wait(timeout=10)                       # local path -> upload -> file_id
         assert lay.state == "succeeded"
-        assert ks.text("hi").startswith("planner:")
+        with pytest.raises(KarsparkError) as denied:
+            ks.text("hi")
+        assert denied.value.status == 403
         ev = [e["state"] for e in job.events()]
         assert ev[0] == "queued" and ev[-1] == "succeeded"
         assert any(m["id"] == "flux2-dev" for m in ks.models())
         with pytest.raises(KarsparkError) as e:
             ks.video("x", duration=99)
         assert e.value.status == 400
+        env.clock.advance(61)
+        bodies = [{"type": "image", "prompt": "batch-cat"}, {"type": "image", "prompt": "batch-dog"}]
+        group = ks.submit_batch(bodies, idempotency_key="sdk-batch")
+        assert len(group) == 2
+        for item in group:
+            assert item.wait(timeout=10).state == "succeeded"
+        assert [j.id for j in ks.submit_batch(bodies, idempotency_key="sdk-batch")] == [j.id for j in group]
+        voice = b"RIFF\x24\x00\x00\x00WAVEfmt " + b"\0" * 64
+        speech = ks.speech("Hello", model="fish-drama-3", voice=voice, voice_text="Reference")
+        assert speech.wait(timeout=10).model == "fish-drama-3"
         return ks
 
     ks = await asyncio.to_thread(flow)
 
+    env.clock.advance(61)
     env.comfy.steps = 400
     job = await asyncio.to_thread(ks.image, "slow")
     await env.until(lambda: env.comfy.jobs.get(job.id, {}).get("step", 0) >= 2)

@@ -16,12 +16,14 @@ Authorization: Bearer <project key>          (or x-api-key: <key> for Anthropic 
 is loaded, queues by priority and fair share, pauses and resumes jobs without losing progress, and logs
 every request. Start here: [docs/integrating.md](docs/integrating.md).
 
-Each project gets its own key with a tier (`scripts/karspark-keys create <project> <tier>`). The owner key
-`karthik-coding` is the pre-core key, imported as-is:
+Each project gets its own key and tier (`scripts/karspark-keys create <project> <tier>`). Secrets stay
+in the Spark's `~/core/env` or the calling project's secret store; never print or commit the owner's key.
 
-```bash
-ssh spark "sed -n 's/^KARSPARK_API_KEY=//p' ~/core/env"
-```
+Candidate r30 has **content** (default: Fish + ComfyUI, one shared media GPU slot) and **text** (Flash-Next,
+owner/coding permission). Core owns family batching and scheduling. Authorised text starts a five-minute
+grace, then text returns to content after a 30-minute idle hold. Agents use their own model for planning.
+Atomic `POST /v1/jobs/batch`, MCP `submit_batch` and SDK `submit_batch` accept ready independent work.
+See [modes](docs/modes.md) for the migration and combined-memory release gate.
 
 What's deployed: [docs/registry.md](docs/registry.md).
 

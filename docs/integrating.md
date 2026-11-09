@@ -9,7 +9,7 @@ efficiently.
 One key per project, never shared. The owner creates it:
 
 ```bash
-scripts/karspark-keys create my-project standard      # tiers: critical | standard | batch | coldcall (owner = the owner only)
+scripts/karspark-keys create my-project standard      # tiers: critical | standard | batch (owner = the owner only)
 ```
 
 The key is printed once. Put it in your project's secret store as `KARSPARK_API_KEY`. Send it as
@@ -21,7 +21,6 @@ The key is printed once. Put it in your project's secret store as `KARSPARK_API_
 | `critical` | P1 | 600 req/min, 2M tokens/min | 200 | 4 | projects whose results someone is waiting on |
 | `standard` | P2 | 120 req/min, 500K tokens/min | 50 | 2 | normal projects |
 | `batch` | P3 | 60 req/min, 200K tokens/min | 1000 | 1 | bulk, overnight, "whenever" work (can be preempted) |
-| `coldcall` | P1 | 600 req/min, 2M tokens/min | 200 | 4 | the realtime cold-call voice client. Like `critical`, but its mode requests switch at once |
 
 ## 2. Priorities
 
@@ -36,29 +35,18 @@ allowed and is capped. Every job reports `priority` (effective) and `priority_re
 - P0 and P1 work from `owner` and `critical` keys may **preempt** a running P3 job. The P3 job is paused,
   keeps its progress, and resumes first when the urgent work is done (at most 3 times per job).
 
-## 3. Text: use the SDK you already have
+## 3. Text: owner-authorised Flash-Next
 
-```python
-from openai import OpenAI
-client = OpenAI(base_url="http://100.101.249.74:8080/v1", api_key=os.environ["KARSPARK_API_KEY"])
-r = client.chat.completions.create(model="text", messages=[{"role": "user", "content": "Plan 6 shots for ..."}])
-```
+Project agents do ordinary planning with their own model. Both `model="text"` and
+`model="qwen3.8-flash"` require an owner/coding permission and select Flash-Next. The OpenAI and Anthropic
+APIs remain compatible; ordinary project keys receive 403 on synchronous and async text paths.
 
-- **`model="text"`** = whatever text model the current mode has loaded (the planner in creative mode,
-  Flash-Next in coding mode). It never waits for a model switch. Use it unless you need one model.
-- Naming a model (`qwen3.8-27b`) waits until its mode is loaded, which can take minutes. `qwen3.8-flash`
-  is reserved for coding keys.
-- Streams get keepalive pings (an SSE comment, or an Anthropic `ping` event) while they wait. Allow long
-  read timeouts (10 min or more).
-- Anthropic SDK: `base_url="http://100.101.249.74:8080"`, same key, `/v1/messages`.
-- karspark adds no `max_tokens`: a request runs until the model stops or its context is full (256K tokens
-  for both the planner and Flash-Next). A model stuck repeating itself is stopped with an error. Set
-  `max_tokens` only if you really want a cap.
-- The planner (`qwen3.8-27b`) thinks before answering, which can take many minutes on long prose. Send
-  `reasoning_effort: "none"` (text jobs) / `chat_template_kwargs: {"enable_thinking": false}` (chat) to skip
-  it. Non-streamed calls give up after 30 min (MCP `generate_text`: 10 min), so stream, or use a text job.
-- Long writing you might want to pause: submit it as a `text` **job** (below). A pause keeps the partial
-  text, and resume continues it.
+An authorised request in content mode waits through one five-minute grace period, a safe media drain,
+and model loading. Streaming responses send keepalives. Set client/proxy deadlines accordingly (SDK
+read timeout defaults to 30 minutes). Non-streamed HTTP/MCP queue waits are bounded at 30 minutes;
+generation has a separate timeout. Use `POST /v1/jobs {"type":"text", "prompt":"..."}` or MCP
+`generate_text(as_job=true)` for work that must survive a disconnect/restart. Core adds no max_tokens
+cap unless requested, and stops repetitive loops. The old Qwen-27B planner is inactive.
 
 ## 4. Media: jobs
 
@@ -83,7 +71,7 @@ curl -s $KS/v1/files/file_.../content -H "Authorization: Bearer $KEY" -o out.png
 | `remove_background` | `birefnet` | `image` | none. Outputs `mask` (white = subject) and `cutout` (RGBA) |
 | `depth` | `da3-mono-large` | `image` | `resolution` (longest side the model sees, ÷14, default 1008). Outputs `depth` (near = white) and `sky` |
 | `inpaint` | `lama` | `image`, `mask` (white = fill) | `auto_mask` (`foreground`: mask the subject itself instead of a `mask` input), `grow` (px, default 16) |
-| `text` | `text` | `images` (the creative planner can see them) | `prompt` or `messages`, `system`, `max_tokens`, `reasoning_effort`, `json_schema` (answer is JSON matching it) |
+| `text` (owner/coding only) | `text` → Flash-Next | `images` (forwarded to the text engine) | `prompt` or `messages`, `system`, `max_tokens`, `reasoning_effort`, `json_schema` (answer is JSON matching it) |
 
 The inputs choose the video type. With no frames it's text-to-video; with `first_frame` it's
 image-to-video; with `first_frame` + `last_frame` it's a first-to-last transition. Videos are **silent** by
@@ -100,15 +88,39 @@ needs the character sheet.
 3. **SSE** `GET /v1/jobs/{id}/stream`, which sends `state` and `progress` events.
 4. polling `GET /v1/jobs/{id}` (every 5 s or more, please).
 
-**`eta_s`** on queued jobs counts the work ahead of yours plus any mode switch. It improves as karspark
-measures real runs.
+**`eta_s`** estimates seconds until execution, including the shared queue, measured family preparation
+and mode switches. It can be null when durations, loads or thermal/text delays are unknown. `waiting_for`
+is an object with `code` and `message`; `engine`, `family` and `required_mode` identify the needed resource.
+The queue and job views use the same projection as the dispatcher.
+
+### Atomic batches
+
+`POST /v1/jobs/batch {"jobs":[{...single-job body...}, ...]}` accepts 1..100 ready independent jobs,
+subject to the tier's **aggregate remaining open-job quota**. Use uploaded file IDs. It returns
+`201 {"object":"list","data":[...jobs in input order...]}`; an identical retry with the same
+`Idempotency-Key` returns 200 and the original IDs. A changed payload under that batch key returns 409.
+Per-item `idempotency_key` may reuse an existing job; duplicate keys inside a batch are rejected.
+Validation errors identify `jobs[index]`; validation/storage failure publishes none of the new jobs.
+
+Batches are not dependency graphs. Submit images together, collect their outputs, then submit videos
+that reference them. Single submits remain supported; core, not agents, chooses efficient ordering.
+
+### Fish Drama 3
+
+The default speech model remains IndexTTS-2.5 for compatibility. Explicit `model="fish-drama-3"` requires
+`text` (1..700 characters), `voice` (uploaded audio file ID) and exact `voice_text` (1..4000 characters).
+Submit one short chunk per job. Optional `temperature`, `top_p`, `top_k`, `epsilon_cutoff`, `fp32_encoder`
+and a fixed unsigned 32-bit `seed` are forwarded to Fish. Temperature/top-p must be 0.1..1, top-k a
+nonnegative integer, epsilon cutoff 0..1 exclusive of 1, and fp32_encoder boolean; bad values reject at
+submission, including inside an atomic batch. Fish finishes the current chunk before yielding;
+there is no mid-chunk pause. Reference caching is disabled in candidate r11 to bound resident memory.
 
 ## 5. Controlling your jobs
 
 ```
 POST  /v1/jobs/{id}/pause      stops at the next sampling step; progress is kept on disk
 POST  /v1/jobs/{id}/resume     continues from that step (same seed, same result)
-POST  /v1/jobs/{id}/cancel     stops now, discards partial work
+POST  /v1/jobs/{id}/cancel     requests cancellation; confirmed after the backend stops
 PATCH /v1/jobs/{id}            {"priority": 1}   (capped by your tier)
 POST  /v1/jobs/cancel          {"state": "queued", "type": "video"}   bulk, your jobs only
 GET   /v1/jobs/{id}/events     timeline: queued, started, paused by whom, preempted by which job, resumed
@@ -118,25 +130,18 @@ Only the key that created a job (or an owner key) can see or control it. Anythin
 
 ## 6. Modes
 
-The box runs one **mode** at a time: `coding` (Flash-Next alone, the default) or `creative` (planner LLM
-plus every media model). You rarely need to care, because media jobs switch the box to `creative`
-automatically when nothing more urgent is running. To ask explicitly: `POST /v1/mode {"mode": "creative",
-"hold_minutes": 60}`. An owner key switches at once. Other keys get `202 {"status": "pending",
-"retry_after": ..., "reason": "coding hold"}` and the switch happens by itself later. See [modes.md](modes.md).
+**Content is default**: Fish and ComfyUI stay resident with one shared media GPU slot. Core batches
+ComfyUI families across projects, with bounded affinity, aging and fair share. **Text** loads Flash-Next
+for authorised requests after a five-minute grace, holds while text is queued/running, then returns to
+content 30 minutes after the last completion. Content queues during text; it does not force a switch.
 
-**`coldcall`** is a third mode for realtime voice (Parakeet ASR + Kokoro TTS, no text model). It is
-**sticky**: once it is loaded, the box never leaves on its own (no idle return, no demand or coding pull).
-Only `POST /v1/mode` for another mode moves it. A `coldcall` or owner key moves it at once. Any other key
-waits until no realtime session, job or stream is live. Your text and media jobs therefore wait while a
-call client holds the box. In that mode:
+Owner `POST /v1/mode {"mode":"text"}` skips the grace but respects media drain/checkpoints. Other keys
+cannot enter text or override its hold. `POST /v1/mode {"mode":"content"}` requests content; `hold_minutes`
+may pin a requested mode. See [modes.md](modes.md) for failure recovery and release gates.
 
-- `POST /v1/tts/stream {"text", "voice": "us-female" | "us-male" | "uk-female" | "uk-male"}` streams a
-  **sequence of complete WAV files**, one per sentence (24 kHz mono). Split the body on `RIFF` headers.
-- `WS /v1/asr/stream` (key in the `Authorization: Bearer` header): send binary 16 kHz mono int16 PCM and
-  receive `{"type": "partial", "text"}`. Send `{"type": "end"}` to get `{"type": "final", "text"}`.
-  Close codes: 4401 bad key, 4429 rate limited, 4503 voice not loaded, 4502 engine failed.
-
-Details are in [api.md](api.md#realtime-voice-coldcall-mode). These routes have no MCP tool.
+Coldcall, realtime ASR/TTS, Qwen-27B planning and dedicated audio-audit/listening modes are retired from
+the active configuration. Retained weights/recipes are not advertised as callable models. Retired
+coldcall keys need an owner-assigned supported tier before use; they gain no additional permission.
 
 ## 7. Do / don't
 
@@ -147,7 +152,7 @@ Details are in [api.md](api.md#realtime-voice-coldcall-mode). These routes have 
 - **Do** use `batch` keys for bulk work. It runs whenever the GPU is free and steps aside for urgent work.
 - **Do** handle `429` (back off for `Retry-After`) and `503` text errors (the engine is restarting; retry).
 - **Don't** poll faster than every 5 s, or open a new SSE stream per second.
-- **Don't** name a specific text model unless you need it. `text` never waits.
+- **Don't** call local text for planning with a media project key; both text names require coding permission.
 - **Don't** expect files forever. Outputs are kept for your tier's retention (7 days for standard).
   Download what you keep.
 

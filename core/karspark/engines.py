@@ -174,7 +174,12 @@ class EngineManager:
         self._set(e, STOPPING)
         try:
             await self.runner.stop(e.recipe)
-        finally:
+            if await self.runner.running(e.recipe):
+                raise EngineError(f"{e.recipe.id}: stop not confirmed; refusing to release GPU reservation")
+        except Exception as exc:
+            self._set(e, FAILED, str(exc))
+            raise EngineError(str(exc)) from exc
+        else:
             e.loaded_model = None
             self._set(e, STOPPED)
 
@@ -186,7 +191,8 @@ class EngineManager:
         if await self.runner.current(r):  # ours, still loading from before a core restart: wait for it
             return await self._wait_healthy(e, t0)
         if await self.runner.running(r):  # ours but from an older recipe: replace it
-            await self.runner.stop(r)
+            await self._stop(e)
+            self._set(e, STARTING)
         while self.mem_free() < r.memory_gib:
             if waited >= self.mem_wait_s:
                 self._set(e, FAILED, f"only {self.mem_free():.0f} GiB free, need {r.memory_gib}")

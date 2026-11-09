@@ -14,8 +14,15 @@ The offline smoke test passed on Spark's GB10. It checks the checkpoint mount an
 ssh spark 'docker run --rm -i --network none --gpus device=0 --memory 8g --memory-swap 8g -v "$HOME/models/audio/fish-drama-3:/model:ro" karspark/fish-drama-3:3.0.0-r4 python -' < engines/fish-drama-3/smoke-fp8.py
 ```
 
-Runtime r6 is deployed with FP32 DAC waveform decoding. It retains the original BF16 reference encoder and uses the same semantic and FP8 expert path. An offline test on Spark passed fixed tokens from the reference, the local render and a cloud render through the production decode wrapper. The result matched the standalone FP32 decoder within one PCM16 quantisation step. Two fresh reference-conditioned chunks succeeded through core in 35–36 seconds each at a reported peak GPU allocation of 46.0 GiB. In the first 30 seconds, median 7–14 kHz energy across six opening pauses fell from −84.4 to −102.3 dBFS. Listening review is pending.
+Historical runtime r6 used with FP32 DAC waveform decoding. It retains the original BF16 reference encoder and uses the same semantic and FP8 expert path. An offline test on Spark passed fixed tokens from the reference, the local render and a cloud render through the production decode wrapper. The result matched the standalone FP32 decoder within one PCM16 quantisation step. Two fresh reference-conditioned chunks succeeded through core in 35–36 seconds each at a reported peak GPU allocation of 46.0 GiB. In the first 30 seconds, median 7–14 kHz energy across six opening pauses fell from −84.4 to −102.3 dBFS. Listening review is pending.
 
 Runtime r7 and r8 tested an FP32 encoder path and were not deployed. A controlled round trip of the original recording found that only 31.7% of the full token array matched between BF16 and FP32 encoding.
 
 Runtime r10 is the r6 decoder path with Fish reference sampling on the `argmax` fallback. A job that omits them uses temperature 0.7, top-p 1.0, top-k 0 and `epsilon_cutoff` 0.001. Karthik chose these after hearing a full video with a 174-second reference. Capped sampling at top-p 0.7 and top-k 30 collapsed mid-sentence. Jobs can still set `temperature`, `top_p`, `top_k`, `epsilon_cutoff` and `fp32_encoder`. Send `epsilon_cutoff: 0` to turn the cutoff off.
+
+## Candidate r11
+
+Built from the same pinned upstream source; disables reference caching for bounded long-lived residency
+and fsyncs completed WAV/result files before atomic publication. Core r30 treats the adapter as
+finish-only and never sends /v1/free. No mid-chunk pause is claimed. Runtime r11 and the provisional
+60 GiB recipe cap await approved co-resident validation; r10 remains the last live runtime record.

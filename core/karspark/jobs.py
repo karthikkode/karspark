@@ -8,6 +8,7 @@ States (docs/api.md):
 """
 from __future__ import annotations
 
+import asyncio
 import shutil
 import time
 import uuid
@@ -32,6 +33,7 @@ def new_id(prefix="job"):
 class JobStore:
     def __init__(self, db: DB, log, data_dir: Path, clock=time.time):
         self.db, self.log, self.data, self.clock = db, log, data_dir, clock
+        self.last_created = 0.0
 
     def dir(self, job_id) -> Path:
         return self.data / "jobs" / job_id
@@ -41,17 +43,31 @@ class JobStore:
             return None
         return await self.db.one("SELECT * FROM jobs WHERE key_id = ? AND idem_key = ?", (principal.key_id, idem_key))
 
-    async def create(self, principal, kind, model, params, priority_req, inputs=None, idem_key=None,
+    def prepare(self, principal, kind, model, params, priority_req, inputs=None, idem_key=None,
                      webhook=None, request_id=None, job_id=None) -> dict:
         now = self.clock()
+        self.last_created = max(now, self.last_created + .000001)
         job = {"id": job_id or new_id(), "key_id": principal.key_id, "project": principal.name, "kind": kind, "model": model,
                "params": params, "inputs": inputs or {}, "priority_req": priority_req,
-               "priority": principal.effective_priority(priority_req), "state": "queued", "created": now,
+               "priority": principal.effective_priority(priority_req), "state": "queued", "created": self.last_created,
                "enqueued": now, "idem_key": idem_key, "webhook": webhook, "request_id": request_id}
         (self.dir(job["id"]) / "in").mkdir(parents=True, exist_ok=True)
-        await self.db.insert("jobs", job)
-        self.log.job_event(job["id"], "queued", actor=principal.name, reason="created",
-                           data={"kind": kind, "model": model, "priority": job["priority"]})
+        return job
+
+    async def publish(self, rows, manifest=None):
+        # Once publication starts, a dropped submit connection must not cancel halfway through commit.
+        transaction = asyncio.create_task(self.db.publish_jobs(rows, manifest))
+        try:
+            await asyncio.shield(transaction)
+        except asyncio.CancelledError:
+            await transaction
+        for job in rows:
+            self.log.job_event(job["id"], "queued", actor=job["project"], reason="created",
+                               data={"kind": job["kind"], "model": job["model"], "priority": job["priority"]})
+
+    async def create(self, *args, **kwargs):
+        job = self.prepare(*args, **kwargs)
+        await self.publish([job])
         return await self.get(job["id"])
 
     async def get(self, job_id) -> dict | None:
@@ -118,6 +134,10 @@ class JobStore:
             shutil.rmtree(d / sub, ignore_errors=True)
         for f in ("PAUSE", "progress.json"):
             (d / f).unlink(missing_ok=True)
+
+    def discard_unpublished(self, job_id):
+        """Remove only a freshly staged job which was never published in SQLite."""
+        shutil.rmtree(self.dir(job_id), ignore_errors=True)
 
     def drop_checkpoints(self, job_id):
         shutil.rmtree(self.dir(job_id) / "ckpt", ignore_errors=True)

@@ -1,5 +1,9 @@
 # Gemma 4 native audio listener
 
+**Inactive in candidate core r30:** retained recipe and weights for history, in no active mode and not
+callable through core. Dedicated legacy modes are retired. Measurements and descriptions below are
+historical; restoring this recipe needs a separate routing/memory review. See [registry](../../docs/registry.md).
+
 Status: planned for Telugu narration edit-proposal benchmark; not a validated editor.
 
 Weights: google/gemma-4-12B-it @ 43c9d014b231474fa7212dbb48a762566c2b255d

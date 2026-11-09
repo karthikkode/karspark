@@ -1,5 +1,9 @@
 # voice (cold calls)
 
+**Inactive in candidate core r30:** retained recipe and weights for history, in no active mode and not
+callable through core. Dedicated legacy modes are retired. Measurements and descriptions below are
+historical; restoring this recipe needs a separate routing/memory review. See [registry](../../docs/registry.md).
+
 | | |
 |---|---|
 | Purpose | realtime speech for practice cold calls: streaming ASR + TTS |

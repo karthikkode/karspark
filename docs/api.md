@@ -26,7 +26,7 @@ interactive version is at `/docs`.
 | `POST /v1/messages` | Anthropic Messages; `stream` supported |
 | `POST /v1/messages/count_tokens` | Anthropic |
 
-- `model`: `text` (the loaded mode's text model, never waits), or a model name from `GET /v1/models`.
+- `model`: `text` (Flash-Next, owner/coding permission, grace + loading when in content), or a model name from `GET /v1/models`.
 - Priority: header `X-Karspark-Priority: 0..3` or `P0..P3`, or a `priority` field (it is removed before the
   request reaches the engine). Echoed back in the `X-Karspark-Priority` response header.
 - No `max_tokens` is added when omitted: the model runs until it stops or the context is full. A stream
@@ -62,7 +62,7 @@ checked against the real graph builder at submit time, so mistakes are a `400` n
 For local Drama 3 cloning, submit a `speech` job with `model: "fish-drama-3"`,
 `text` (1–700 characters), `voice` (the uploaded recording's file ID) and
 `voice_text` (its transcript, up to 4,000 characters). Use one job per chunk.
-IndexTTS-2.5 remains the default speech model.
+IndexTTS-2.5 remains the default speech model. Fish runs in content mode alongside ComfyUI.
 
 ### The job object
 
@@ -121,27 +121,12 @@ Files and job outputs are kept for your tier's `retention_days`.
 | route | |
 |---|---|
 | `GET /v1/mode` | `{current, since, switching, hold: {kind, ends_in_s}, pending, text_model, switch_costs_s, thermal_hold: {since, hottest_c, resume_below_c} or null, idle_return_in_s}` |
-| `POST /v1/mode` `{"mode", "hold_minutes"?}` | `200 active` · `202 switching` · `202 pending {retry_after, reason}` · `403` (coding without a coding key). Owner and coldcall keys switch at once. The sticky `coldcall` mode leaves only through this route (see [modes.md](modes.md)) |
+| `POST /v1/mode` `{"mode", "hold_minutes"?}` | `200 active` · `202 switching` · `202 pending {retry_after, reason}` · `403` (coding without a coding key). Owner keys skip grace but drain media safely; project keys cannot enter text (see [modes.md](modes.md)) |
 | `GET /v1/status` | mode, engines (state, loaded model family, load time, error), resources (memory, GPU), running jobs, text streams, queue depth by engine and priority |
 | `GET /v1/queue?engine=` | dispatch order with `why` (priority, aging, fair share) and `eta_s`; other projects are anonymised |
 | `GET /v1/models` | every model: capability, modes, loaded, `default_for` |
 | `GET /v1/usage?since=` | requests, tokens and job counts (owner: per project) |
 
-## Realtime voice (`coldcall` mode)
-
-Two routes for live speech. They work only while the box is in the `coldcall` mode, so call
-`POST /v1/mode {"mode": "coldcall"}` first (a `coldcall` or owner key switches at once, in about 30 s).
-`coldcall` is sticky: it stays loaded until someone requests another mode. A live session also holds the mode
-against requests from other tiers. These routes are HTTP and WebSocket only, with no MCP tool.
-
-| route | |
-|---|---|
-| `POST /v1/tts/stream` `{"text", "voice"?}` | `voice`: `us-female` (default), `us-male`, `uk-female` or `uk-male`. The response (`audio/wav`, chunked) is a **sequence of complete WAV files**, one per sentence, each 24 kHz mono 16-bit. It is not one WAV file, so split the stream on `RIFF` headers and play each file in order. Returns `503` when voice isn't loaded and `400` when `text` is empty. |
-| `WS /v1/asr/stream` | Put the key in the upgrade request's header (`Authorization: Bearer <key>` or `x-api-key`). Send binary frames of 16 kHz mono int16 little-endian PCM. You get back `{"type": "partial", "text"}` messages (after 0.5 s of audio, then at most one per ~0.3 s of new audio). Send the text frame `{"type": "end"}` to get `{"type": "final", "text"}`, after which the socket closes. |
-
-Close codes for `WS /v1/asr/stream`: `4401` no or bad key, `4429` rate limited (your tier's `rpm`), `4503` voice
-not loaded (request `coldcall` first), `4502` the voice engine failed (retry). Each session is one row in the
-request log (method `WS`).
 
 ## Admin (owner keys)
 
@@ -154,12 +139,45 @@ request log (method `WS`).
 | `GET /admin/logs/scheduler?since=` | mode switches, preemptions, rate limits, key changes |
 | `POST /admin/engines/{recipe}/restart` | restart an engine of the current mode |
 | `GET /metrics` | Prometheus text |
-# Local audio analysis experiments (2026-11-03)
 
-Explicit native-audio models use /v1/chat/completions input_audio parts under the
-same project credential. gemma4-12b-listener proposes edits (timestamps unverified);
-whisper-telugu-audit transcribes 16kHz Telugu clips <=30 s for content/caption checking.
-audio-audit mode loads both; general text planning remains external. See recipe READMEs.
+## Atomic job batches
 
+`POST /v1/jobs/batch` accepts `{"jobs":[<single-job body>, ...]}` and optional `Idempotency-Key` header
+(or `idempotency_key` body field). Limit: 1..100 independent jobs, also bounded by the caller's remaining
+open-job quota. No dependency references to future jobs are supported.
 
-2026-11-03 audio update: whisper-te-small-audit supports transcript-based retake editing and optional audio_word_timestamps. Experimental word timing requires acoustic validation. Core r27 startup retains the saved full mode when a stale engine remains, rather than adopting a healthy subset as a different mode.
+- 201: `{"object":"list","data":[<job>, ...]}` in input order, after atomic publication.
+- 200: identical batch retry, same job IDs. 409: batch key reused with a different payload.
+- 400: invalid item, including `jobs[index]` in the message; duplicate per-item keys are invalid.
+- 403: a forbidden item, including text without coding permission. 429: aggregate quota exceeded.
+- Validation or transactional storage failure publishes none of the **new** jobs. Per-item idempotency
+  can reuse jobs that already exist; those jobs remain untouched by a failed batch.
+
+Use file IDs to make retries byte-for-byte stable. Identical concurrent retries publish once. Single-job
+submission and batch admission share validation, quotas and serialization.
+
+## Scheduling fields (candidate r30)
+
+Queued jobs and queue rows include `eta_s` (nullable seconds until execution), `waiting_for` (nullable
+object with `code`, `message` and optional mode/family/countdown), `required_mode`, `engine`, `family`.
+Job list and individual views share the global media queue projection. Engine-filtered queue views still
+account for other engines' work. Unknown runtime/load, thermal delay or text session makes ETA null.
+Nonqueued snapshots may have null scheduling fields; user-paused jobs show `waiting_for.code=user`.
+SSE state snapshots and webhooks carry the same fields, but may not include a fresh queue projection;
+use GET job/queue for the current scheduling estimate.
+
+`GET /v1/mode` additionally reports `text_grace` (`requested_at`, `switch_at`, `remaining_s`),
+`family_settle_remaining_s`, `gpu_blocked_engines`, and nullable `switch_error`. `hold.kind=text` is the
+30-minute text idle hold. `switching` stays set while draining/loading; a failed target is not marked ready.
+
+## Two-mode and access migration
+
+Only `content` (default, Fish + ComfyUI) and `text` (Flash-Next) are active. Both `model=text` and
+`qwen3.8-flash` require owner/coding permission on every text route, MCP call and async job. Ordinary
+project text gets 403. An authorised request starts a five-minute grace in content; content continues,
+then ComfyUI checkpoints or Fish completes its chunk before the model load. See [modes.md](modes.md).
+An explicit owner POST mode skips grace while retaining safe media drain. Text idle return is 30 minutes.
+
+Retired mode names return 404. Realtime `/v1/tts/stream` and `/v1/asr/stream` are no longer registered.
+Dedicated native-audio audit/listening models and Qwen-27B are inactive. A retained recipe is not a callable
+model. Retired coldcall keys fail authentication until explicitly assigned a supported tier by the owner.

@@ -52,6 +52,7 @@ class Run:
     actor: str | None = None
     started: float = field(default_factory=time.time)
     command_t: float = 0.0            # when the command was given (a cancel the engine never confirms is forced)
+    thermal_notified: bool = False
 
 
 class Scheduler:
@@ -80,15 +81,36 @@ class Scheduler:
         self.task: asyncio.Task | None = None
         self.switch_task: asyncio.Task | None = None
         self.started = False
+        self.family_since = clock()
+        self.family_last_used = clock()
+        self.family_loads: dict[str, float] = {}
+        self.family_wait_until: float | None = None
+        self.blocked_engines: set[str] = set()
+        self.switch_error: dict | None = None
 
     # ---------------------------------------------------------------- lifecycle
     async def start(self, adopt=True):
         saved = await self.db.kv_get("mode")
+        if saved:
+            saved["current"] = {"coding": "text", "creative": "content", "fish-speech": "content",
+                                "production-media": "content"}.get(saved.get("current"), saved.get("current"))
+            if saved.get("pending") and saved["pending"]["mode"] not in self.cfg.modes:
+                saved["pending"] = None
+            saved["text_requested_at"] = None  # synchronous waiters did not survive; durable jobs re-establish demand
         if saved and saved.get("current") in self.cfg.modes:
             self.state = ModeState(**{**saved, "pending": saved.get("pending")})
         self.durations = await self.db.kv_get("durations", {})
+        self.family_loads = await self.db.kv_get("family_loads", {})
         self.switch_costs = await self.db.kv_get("switch_costs", {})
+        recovering = await self.jobs.active()
+        self.jobs.last_created = (await self.db.one("SELECT COALESCE(MAX(created),0) AS t FROM jobs"))["t"]
         await self.jobs.recover()
+        for j in await self.db.all("SELECT * FROM jobs WHERE state IN ('queued','paused')"):
+            if j["model"] == "text":
+                await self.db.update("jobs", "id", j["id"], {"model": self.cfg.modes[self.coding_mode].text})
+            elif not self.cfg.mode_of_model(j["model"]):
+                await self.jobs.set(j["id"], "failed", actor="karspark", reason="model retired from active modes",
+                                    error={"message": f"model {j['model']} is no longer active; choose GET /v1/models"})
         if adopt:
             await self.engines.adopt()
         running = {rid for rid, e in self.engines.engines.items() if e.state == READY}
@@ -97,6 +119,13 @@ class Scheduler:
         alive = [rid for rid, e in self.engines.engines.items() if await self.engines.runner.running(e.recipe)]
         match = next((m for m in self.cfg.modes.values()
                       if running and set(m.engines) == running == set(alive)), None)
+        # Reattach surviving media before considering any new work or stopping an adopted engine.
+        for old in recovering:
+            if old["kind"] != "text":
+                eng = next((r for r in self.cfg.recipes.values() if old["model"] in r.models), None)
+                job = await self.jobs.get(old["id"])
+                if eng and self.engines.ready(eng.id) and job["state"] == "queued":
+                    await self._start_run(job, eng, "reattach surviving backend")
         if match:
             self.state.current = match.name
         else:
@@ -109,17 +138,19 @@ class Scheduler:
         self.started = True
 
     async def stop(self):
-        for t in (self.task, self.switch_task, *[r.task for r in self.runs.values()]):
-            if t:
-                t.cancel()
+        tasks = [t for t in (self.task, self.switch_task, *[r.task for r in self.runs.values()]) if t]
+        for t in tasks:
+            t.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
         await self._persist()
 
     async def _persist(self):
         st = self.state
         await self.db.kv_set("mode", {"current": st.current, "since": st.since, "last_coding": st.last_coding,
                                       "last_activity": st.last_activity, "pinned_until": st.pinned_until,
-                                      "pending": st.pending})
+                                      "pending": st.pending, "text_requested_at": st.text_requested_at})
         await self.db.kv_set("durations", self.durations)
+        await self.db.kv_set("family_loads", self.family_loads)
         await self.db.kv_set("switch_costs", self.switch_costs)
 
     def poke(self):
@@ -150,12 +181,38 @@ class Scheduler:
         await self._thermal_pause()
         if self.switching:
             return
+        for w in list(self.text_waiters):
+            if not w.fut.done():
+                principal = await self.keys.get(w.item.key_id)
+                if not principal or not principal.can_code:
+                    w.fut.set_exception(JobError("text key revoked or coding permission removed", 403))
         queued = await self.jobs.waiting()
+        authorised = []
+        for j in queued:
+            if j["kind"] == "text":
+                principal = await self.keys.get(j["key_id"])
+                if not principal or not principal.can_code:
+                    await self.jobs.set(j["id"], "failed", actor="karspark",
+                                        error={"message": "text requires an active coding-authorised key"})
+                    continue
+            authorised.append(j)
+        queued = authorised
         demand = self._demand(queued)
+        if demand.coding_waiting and self.state.current != self.coding_mode:
+            times = [w.item.enqueued for w in self.text_waiters if w.coding and not w.fut.done()]
+            times += [j["enqueued"] for j in queued if j["kind"] == "text"]
+            first = min(times, default=now)
+            if self.state.text_requested_at is None:
+                self.state.text_requested_at = first
+                self.log.scheduler_event("text_grace_start", seconds=self.cfg.sched.text_grace_s)
+        else:
+            self.state.text_requested_at = None
         d = policy.decide_mode(self.state, demand, now, self.coding_mode, self.cfg.sched.default_mode,
                                self.cfg.sched.coding_hold_s, self.cfg.sched.idle_return_s,
-                               sticky=self.cfg.modes[self.state.current].sticky)
+                               sticky=self.cfg.modes[self.state.current].sticky, text_grace_s=self.cfg.sched.text_grace_s)
         if d:
+            if self.switch_error and self.switch_error["mode"] == d[0]:
+                return
             self._begin_switch(*d)
             return
         await self._dispatch_media(queued, now)
@@ -178,14 +235,10 @@ class Scheduler:
             for m in self.cfg.mode_of_model(j["model"]):
                 if m != self.coding_mode:
                     waiting.setdefault(m, []).append(p)
-        coding_waiting = False
+        coding_waiting = any(j["kind"] == "text" for j in queued)
         for w in self.text_waiters:
-            if w.coding and self.coding_mode:
+            if w.coding and not w.fut.done():
                 coding_waiting = True
-            elif w.model != "text":
-                for m in self.cfg.mode_of_model(w.model):
-                    if m != self.coding_mode:
-                        waiting.setdefault(m, []).append(w.item.priority)
         running_here = len(self.runs) + len(self.streams) + self.realtime
         return policy.Demand(waiting=waiting, running_here=running_here, coding_waiting=coding_waiting)
 
@@ -193,38 +246,65 @@ class Scheduler:
         tier = self.cfg.tiers.get(j.get("_tier") or "", None)
         return Item(id=j["id"], key_id=j["key_id"], weight=j.get("_weight") or (tier.weight if tier else 1),
                     priority=j["priority"], enqueued=j["enqueued"], created=j["created"], model=j["model"],
+                    engine=next((self.cfg.engine_for(m, j["model"]).id for m in self.cfg.mode_of_model(j["model"])), ""),
                     skipped=j["skipped"], preempted=j.get("paused_by") == "system")
 
     async def _weights(self, jobs):
+        principals = {}
         for j in jobs:
             if "_weight" not in j:
-                p = await self.keys.get(j["key_id"])
+                if j["key_id"] not in principals:
+                    principals[j["key_id"]] = await self.keys.get(j["key_id"])
+                p = principals[j["key_id"]]
                 j["_weight"] = p.tier.weight if p else 1
                 j["_can_preempt"] = bool(p and p.tier.preempt)
 
     # ---------------------------------------------------------------- media
+    def _cache_engine(self):
+        return next((r for r in self.cfg.recipes.values() if r.family_cache and self.cfg.mode_of_model(r.models[0])), None)
+
+    def _media_plan(self, jobs, now, fair=None, loaded=None, since=None, last_used=None):
+        cache = self._cache_engine()
+        current = self.engines.engines[cache.id].loaded_model if cache else None
+        return policy.plan_media([self._item(j) for j in jobs], now, self.cfg.sched.age_after_s,
+                                 fair or self.fair_media, cache.id if cache else None,
+                                 current if loaded is None else loaded,
+                                 self.family_since if since is None else since,
+                                 self.family_last_used if last_used is None else last_used,
+                                 self.cfg.sched.family_settle_s, self.cfg.sched.family_min_stay_s,
+                                 self.cfg.sched.family_max_wait_s)
+
     async def _dispatch_media(self, queued, now):
-        eng: Recipe | None = self.cfg.media_engine(self.state.current)
-        if not eng or not self.engines.ready(eng.id):
-            return
-        mine = [j for j in queued if j["kind"] != "text" and j["model"] in eng.models]
-        if not mine:
-            return
+        mine = [j for j in queued if j["kind"] != "text" and self._model_mode_ok(j["model"])]
         await self._weights(mine)
-        busy = [r for r in self.runs.values() if r.engine == eng.id]
+        # A single reservation spans execution, loading, stopping and uncertain backends on all media engines.
+        busy = [r for r in self.runs.values() if r.job["kind"] != "text"]
+        if self.blocked_engines:
+            return
         if busy:
-            await self._maybe_preempt(busy[0], mine, now)
+            if mine:
+                await self._maybe_preempt(busy[0], mine, now)
             return
-        if self._too_hot(now):
+        if not mine or self._too_hot(now):
             return
-        e = self.engines.engines[eng.id]
-        p = policy.pick([self._item(j) for j in mine], now, self.cfg.sched.age_after_s, self.fair_media,
-                        e.loaded_model, self.cfg.sched.affinity_skip_budget)
-        job = next(j for j in mine if j["id"] == p.item.id)
-        if p.bypassed:
-            await self.db.update("jobs", "id", p.bypassed.id, {"skipped": p.bypassed.skipped + 1})
+        # A failed idle engine needs explicit operator recovery; never loop through expensive reloads.
+        eligible = [j for j in mine if self.engines.ready(self._item(j).engine)]
+        plan = self._media_plan(eligible, now)
+        self.family_wait_until = plan.wait_until
+        if not plan.pick:
+            return
+        job = next(j for j in mine if j["id"] == plan.pick.item.id)
+        principal = await self.keys.get(job["key_id"])
+        if principal is None:
+            await self.jobs.set(job["id"], "failed", actor="karspark", error={"message": "key revoked or tier retired"})
+            return
+        eng = self.cfg.recipes[plan.pick.item.engine]
         self.fair_media.charge(job["key_id"], job["_weight"])
-        await self._start_run(job, eng, p.reason)
+        if eng.family_cache and policy.family(job["model"]):
+            if self.engines.engines[eng.id].loaded_model != policy.family(job["model"]):
+                self.family_since = now
+            self.family_last_used = now
+        await self._start_run(job, eng, plan.pick.reason)
 
     def _too_hot(self, now) -> bool:
         """GB10 boxes power off with no log when a thermal zone spikes under minutes of full load (docs/lessons.md).
@@ -249,12 +329,17 @@ class Scheduler:
             return
         for run in list(self.runs.values()):
             if run.job["kind"] != "text" and not run.command:
+                if self.cfg.recipes[run.engine].pause == "finish":
+                    if not run.thermal_notified:
+                        self.log.scheduler_event("thermal_drain", job=run.job["id"], hottest_c=t)
+                        run.thermal_notified = True
+                    continue
                 self.log.scheduler_event("thermal_pause", job=run.job["id"], hottest_c=t)
                 await self.command(run.job["id"], "thermal", actor="karspark",
                                    reason=f"paused to cool: hottest thermal zone {t:.0f} C (limit {self.cfg.sched.thermal_pause_c:.0f} C)")
 
     async def _maybe_preempt(self, run: Run, queued, now):
-        if run.command:
+        if run.command or self.cfg.recipes[run.engine].pause == "finish":
             return
         p = policy.pick([self._item(j) for j in queued], now, self.cfg.sched.age_after_s, self.fair_media)
         head = next(j for j in queued if j["id"] == p.item.id)
@@ -282,15 +367,29 @@ class Scheduler:
             raise
         except Exception as e:
             result = {"state": "failed", "error": {"message": f"worker error: {e!r}"}}
-        finally:
-            self.runs.pop(job["id"], None)
+        # Never release the GPU merely because a worker lost its connection.
+        if result["state"] in ("lost", "failed") and job["kind"] != "text" and not result.get("backend_stopped"):
+            self.blocked_engines.add(eng.id)
+            try:
+                await self.engines.stop(eng.id)
+                if await self.engines.runner.running(eng):
+                    raise EngineError("backend still running after stop")
+                self.blocked_engines.discard(eng.id)
+                await self.engines.ensure(list(self.cfg.modes[self.state.current].engines))
+            except Exception as exc:
+                self.log.scheduler_event("gpu_reservation_blocked", engine=eng.id, error=str(exc))
         elapsed = self.clock() - run.started
         cur = await self.jobs.get(job["id"]) or job
         run_s = (cur.get("run_s") or 0) + elapsed
         st = result["state"]
         if st == "succeeded":
             k = f"{job['kind']}:{job['model']}"
-            self.durations[k] = round(run_s if k not in self.durations else 0.7 * self.durations[k] + 0.3 * run_s, 1)
+            load = result.get("family_load_s")
+            if load is not None:
+                fam = result["family"]
+                self.family_loads[fam] = round(load if fam not in self.family_loads else .7 * self.family_loads[fam] + .3 * load, 2)
+            duration = max(.1, run_s - (load or 0))
+            self.durations[k] = round(duration if k not in self.durations else 0.7 * self.durations[k] + 0.3 * duration, 1)
             await self.jobs.set(job["id"], "succeeded", actor="karspark", run_s=run_s, outputs=result.get("outputs"),
                                 progress=result.get("progress"), data={"run_s": round(run_s, 1)})
             self.jobs.drop_checkpoints(job["id"])
@@ -315,6 +414,9 @@ class Scheduler:
         else:
             extra = {"progress": result["progress"]} if result.get("progress") else {}
             await self.jobs.set(job["id"], "failed", actor="karspark", run_s=run_s, error=result.get("error"), **extra)
+        if eng.family_cache and policy.family(job["model"]):
+            self.family_last_used = self.clock()
+        self.runs.pop(job["id"], None)
         await self.workers.notify(await self.jobs.get(job["id"]))
         self.poke()
 
@@ -323,6 +425,8 @@ class Scheduler:
         run = self.runs.get(job_id)
         if not run:
             return False
+        if cmd in ("switch", "preempt", "thermal") and self.cfg.recipes[run.engine].pause == "finish":
+            return True  # finish-only engines drain naturally; do not turn a finished Fish chunk into a paused job
         if run.command == "cancel":
             return True
         run.command, run.actor, run.reason, run.command_t = cmd, actor, reason, self.clock()
@@ -333,12 +437,22 @@ class Scheduler:
 
     async def _timeouts(self, now):
         for run in list(self.runs.values()):
+            if not run.engine:  # durable text waiting for a slot has accumulated no running time
+                continue
             j = await self.jobs.get(run.job["id"])
             if j and run.command == "cancel" and now - run.command_t > CANCEL_FORCE_S:
-                # the engine never confirmed (e.g. ComfyUI dropped the interrupt): stop waiting, free the slot
+                # The engine must be confirmed stopped before the reservation can be released.
+                self.blocked_engines.add(run.engine)
+                await self.engines.stop(run.engine)
+                if await self.engines.runner.running(self.cfg.recipes[run.engine]):
+                    continue
+                self.blocked_engines.discard(run.engine)
                 if run.task:
                     run.task.cancel()
+                if run.task:
+                    await asyncio.gather(run.task, return_exceptions=True)
                 self.runs.pop(j["id"], None)
+                await self.engines.ensure(list(self.cfg.modes[self.state.current].engines))
                 await self.jobs.set(j["id"], "cancelled", actor=run.actor or "karspark",
                                     reason=f"{run.reason or 'cancelled'}; forced after {CANCEL_FORCE_S}s without engine confirmation")
                 self.jobs.purge(j["id"])
@@ -352,11 +466,21 @@ class Scheduler:
                 run.reason = f"timed out after {limit}s"
 
     # ---------------------------------------------------------------- text
+    async def withdraw_text_job(self, job_id):
+        """Cancel a durable job's pending slot lease before user pause/cancel publishes its new state."""
+        run = self.runs.get(job_id)
+        if run and not run.engine and run.job["kind"] == "text":
+            run.task.cancel()
+            await asyncio.gather(run.task, return_exceptions=True)
+            self.runs.pop(job_id, None)
+            return True
+        return False
+
     def resolve_text_model(self, principal, model: str) -> tuple[str, bool]:
         """Returns (model, is_coding). Raises JobError for unknown or forbidden models."""
         model = model or "text"
         if model == "text":
-            return "text", False
+            model = self.cfg.modes[self.coding_mode].text
         modes = self.cfg.mode_of_model(model)
         if not modes or not any(self.cfg.recipes[r].kind == "text" for r in self.cfg.model_index.get(model, [])):
             raise JobError(f"unknown text model {model!r}; use 'text' (whatever is loaded) or GET /v1/models", 404)
@@ -369,12 +493,15 @@ class Scheduler:
         """Wait (in policy order) for a slot on the engine serving `model` in the current mode.
         Cancelling the wait (client gone) is safe. Pair with release_text()."""
         now = self.clock()
+        if self.switch_error and self.switch_error["mode"] == self.coding_mode:
+            raise JobError("text engine failed to load; owner must retry POST /v1/mode", 503)
         if coding:
-            self.state.last_coding = now
             priority = 0
         self.state.last_activity = now
         item = Item(id=stream_id, key_id=principal.key_id, weight=principal.tier.weight, priority=priority,
                     enqueued=now, created=now, model=model)
+        if coding and self.state.current != self.coding_mode and self.state.text_requested_at is None:
+            self.state.text_requested_at = now
         w = TextWaiter(item, model, coding, asyncio.get_running_loop().create_future(), principal.name)
         self.text_waiters.append(w)
         self.poke()
@@ -388,6 +515,7 @@ class Scheduler:
         finally:
             if w in self.text_waiters:
                 self.text_waiters.remove(w)
+            self.poke()
         s = Stream(stream_id, principal.name, model, eng.id, priority, self.clock(), coding=coding)
         self.streams[stream_id] = s
         return eng, s
@@ -446,6 +574,10 @@ class Scheduler:
                 self.runs[j["id"]] = run
                 run.task = asyncio.create_task(self._run_text_job(run))
 
+    def _text_job_args(self, principal, j):
+        model, coding = self.resolve_text_model(principal, j["model"])
+        return model, j["priority"], j["id"], coding
+
     async def _run_text_job(self, run: Run):
         """Async text job: waits for a text slot like any request, then runs; pausable (keeps partial text)."""
         j = run.job
@@ -455,13 +587,16 @@ class Scheduler:
             await self.jobs.set(j["id"], "failed", actor="karspark", error={"message": "key revoked"})
             return
         try:
-            async with self.text_slot(p, j["model"], j["priority"], j["id"]) as (eng, _s):
+            async with self.text_slot(p, *self._text_job_args(p, j)) as (eng, _s):
                 await self.jobs.set(j["id"], "running", actor="karspark", reason=f"slot on {eng.id}",
                                     started=j["started"] or self.clock(), attempts=j["attempts"] + 1, paused_by=None)
                 run.engine, run.started = eng.id, self.clock()
                 run.job = {**j, "state": "running"}
                 self.runs[j["id"]] = run
                 await self._run_job(run, eng)
+        except JobError as exc:
+            self.runs.pop(j["id"], None)
+            await self.jobs.set(j["id"], "failed", actor="karspark", error={"message": str(exc)})
         except asyncio.CancelledError:
             self.runs.pop(j["id"], None)
             raise
@@ -471,13 +606,18 @@ class Scheduler:
         if mode not in self.cfg.modes:
             raise JobError(f"unknown mode {mode!r}; modes: {', '.join(self.cfg.modes)}", 404)
         if self.cfg.modes[mode].coding and not principal.can_code:
-            raise JobError("only coding keys can enter coding mode", 403)
+            raise JobError("only coding-authorised keys can enter text mode", 403)
         now = self.clock()
         immediate = principal.tier.mode_change == "immediate"
+        if immediate:
+            self.switch_error = None
         prio = principal.effective_priority(priority)
         if hold_minutes:
             hold_minutes = max(0, min(float(hold_minutes), 24 * 60))
         if mode == self.state.current and not self.switching:
+            if immediate and not all(self.engines.ready(rid) for rid in self.cfg.modes[mode].engines):
+                self._begin_switch(mode, "explicit engine recovery")
+                return {"status": "switching", "mode": mode}
             if hold_minutes and (immediate or mode != self.coding_mode):
                 self.state.pinned_until = now + hold_minutes * 60
             self.state.pending = None
@@ -503,7 +643,7 @@ class Scheduler:
 
     def _pending_reason(self, now):
         if self.state.current == self.coding_mode and now - self.state.last_coding < self.cfg.sched.coding_hold_s:
-            return "coding hold"
+            return "text hold"
         if now < self.state.pinned_until:
             return "mode pinned"
         return "waiting for running work in the current mode"
@@ -525,7 +665,9 @@ class Scheduler:
             for run in list(self.runs.values()):
                 if run.engine and run.engine not in keep and not run.command:
                     await self.command(run.job["id"], "switch", actor="karspark", reason=f"mode switch to {target}")
-            await self._wait(lambda: not any(r.engine and r.engine not in keep for r in self.runs.values()), 180)
+            # No fixed timeout may discard a finish-only chunk or a slow checkpoint boundary.
+            while any(r.engine and r.engine not in keep for r in self.runs.values()):
+                await asyncio.sleep(0.1)
             # 2. text streams on those engines and live realtime voice sessions get a grace period
             src_mode = self.cfg.modes.get(src)
             voice_kept = bool(src_mode) and set(src_mode.engines) <= keep
@@ -540,14 +682,35 @@ class Scheduler:
                                         paused_by="system", enqueued=self.clock())
             # 3. engines
             try:
+                for rid in list(self.blocked_engines):
+                    await self.engines.stop(rid)
+                    self.blocked_engines.discard(rid)  # EngineManager verifies termination
                 await self.engines.ensure(list(self.cfg.modes[target].engines))
             except EngineError as e:
                 self.log.scheduler_event("engine_failed", mode=target, error=str(e)[:2000])
                 # one retry for each failed engine, then leave it failed and visible in /v1/status
-                for rid in self.cfg.modes[target].engines:
-                    if not self.engines.ready(rid):
-                        with contextlib.suppress(EngineError):
-                            await self.engines.restart(rid)
+                old_alive = [rid for rid, eng in self.engines.engines.items()
+                             if rid not in keep and await self.engines.runner.running(eng.recipe)]
+                if old_alive:
+                    self.blocked_engines.update(old_alive)
+                else:
+                    for rid in self.cfg.modes[target].engines:
+                        if not self.engines.ready(rid):
+                            with contextlib.suppress(EngineError):
+                                await self.engines.restart(rid)
+                                self.blocked_engines.discard(rid)
+            if self.blocked_engines or not all(self.engines.ready(rid) for rid in keep):
+                self.log.scheduler_event("mode_switch_failed", src=src, dst=target)
+                self.switch_error = {"mode": target, "message": "engine failed to load; explicit owner retry required"}
+                for w in self.text_waiters:
+                    if target == self.coding_mode and not w.fut.done():
+                        w.fut.set_exception(JobError("Flash-Next failed to load; explicit owner retry required", 503))
+                if target == self.coding_mode:
+                    for j in await self.jobs.waiting():
+                        if j["kind"] == "text":
+                            await self.jobs.set(j["id"], "failed", actor="karspark", error={"message": self.switch_error["message"]})
+                return
+            self.blocked_engines.clear()
             now = self.clock()
             self.state.current, self.state.since = target, now
             if self.state.pending and self.state.pending["mode"] == target:
@@ -558,6 +721,8 @@ class Scheduler:
             if self.cfg.modes[target].coding:
                 self.state.last_coding = now
             self.state.last_activity = now
+            self.state.text_requested_at = None
+            self.family_since = self.family_last_used = now
             cost = round(now - t0, 1)
             if src != target:  # a startup re-ensure of the same mode isn't what a real switch costs
                 self.switch_costs[target] = cost
@@ -577,54 +742,114 @@ class Scheduler:
 
     # ---------------------------------------------------------------- views
     async def queue_view(self, engine=None):
+        """Simulate the very same policy used for dispatch, on one global media timeline."""
         now = self.clock()
         queued = await self.jobs.waiting()
         await self._weights(queued)
-        out = []
-        groups: dict[str, list] = {}
-        for j in queued:
-            eng = None
-            for mode in [self.state.current] + list(self.cfg.modes):
-                e = self.cfg.engine_for(mode, self.cfg.modes[mode].text if j["model"] == "text" else j["model"])
-                if e:
-                    eng = e.id
-                    break
-            groups.setdefault(eng or "?", []).append(j)
-        for rid, js in groups.items():
-            if engine and rid != engine:
-                continue
-            items = [self._item(j) for j in js]
-            fair = self.fair_media if self.cfg.recipes.get(rid) and self.cfg.recipes[rid].kind == "media" else \
-                self.fair_text.get(rid, FairShare())
-            for pos, it in enumerate(policy.order(items, now, self.cfg.sched.age_after_s, fair)):
-                j = next(x for x in js if x["id"] == it.id)
-                cls = policy.aged_class(it, now, self.cfg.sched.age_after_s)
-                why = [f"P{cls}"] + (["aged"] if cls < it.priority else []) + (["resumes first"] if it.preempted else [])
-                out.append({"engine": rid, "position": pos + 1, "job_id": j["id"], "project": j["project"],
-                            "kind": j["kind"], "model": j["model"], "priority": cls, "waited_s": round(now - j["enqueued"]),
-                            "why": ", ".join(why) + f"; fair share {j['_weight']}", "eta_s": None})
-        self._etas(out)
-        for w in self.text_waiters:
-            out.append({"engine": "text", "position": None, "stream": w.item.id, "project": w.project,
-                        "kind": "text-request", "model": w.model, "priority": w.item.priority,
-                        "waited_s": round(now - w.item.enqueued), "why": "waiting for a text slot"
-                        + (" (coding: switch pending)" if w.coding and self.state.current != self.coding_mode else "")})
-        return out
-
-    def _etas(self, rows):
-        ahead: dict[str, float] = {}
+        media = [j for j in queued if j["kind"] != "text"]
+        text = [j for j in queued if j["kind"] == "text"]
+        cache = self._cache_engine()
+        loaded = self.engines.engines[cache.id].loaded_model if cache else None
+        since, last_used = self.family_since, self.family_last_used
+        fair = FairShare(dict(self.fair_media.vt), self.fair_media.now_vt)
+        cursor, known = now, True
+        mode_block = self.state.current == self.coding_mode or bool(self.switching)
+        if mode_block:
+            # Active text and open synchronous requests have no bounded remaining generation time.
+            known = not self.streams and not text and not self.text_waiters and not self.switching
+            cursor += self._hold_left(now)
+            switch = self.switch_costs.get(self.cfg.sched.default_mode)
+            known = known and switch is not None
+            cursor += switch or 0
+            loaded = None
         for run in self.runs.values():
-            k = f"{run.job['kind']}:{run.job['model']}"
-            est = self.durations.get(k)
-            if est and run.engine:
-                ahead[run.engine] = ahead.get(run.engine, 0) + max(0, est - (self.clock() - run.started))
-        for r in rows:
-            est = self.durations.get(f"{r['kind']}:{r['model']}")
-            modes = self.cfg.mode_of_model(r["model"]) if r["model"] != "text" else [self.state.current]
-            switch = 0 if self.state.current in modes else self.switch_costs.get(modes[0] if modes else "", 0)
-            if est is not None:
-                r["eta_s"] = round(ahead.get(r["engine"], 0) + switch)
-                ahead[r["engine"]] = ahead.get(r["engine"], 0) + est
+            if run.job["kind"] != "text":
+                duration = self.durations.get(f"{run.job['kind']}:{run.job['model']}")
+                known = known and duration is not None
+                cursor += max(0, (duration or 0) - (now - run.started))
+        out = []
+        while media:
+            available = media if mode_block else [j for j in media if self.engines.ready(self._item(j).engine)]
+            available = available or media
+            plan = self._media_plan(available, cursor, fair, loaded or "", since, last_used)
+            settled = False
+            if plan.pick is None and plan.wait_until is not None:
+                cursor = max(cursor, plan.wait_until)
+                settled = True
+                plan = self._media_plan(available, cursor, fair, loaded or "", since, last_used)
+            if not plan.pick:
+                break
+            it = plan.pick.item
+            j = next(j for j in media if j["id"] == it.id)
+            media.remove(j)
+            required = self.cfg.mode_of_model(j["model"])
+            rid = it.engine
+            reason = {"code": "gpu", "message": "waiting for the shared media GPU slot"}
+            if mode_block:
+                reason = {"code": "mode", "message": "waiting for content mode after text", "mode": "content"}
+            elif self.blocked_engines:
+                reason = {"code": "recovery", "message": "waiting for backend stop confirmation"}
+                known = False
+            elif self.thermal_hold:
+                reason = {"code": "thermal", "message": "waiting for the box to cool"}
+                known = False
+            elif rid and not self.engines.ready(rid):
+                reason = {"code": "engine", "message": "waiting for engine readiness", "engine": rid}
+                known = False
+            elif settled or (cache and rid == cache.id and policy.family(j["model"]) not in (None, loaded)):
+                reason = {"code": "family", "message": "waiting for model family", "family": policy.family(j["model"])}
+            grace_at = self.state.text_requested_at
+            if not mode_block and grace_at is not None and cursor >= grace_at + self.cfg.sched.text_grace_s:
+                reason = {"code": "text", "message": "waiting for the pending text session and content return"}
+                known = False
+            fam = policy.family(j["model"])
+            out.append({"engine": rid, "position": len(out) + 1, "job_id": j["id"], "project": j["project"],
+                        "kind": j["kind"], "model": j["model"], "priority": policy.aged_class(it, now, self.cfg.sched.age_after_s),
+                        "waited_s": round(now - j["enqueued"]), "why": plan.pick.reason,
+                        "required_mode": required[0] if required else None, "family": fam,
+                        "waiting_for": reason, "eta_s": round(cursor - now) if known else None})
+            fair.charge(it.key_id, it.weight)
+            # Start ETA includes a model-family load only once measured; otherwise it is unknown.
+            if cache and rid == cache.id and fam and fam != loaded:
+                load = self.family_loads.get(fam)
+                if load is None:
+                    out[-1]["eta_s"] = None
+                    known = False
+                else:
+                    cursor += load
+                    out[-1]["eta_s"] = round(cursor - now) if known else None
+                loaded, since = fam, cursor
+            duration = self.durations.get(f"{j['kind']}:{j['model']}")
+            known = known and duration is not None
+            cursor += duration or 0
+            if cache and rid == cache.id and fam:
+                last_used = cursor
+        text_items = [self._item(j) for j in text]
+        existing = {it.id for it in text_items}
+        text_items += [w.item for w in self.text_waiters if w.item.id not in existing and not w.fut.cancelled()]
+        for pos, it in enumerate(policy.order(text_items, now, self.cfg.sched.age_after_s, self.fair_text.get(
+                next(iter(self.fair_text), ""), FairShare()))):
+            delay = 0
+            reason = {"code": "slot", "message": "waiting for a text slot"}
+            eta = None
+            if self.state.current != self.coding_mode:
+                first = self.state.text_requested_at if self.state.text_requested_at is not None else min(i.enqueued for i in text_items)
+                delay = max(0, first + self.cfg.sched.text_grace_s - now)
+                reason = {"code": "text_grace", "message": "waiting for text grace and Flash-Next loading", "remaining_s": round(delay)}
+                load = self.switch_costs.get(self.coding_mode)
+                if load is not None and not self.runs and pos == 0 and not self.switching:
+                    eta = round(delay + load)
+            elif not self.streams and pos == 0:
+                eta = 0
+            out.append({"engine": self._item(next(j for j in text if j["id"] == it.id)).engine if it.id in existing else "text",
+                        "position": pos + 1, "job_id": it.id if it.id in existing else None,
+                        "stream": None if it.id in existing else it.id,
+                        "project": next((j["project"] for j in text if j["id"] == it.id), next((w.project for w in self.text_waiters if w.item.id == it.id), "")),
+                        "kind": "text" if it.id in existing else "text-request", "model": it.model,
+                        "priority": policy.aged_class(it, now, self.cfg.sched.age_after_s), "waited_s": round(now - it.enqueued),
+                        "why": reason["message"], "required_mode": self.coding_mode, "family": None,
+                        "waiting_for": reason, "eta_s": eta})
+        return [r for r in out if not engine or r["engine"] == engine]
 
     def mode_view(self):
         now = self.clock()
@@ -632,13 +857,20 @@ class Scheduler:
         hold = None
         if st.current == self.coding_mode:
             left = self.cfg.sched.coding_hold_s - (now - st.last_coding)
-            hold = {"kind": "coding", "ends_in_s": int(left)} if left > 0 else None
+            hold = {"kind": "text", "ends_in_s": int(left)} if left > 0 else None
         if now < st.pinned_until:
             hold = {"kind": "pin", "ends_in_s": int(st.pinned_until - now)}
         return {"current": st.current, "since": st.since, "switching": self.switching, "switch_reason": self.switch_reason,
                 "hold": hold, "pending": st.pending and {k: v for k, v in st.pending.items() if k != "key_id"},
                 "default": self.cfg.sched.default_mode, "text_model": self.cfg.modes[st.current].text,
                 "switch_costs_s": self.switch_costs, "thermal_hold": self.thermal_hold,
+                "text_grace": ({"requested_at": st.text_requested_at,
+                                "switch_at": st.text_requested_at + self.cfg.sched.text_grace_s,
+                                "remaining_s": max(0, round(st.text_requested_at + self.cfg.sched.text_grace_s - now))}
+                               if st.text_requested_at is not None and st.current != self.coding_mode else None),
+                "family_settle_remaining_s": max(0, round((self.family_wait_until or now) - now)),
+                "gpu_blocked_engines": sorted(self.blocked_engines),
+                "switch_error": self.switch_error,
                 "idle_return_in_s": None if self.runs or self.streams or self.realtime
                 or st.current == self.cfg.sched.default_mode or self.cfg.modes[st.current].sticky
                 else max(0, int(self.cfg.sched.idle_return_s - (now - st.last_activity)))}

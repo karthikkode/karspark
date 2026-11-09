@@ -1,57 +1,97 @@
 # Modes
 
-The box has 121 GiB of unified memory. Flash-Next alone takes about 100 GiB and about 6 min to load cold,
-so models can't come and go per request. Instead the box runs one **mode**: a fixed set of engines that fit
-together (each mode is checked against 115 GiB at deploy).
+Core has two active modes, configured in `config/modes.yaml`:
 
-| mode | engines | text model | for |
-|---|---|---|---|
-| `coding` (default) | Flash-Next | `qwen3.8-flash` | the owner's coding agent. P0, never interrupted |
-| `creative` | planner LLM (`qwen3.8-27b`) + ComfyUI | `qwen3.8-27b` | images, layers, video, upscaling, with an LLM always available to plan |
-| `coldcall` (sticky) | voice engine (Parakeet ASR + Kokoro TTS) | none | realtime voice for practice cold calls (`POST /v1/tts/stream`, `WS /v1/asr/stream`) |
-| `test` | Qwen3-0.6B | `qwen3-0.6b` | integration tests on the box |
+| mode | engines | purpose |
+|---|---|---|
+| `content` (default) | `fish-drama-3:speech` + `comfyui:comfy` | narration, images, LTX-2.5 video, layers, upscaling and utilities |
+| `text` | `qwen3.8-flash:vllm-salient` | owner-authorised Flash-Next requests |
 
-`model="text"` always means the current mode's text model, so it never waits for a switch. `coldcall` has
-no text model.
+Content starts on a cold boot. A core restart adopts healthy engines and preserves the active mode; it
+reattaches surviving media before dispatching new work. Fish and ComfyUI stay resident in content, but
+share **one media GPU execution reservation**, including utilities and family loading. ComfyUI holds
+one large family at a time. See [scheduler.md](scheduler.md).
 
-## Rules (`config/modes.yaml`, `policy.decide_mode`)
+## Automatic text transition
 
-The controller re-evaluates on every scheduler tick, in this order:
+1. The first authorised text request during content starts a **300-second grace period**. Additional
+   requests join that countdown. Content continues during the grace; this is not a thermal cooldown.
+2. After 300 seconds, no new media work starts. ComfyUI pauses at a supported sampler/stage boundary;
+   Fish finishes its current short chunk. Encoding, decoding and other non-sampling operations may take
+   additional time to reach a safe boundary. A chunk is not guaranteed to finish in 40 seconds.
+3. Core stops the content engines, waits for available memory, loads Flash-Next and grants text slots.
+   The grace period and model load are separate costs; five minutes is not a first-token guarantee.
+4. Content jobs submitted during text remain queued. Text mode stays while text is queued or running,
+   then holds for **1,800 seconds after the last completion**. It returns to content even if no media is queued.
 
-1. **Coding request (P0).** A coding key (owner tier) asks for `qwen3.8-flash` in another mode. The box
-   switches at once. Running media jobs **pause** (progress kept, `paused_by: system`, they resume by
-   themselves later). Text streams and live realtime voice sessions get `stream_grace_s` (60 s) to finish.
-2. **Coding hold.** Coding stays for `coding_hold_s` (30 min) after the last coding request. Nothing else
-   moves the box out during the hold, except an owner's explicit request.
-3. **Explicit request** (`POST /v1/mode {mode, hold_minutes?}`, MCP `request_mode`):
-   - an **owner** or **coldcall** key (tier `mode_change: immediate`) switches at once (`200` or `202 switching`);
-   - any other key gets `202 pending {retry_after, reason}`. It applies by itself once there is no hold or
-     pin, nothing is running in the current mode, and nothing is waiting there at the same or a more urgent
-     priority than the requester's.
-   - `hold_minutes` pins the new mode for that long.
-   - Nobody but a coding key can request `coding` (`403`).
-4. **Demand.** When the current mode has nothing running or waiting and work is waiting that only another
-   mode can serve, the box switches to the mode with the most urgent waiting work (then the most of it).
-   Demand never switches *into* coding; only coding requests do.
-5. **Idle return.** With no work at all for `idle_return_s` (60 min), return to `default_mode`.
+Both `model="text"` and `model="qwen3.8-flash"` mean Flash-Next and require an owner key or an explicit
+`coding` permission. This applies equally to HTTP, async jobs, MCP and the SDK. Ordinary project keys
+receive `403`; agents should plan with their own model.
 
-**Sticky modes** (`sticky: true`; today only `coldcall`) skip rules 1, 2, 4 and 5: no coding pull, no demand
-switch, no idle return. The box stays in a sticky mode until someone calls `POST /v1/mode` for another
-mode. An immediate request (owner or coldcall tier) leaves at once. Any other request stays `pending`
-until nothing runs in the mode: no live realtime session, job or stream. A coding request that arrives
-while the box is in `coldcall` waits until someone moves the box out.
+Cancelling all waiting requests before switching begins cancels the automatic transition. A later
+request starts a new grace period. Cancelling just the oldest request does not reset an existing
+countdown while others remain. HTTP requests do not survive a core restart; submitted async jobs do.
 
-A switch stops the old mode's engines that the new mode doesn't use, waits for memory, then starts the
-new ones. Engines that both modes share stay up. An engine that is still loading is waited for, never
-restarted. Each switch is logged (`mode_switch_start`, `mode_switch_done` with its duration), and the
-measured cost feeds `eta_s` and `GET /v1/mode`'s `switch_costs_s`.
+Streaming APIs send keepalives while waiting. Non-streamed HTTP and MCP calls allow a 30-minute queue
+wait; generation has its own timeout. The SDK defaults to a 30-minute read timeout. Client/proxy absolute
+request deadlines may still apply: use an async text job for durable work.
 
-## Seeing it
+## Explicit control and failure
 
-`GET /v1/mode` (current, since, switching, hold kind and end, pending request, switch costs, idle return),
-`GET /v1/status`, MCP `status()`, and the `/ui` dashboard.
+`POST /v1/mode {"mode":"text"}` (MCP `request_mode`) by an owner skips the grace, but still drains media
+at safe boundaries. An explicit owner return to content can interrupt text after `stream_grace_s` (60 s).
+Automatic returns never interrupt active text. Optional `hold_minutes` pins a mode, capped at 24 hours.
+A content pin cannot defeat a waiting text request's five-minute transition. Other project keys cannot
+enter text and cannot override its hold; a content request remains pending until the text session ends.
 
-## Adding a mode
+If loading fails, core retries each failed engine once, reports `mode.switch_error`, and requires an
+explicit owner mode request to retry. It does not declare an incomplete target ready or reload in a loop.
+Waiting text calls get a service error and durable text jobs fail with an explanation. Uncertain media
+backends retain the GPU reservation until their termination is confirmed.
 
-Add it to `config/modes.yaml` with its engines and text model. Engines in one mode run together, so their
-`memory_gib` must sum to ≤ 115. `python -m karspark.config` (run by deploy) checks it.
+## Migration and release status
+
+`coding` saved state maps to `text`; `creative`, `fish-speech` and `production-media` map to `content`.
+Removed modes are rejected for new explicit requests. Jobs for inactive models fail with an explanation;
+retained recipes and weights do not make those models callable. Legacy coldcall keys remain stored but
+are unauthorised until the owner assigns a supported tier; they gain no text or mode-control privileges.
+
+Coldcall/realtime routes, Qwen-27B planning, listening/audio-audit modes and the live test mode are retired
+from the active service. Their weights and recipe records are retained. Audio checker recipes are inactive:
+they do not fit into this release without a separate routing/memory review.
+
+The candidate content budgets are Fish **60 GiB** and ComfyUI **50 GiB** (110 GiB total against the
+115 GiB config ceiling), with matching container RAM caps and no additional container swap. These are
+**provisional limits, not measured combined peaks**. GPU allocations on unified memory must be checked
+with whole-box telemetry; container caps alone are insufficient proof. Approved co-resident GPU validation
+is required before normal use. No H3 download or model replacement is part of this release.
+
+`GET /v1/mode`, `/v1/status`, MCP `status` and `/ui` report the active mode, grace countdown, holds,
+switch progress, engine errors and thermal holds. The registry distinguishes the live release from this
+candidate. Deployment uses `scripts/deploy.sh`, after tests and graph validation, with owner approval
+before restarts/model reloads as required by AGENTS.md.
+
+The release gate is `content_memory_validated: false` in modes.yaml. Normal `scripts/deploy.sh` refuses
+before remote mutations while false. After owner approval, `scripts/deploy.sh --validate-content` deploys
+the candidate specifically to measure it. Record combined peaks/input limits in registry and both recipe
+READMEs before setting the flag true. Deploy now runs core tests and CPU graph validation itself.
+
+## Approved measurement rollout
+
+1. Read live health, queue, active work and labelled engine state without starting a second core. Capture
+   existing job IDs; if necessary pause existing media through core so validation does not accidentally
+   release a large backlog. Preserve which jobs were already user-paused.
+2. With the owner's restart/model-load approval, run `scripts/deploy.sh --validate-content`. Tests and
+   CPU graph checks run before installation. Use only the deployed core to request content and submit
+   measured jobs; never launch a second Docker-socket-owning core as a smoke test.
+3. Check cold startup and idle residency. Submit small Klein, Fish and short LTX jobs sequentially, then
+   test Fish while LTX is cached, LTX while Fish is resident, family replacements, utilities, longer
+   supported inputs and changing references. Watch whole-box memory/ACPI temperatures and engine events.
+   Stop promotion if a workload OOMs or leaves inadequate headroom; record and correct its limits first.
+4. Verify the automatic five-minute text grace, safe media drain, text response and idle content return.
+   Check cancellation, restart adoption and queued job continuation through core. Record measurements in
+   registry and both recipe READMEs. Restore only queues paused for this rollout, not prior user pauses.
+5. Set `content_memory_validated: true` only after these measurements support the configured workloads.
+   If validation fails, return through the repository/deploy workflow to the r29 baseline (`c9cf110`),
+   with the old config and image tags; do not hand-edit deployed config or delete weights/state. Applying
+   the baseline restarts core and may reload engines, so keep it within the approved maintenance window.

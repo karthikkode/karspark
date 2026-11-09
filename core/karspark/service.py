@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import hashlib
+import json
 import time
 from pathlib import Path
 
@@ -32,21 +34,90 @@ def parse_priority(v):
 
 class Service:
     def __init__(self, k):
+        self.submit_lock = asyncio.Lock()
         self.k = k  # the app context (karspark.app.Karspark)
 
     # ---------------------------------------------------------------- jobs
     async def submit(self, p, body: dict, request_id=None, idem_key=None) -> tuple[dict, bool]:
-        """Returns (job, created). An idempotency key returns the earlier job instead of a duplicate."""
+        async with self.submit_lock:
+            key = idem_key or body.get("idempotency_key")
+            old = await self.k.jobs.by_idem(p, key)
+            if old:
+                return old, False
+            if await self.k.jobs.count_open(p.key_id) >= p.tier.max_queued:
+                raise JobError(f"too many open jobs for tier {p.tier.name} ({p.tier.max_queued})", 429)
+            row = await self._prepare(p, body, request_id, key)
+            try:
+                await self.k.jobs.publish([row])
+            except BaseException:
+                self.k.jobs.discard_unpublished(row["id"])
+                raise
+            self.k.sched.poke()
+            return await self.k.jobs.get(row["id"]), True
+
+    async def submit_batch(self, p, items, request_id=None, idem_key=None):
+        k = self.k
+        if idem_key is not None and (not isinstance(idem_key, str) or not 1 <= len(idem_key) <= 256):
+            raise JobError("batch idempotency_key must be a string of 1..256 characters")
+        if not isinstance(items, list) or not 1 <= len(items) <= k.cfg.sched.batch_max_items:
+            raise JobError(f"jobs must contain 1..{k.cfg.sched.batch_max_items} items")
+        digest = hashlib.sha256(json.dumps(items, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        manifest_key = "batch:" + p.key_id + ":" + hashlib.sha256(idem_key.encode()).hexdigest() if idem_key else None
+        async with self.submit_lock:
+            old = await k.db.kv_get(manifest_key) if manifest_key else None
+            if old:
+                if old["hash"] != digest:
+                    raise JobError("batch idempotency key already used for a different payload", 409)
+                return await self._batch_views(p, old["ids"]), False
+            rows, ids, seen = [], [], set()
+            try:
+                for index, body in enumerate(items):
+                    try:
+                        if not isinstance(body, dict):
+                            raise JobError("each job must be an object")
+                        key = body.get("idempotency_key")
+                        if key is not None and (not isinstance(key, str) or not key):
+                            raise JobError("idempotency_key must be a nonempty string")
+                        if key and key in seen:
+                            raise JobError("duplicate per-item idempotency_key")
+                        if key:
+                            seen.add(key)
+                        existing = await k.jobs.by_idem(p, key)
+                        if existing:
+                            ids.append(existing["id"])
+                        else:
+                            row = await self._prepare(p, body, request_id, key)
+                            rows.append(row)
+                            ids.append(row["id"])
+                    except JobError as exc:
+                        raise JobError(f"jobs[{index}]: {exc}", exc.status) from exc
+                if await k.jobs.count_open(p.key_id) + len(rows) > p.tier.max_queued:
+                    raise JobError(f"batch exceeds open-job limit {p.tier.max_queued}", 429)
+                manifest = (manifest_key, {"hash": digest, "ids": ids}) if manifest_key else None
+                await k.jobs.publish(rows, manifest)
+            except BaseException:
+                for row in rows:
+                    k.jobs.discard_unpublished(row["id"])
+                raise
+            k.sched.poke()
+            return await self._batch_views(p, ids), True
+
+    async def _batch_views(self, p, ids):
+        # Compute the shared queue once for the entire response, rather than once per batch member.
+        rows = await self.k.db.all(f"SELECT * FROM jobs WHERE id IN ({','.join('?' for _ in ids)})", ids)
+        by_id = {j["id"]: j for j in rows if p.is_owner or j["key_id"] == p.key_id}
+        if any(jid not in by_id for jid in ids):
+            raise JobError("batch job is no longer available", 404)
+        schedule = {r.get("job_id"): r for r in await self.k.sched.queue_view()} if any(
+            j["state"] == "queued" for j in rows) else {}
+        return [job_view(by_id[jid], scheduling=schedule.get(jid)) for jid in ids]
+
+    async def _prepare(self, p, body: dict, request_id=None, idem_key=None):
         k = self.k
         kind = body.get("type") or body.get("kind")
         if kind not in INPUTS:
             raise JobError(f"type must be one of: {', '.join(INPUTS)}")
         idem_key = idem_key or body.get("idempotency_key")
-        old = await k.jobs.by_idem(p, idem_key)
-        if old:
-            return old, False
-        if await k.jobs.count_open(p.key_id) >= p.tier.max_queued:
-            raise JobError(f"too many open jobs for tier {p.tier.name} ({p.tier.max_queued})", 429)
         priority = parse_priority(body.get("priority"))
         webhook = check_webhook(body.get("webhook"))
         params = {key: v for key, v in body.items() if key not in CONTROL and key not in INPUTS[kind]}
@@ -58,7 +129,7 @@ class Service:
                 response_format(params["json_schema"])          # 400 now rather than a failed job later
         else:
             model = body.get("model") or default_model(kind)
-            if model not in k.cfg.capability_models(kind):
+            if model not in k.cfg.capability_models(kind) or not k.cfg.mode_of_model(model):
                 raise JobError(f"model {model!r} can't do {kind}; use one of: {', '.join(k.cfg.capability_models(kind))}")
         params["model"] = model
         if kind == "speech" and body.get("voice") in workflows().VOICES:   # a built-in voice, not a file
@@ -81,16 +152,16 @@ class Service:
                     inputs[name] = await k.files.resolve_input(p, v, d, name, media)
             if kind != "text":
                 validate_media(kind, params, inputs)
-        except JobError:
-            k.jobs.purge(job_id, keep_inputs=False)
+        except BaseException:
+            k.jobs.discard_unpublished(job_id)
             raise
-        job = await k.jobs.create(p, kind, model, params, priority, inputs, idem_key, webhook, request_id, job_id)
-        k.sched.poke()
-        return job, True
+        job = k.jobs.prepare(p, kind, model, params, priority, inputs, idem_key, webhook, request_id, job_id)
+        return job
 
     async def get(self, p, job_id):
         j = await self.k.jobs.owned(p, job_id)
-        return job_view(j, await self.eta(j))
+        rows = await self.k.sched.queue_view() if j["state"] == "queued" else []
+        return job_view(j, scheduling=next((r for r in rows if r.get("job_id") == job_id), None))
 
     async def eta(self, j):
         if j["state"] != "queued":
@@ -102,13 +173,22 @@ class Service:
 
     async def list(self, p, state=None, kind=None, mine=True, limit=50):
         key = p.key_id if (mine or not p.is_owner) else None
-        return [job_view(j) for j in await self.k.jobs.list(key, state, kind, limit)]
+        schedule = {r.get("job_id"): r for r in await self.k.sched.queue_view()}
+        return [job_view(j, scheduling=schedule.get(j["id"])) for j in await self.k.jobs.list(key, state, kind, limit)]
 
     async def pause(self, p, job_id):
+        async with self.k.sched._tick_lock:
+            return await self._pause(p, job_id)
+
+    async def _pause(self, p, job_id):
         k = self.k
         j = await k.jobs.owned(p, job_id)
         if j["state"] == "queued":
-            await k.jobs.set(job_id, "paused", actor=p.name, reason="paused while queued", paused_by="user")
+            await k.sched.withdraw_text_job(job_id)
+            if job_id in k.sched.runs:
+                await k.sched.command(job_id, "pause", actor=p.name, reason="paused by owner of the job")
+            else:
+                await k.jobs.set(job_id, "paused", actor=p.name, reason="paused while queued", paused_by="user")
         elif j["state"] == "running":
             await k.sched.command(job_id, "pause", actor=p.name, reason="paused by owner of the job")
         elif j["state"] in ("paused", "pausing"):
@@ -128,11 +208,19 @@ class Service:
         return await self.get(p, job_id)
 
     async def cancel(self, p, job_id):
+        async with self.k.sched._tick_lock:
+            return await self._cancel(p, job_id)
+
+    async def _cancel(self, p, job_id):
         k = self.k
         j = await k.jobs.owned(p, job_id)
         if j["state"] in ("queued", "paused"):
-            await k.jobs.set(job_id, "cancelled", actor=p.name, reason="cancelled")
-            k.jobs.purge(job_id)
+            await k.sched.withdraw_text_job(job_id)
+            if job_id in k.sched.runs:
+                await k.sched.command(job_id, "cancel", actor=p.name, reason="cancelled")
+            else:
+                await k.jobs.set(job_id, "cancelled", actor=p.name, reason="cancelled")
+                k.jobs.purge(job_id)
         elif j["state"] in ("running", "pausing", "preempting"):
             await k.sched.command(job_id, "cancel", actor=p.name, reason="cancelled")
         elif j["state"] not in ("cancelling", "cancelled"):
@@ -180,7 +268,7 @@ class Service:
                     return job_view(j)
                 left = deadline - time.monotonic()
                 if left <= 0:
-                    return job_view(j, await self.eta(j))
+                    return await self.get(p, job_id)
                 try:
                     while True:
                         topic, ev = await asyncio.wait_for(q.get(), left)
@@ -222,9 +310,11 @@ class Service:
     def models(self) -> list[dict]:
         k = self.k
         cur = k.sched.state.current
+        text_mode = k.sched.coding_mode
         out = [{"id": "text", "object": "model", "owned_by": "karspark", "capability": "text",
-                "serves": k.cfg.modes[cur].text, "modes": list(k.cfg.modes), "loaded": True,
-                "note": "whichever text model the current mode has loaded; never waits for a switch"}]
+                "serves": k.cfg.modes[text_mode].text, "modes": [text_mode],
+                "loaded": cur == text_mode and all(k.engines.ready(rid) for rid in k.cfg.modes[text_mode].engines),
+                "note": "Flash-Next; coding permission required; waits for the five-minute grace in content mode"}]
         defaults = {"image": default_model("image"), "layers": default_model("layers"), "video": default_model("video"),
                     "upscale_image": default_model("upscale_image"), "upscale_video": default_model("upscale_video"),
                     "remove_background": default_model("remove_background"), "depth": default_model("depth"),
@@ -273,7 +363,7 @@ def response_format(json_schema) -> dict:
 
 
 async def complete(k, p, prompt=None, system=None, messages=None, model="text", max_tokens=None,
-                   reasoning_effort=None, temperature=None, priority=None, timeout=600.0, images=None,
+                   reasoning_effort=None, temperature=None, priority=None, timeout=1800.0, images=None,
                    json_schema=None) -> dict:
     """One non-streamed chat completion through the scheduler (MCP generate_text, the dashboard).
     images: local image files for a vision model; json_schema: constrain the answer to that schema."""

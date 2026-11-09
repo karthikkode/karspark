@@ -1,86 +1,106 @@
 # Scheduler
 
-One asyncio loop owns all scheduling state. The policy is pure functions of (state, clock) in
-`core/karspark/policy.py`, unit-tested on a fake clock (`core/tests/test_policy.py`). Settings are in
-`config/scheduler.yaml` and `config/tiers.yaml`.
+One asyncio scheduler owns admission and mode transitions. Pure policy functions in
+`core/karspark/policy.py` take state and a clock; tests use fake engines and a fake clock. Settings live
+in `config/scheduler.yaml`, `config/modes.yaml` and `config/tiers.yaml`.
 
-## Priority
+## One GPU queue across media engines
 
-- Classes P0 > P1 > P2 > P3. A request asks with `priority` (jobs) or `X-Karspark-Priority` (text).
-- **Effective priority = the request, capped at the tier's ceiling** (owner P0, critical and coldcall P1, standard P2,
-  batch P3). Omitted = the tier's default. Both are reported (`priority`, `priority_req`).
+Fish and ComfyUI are separate resident engines in content mode. Core routes by public model name,
+then selects from a **shared media queue**. At most one media job executes, including lightweight
+utilities, model-family eviction/loading, stop confirmation and failure recovery. A client disconnect
+from a submit/wait call does not cancel an async job.
 
-## Dispatch order (per engine queue)
+Normal ordering is:
 
-1. **Class after aging.** A job waiting `age_after_s[c]` in class c moves up one class: P3 after 30 min,
-   P2 after 10 min, P1 after 3 min. Aging never reaches P0. Nothing starves.
-2. **Fair share between keys inside a class.** Start-time fair queuing: each key has a virtual time that
-   advances by `1/weight` per dispatch (weights: owner 8, critical 4, standard 2, batch 1). A key that was
-   idle restarts at the current virtual time, so it can't bank credit while idle.
-3. **Within one key:** jobs that were preempted first, then oldest first.
-4. **Media affinity.** Switching ComfyUI between model families (FLUX.2, LTX, SeedVR2, Qwen-Layered) costs
-   a 30–60 s weight load. Within the winning class, a job for the family already loaded may go first, but
-   the job it passes over can be skipped at most `affinity_skip_budget` (3) times.
+1. P0 before P1 before P2 before P3, capped by tier (owner P0, critical P1, standard P2, batch P3).
+2. Aging: P3 becomes P2 after 30 minutes and P2 becomes P1 after another 10 minutes. Aging never reaches
+   P0. `age_after_s[1]` does not promote P1 into P0.
+3. Weighted fair share between keys within a class (owner 8, critical 4, standard 2, batch 1). This is
+   weighted **dispatch count**, not a promise of equal GPU seconds; long videos occupy longer turns.
+4. Resumed jobs first within a key, then original creation order.
 
-`GET /v1/queue` (MCP `queue`) shows exactly this order with the reason (`P2 (aged from P3)`,
-`P1, flux2 already loaded`) and an `eta_s` for each item.
+## Family batching without indefinite starvation
 
-## Text
+Only ComfyUI implements a family cache. Fish stays resident and never receives ComfyUI's `/v1/free`.
+Core verifies cache eviction before admitting a different large ComfyUI family; an unknown adopted
+cache is evicted before new work, but never while reattaching an already-running job.
 
-Text engines have slots (`slots:` in the recipe = vLLM `--max-num-seqs`). Waiting requests are granted
-slots in the same order as above. A request naming a model of another mode waits for that mode (rules in
-[modes.md](modes.md)); `text` never waits for a switch. A disconnect frees the slot and aborts generation.
-Text streams are never preempted.
+- Compatible work in the winning priority class can go first: the resident family, small utilities,
+  or work on the other resident engine. There is no required client submission order.
+- A new family has a **120-second minimum residence while compatible work is available**. It is not an
+  unconditional sleep. Outside this window normal priority takes precedence.
+- When only a replacement family has work, wait up to **60 seconds after the previous family job
+  finishes**, allowing late arrivals to use the resident weights. Fish jobs can fill that window.
+- Family maximum waiting thresholds: **P1 300 s, P2 900 s, P3 2,700 s**, measured from queue entry, not from
+  each tick or new arrival. An overdue ComfyUI job gets a turn ahead of ordinary new arrivals, even from
+  another class. Earliest overdue deadline wins. P0 always takes precedence.
 
-## Preemption
+These thresholds apply to selection at a safe boundary, not guaranteed start deadlines: an executing
+job, thermal hold, engine load, failed engine or the owner's text session can extend the wait. Text's
+five-minute grace and 30-minute idle hold take precedence over media batching. See [modes.md](modes.md).
 
-When the head of a queue is P0 or P1 from a tier with `preempt: true` (owner, critical, coldcall), and the running
-job on that engine is P3 (`preempt_class`), the running job is **paused**: it saves its checkpoint, goes
-back to the queue marked preempted, and resumes first among its key's jobs. A job can be preempted at most
-`max_preemptions` (3) times. Preemption is logged with the victim and the job that caused it.
+The older `affinity_skip_budget` setting applies to the generic `pick` helper, not the shared media
+planner; time bounds now control media affinity.
 
-## Lossless pause
+## Pause, preemption and cancellation
 
-Every pause (user, preemption, mode switch, thermal) keeps progress:
+P0/P1 work from a tier with `preempt: true` can pause a running P3 **checkpointable** job, at most three
+times per job. Preemption works across media engines. Fish uses `pause: finish`: it is never interrupted
+mid-chunk for a mode transition, priority preemption or thermal request. User pause/cancel is acknowledged
+by Fish after the chunk finishes; a paused completed WAV is reused on resume.
 
-| work | safe point | what is saved |
-|---|---|---|
-| diffusion sampling (FLUX.2, Qwen-Layered, each LTX stage, flux2-refine) | one sampling step | latent, step index, sigmas, noise state (`KarsparkSampler` node) |
-| multi-stage graphs (LTX stage 1 → upscale → stage 2) | end of a stage | the stage's output latent; finished stages are never redone |
-| SeedVR2 video | one temporal chunk | finished chunks |
-| text jobs | any token | the partial text; resume continues it (`continue_final_message`) |
+| work | safe point / saved state |
+|---|---|
+| diffusion sampling | sampler step: latent, sigmas, noise and step index |
+| multi-stage graphs | completed stage output; non-sampling work reaches the next supported boundary |
+| SeedVR2 video | temporal chunk boundary |
+| Fish narration | completed short chunk; WAV and result are written durably |
+| async text | partial text; resume continues it, which is not a claim of token-identical regeneration |
 
-Seeds are fixed at submit time, so a resumed job produces the same output as an unpaused one. A paused job
-holds no GPU; its checkpoint stays on disk until it resumes, is cancelled, or passes retention.
+Seeds are fixed at submission. Checkpoints and completed outputs are kept through a system pause;
+user-paused jobs need explicit resume. A forced cancel after 120 seconds first stops the backend and
+verifies it is gone. Losing a worker connection does not itself free the reservation. A stop that cannot
+be confirmed blocks further media and appears as `gpu_blocked_engines`; the owner can explicitly recover
+the mode. Failed idle engines similarly need explicit operator recovery rather than reload loops.
 
 ## Thermal guard
 
-GB10 boxes hard-power-off with no log when a thermal zone spikes during minutes of full GPU load. This box
-did it twice, the second time on an LTX video run (lessons.md). Core reads the hottest ACPI thermal zone
-(`/sys/class/thermal`) every tick. nvidia-smi's GPU temperature reads 8-15 C lower, so core doesn't use it here.
+The hottest ACPI zone controls media admission: start below **80 C**, pause checkpointable jobs at
+**92 C**, and resume once cool. Finish-only Fish chunks drain, then subsequent work waits. The clock cap
+is still necessary: a temperature spike can outrun polling. See [lessons.md](lessons.md).
 
-- A media job starts only while the hottest zone is below `thermal.start_below_c` (80 C), so the box
-  cools between jobs. While it waits, `status` shows `mode.thermal_hold` (`since`, `hottest_c`,
-  `resume_below_c`), and the log records `thermal_hold` / `thermal_release` scheduler events.
-- A running media job that reaches `thermal.pause_c` (92 C) pauses at its next step, keeping its progress,
-  and goes back to the queue (`paused_by: system`, reason "paused to cool"). It resumes first once the box
-  is below `start_below_c`. This doesn't count as a preemption.
-- Text is not gated: LLM decode is memory-bound and runs far cooler.
+`mode.thermal_hold` contains `since`, `hottest_c`, `resume_below_c`. Thermal hold time is unknown, so ETA
+is null rather than a fabricated zero. Guardrails do not prove the provisional combined memory budget.
 
-This is defence in depth. The main fix is the host clock cap (`host/gb10-clock-cap.service`). A spike can
-outrun a 1 s check.
+## Queue projections and observability
 
-## ETA
+`GET /v1/queue` simulates the same policy as dispatch on a copied fair-share state and a shared timeline.
+Filtering by engine happens **after** projection, so Fish work still contributes to a ComfyUI ETA.
+`GET /v1/jobs/{id}` and list views use the same projection. Position is global within the media queue.
+New submissions and unknown runtimes can change the projection.
 
-Per-model job durations (EWMA of real runs) and measured mode-switch costs give `eta_s` for queued jobs:
-the work ahead of the job in its queue, plus a switch if one is needed.
+Each queued job carries `required_mode`, `engine`, `family`, `waiting_for` and `eta_s` (estimated seconds
+until execution, including measured family preparation). `waiting_for` is an object with a stable `code`
+and a readable `message`; codes include `gpu`, `family`, `mode`, `text_grace`, `text`, `thermal`, `engine`,
+`recovery`, `slot` and `user`. Extra fields identify the mode/family/countdown, never another project's
+job ID. Queue/status views preserve project ownership filtering.
 
-## Limits and safety
+Duration estimates are EWMAs. Family preparation is measured through the first sampling step (including
+encoding/eviction), not just disk I/O; it is separated from subsequent execution to avoid double counting.
+Unknown durations, family loads, active text sessions, pending text transitions and failed engines can
+make ETA null. `eta_s` is an estimate, not a reservation or SLA.
 
-- Per key: requests/min and tokens/min (token buckets), max running and max queued jobs, upload size.
-  Over a limit: `429` with `Retry-After`.
-- `job_timeout_s` per kind (running time; paused time doesn't count). Past it the job fails.
-- Engine crash: running jobs go back to the queue from their checkpoint; the engine is restarted.
-- Core restart: queued and paused jobs survive (SQLite WAL); running jobs resume from their checkpoint;
-  engines still running are adopted (only containers labelled `karspark.recipe=<id>`).
-- Idempotency keys stop client retries from creating duplicates.
+## Submission, persistence and recovery
+
+`POST /v1/jobs/batch` publishes up to 100 ready independent jobs atomically after input/permission/quota
+validation. A transaction stores rows and the optional batch retry manifest together. Failed validation
+or storage publishes none of the new jobs. Per-item idempotency can reuse existing jobs. Duplicate item
+keys are rejected; a batch key with a different payload gets 409. Limits still apply to the aggregate.
+Single submits use the same preparation and serialized admission path.
+
+SQLite preserves jobs, durations and mode state. Startup reattaches surviving media before new dispatch,
+checks unsupported models, and adopts matching recipe hashes. Synchronous text calls do not survive a
+restart; durable text jobs re-establish their grace from queue entry. Jobs time out by running time;
+paused/queued time does not count. Pausing or cancelling a text job waiting for a slot withdraws its
+pending lease before publishing the new state; it cannot start later from a stale waiter. Files retain the existing per-tier expiration rules.

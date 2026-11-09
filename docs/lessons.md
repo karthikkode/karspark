@@ -173,3 +173,18 @@ history at commit `f64547d`.
   listed the old file, so every new `--gpus` container failed with "failed to fulfil mount request".
   Engines that were already running kept working. The fix is
   `sudo systemctl start nvidia-cdi-refresh.service` (or a reboot).
+
+## Two-mode migration review (2026-11-09)
+
+- Independent whole-box telemetry cannot prove a combined resident profile safe. Candidate Fish/ComfyUI
+  60/50 GiB budgets remain provisional behind the deployment validation flag. Measure startup, cached
+  residency and activation peaks; container memory caps alone do not prove CUDA memory accounting.
+- A worker connection failure or forced cancel must not free the global media slot before the backend
+  is confirmed stopped. A second engine could otherwise execute while the first still owns the GPU.
+- Reattach an adopted running job before calling ComfyUI /v1/free. Cache state is unknown after a core
+  restart, but freeing it blindly while its detached job is executing can destroy live work.
+- Text aliases need the same authorisation as explicit model names on every front door. Retiring a mode
+  must also retire demand/advertisement, handle durable jobs and preserve keys without granting privileges.
+- Fish cannot pause inside a chunk. Its reference cache must not grow unbounded with unrelated projects;
+  candidate r11 disables that cache and fsyncs completed output/results. Triton 3.4 previously failed on
+  SM121a; keep the pinned tested runtime rather than substituting dependency versions.

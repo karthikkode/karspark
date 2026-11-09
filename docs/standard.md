@@ -49,7 +49,7 @@ docs/registry.md      what is deployed, measured numbers, status
 - Model folder and weights dir: `<model>` in lowercase, e.g. `qwen3.8-27b`.
 - Recipe id: **`<model>:<recipe>`** (folder:file), e.g. `qwen3.8-27b:vllm`, `qwen3.8-flash:vllm-salient`.
 - Public model names are the recipe's `models:` list (e.g. `qwen3.8-flash`, `flux2-dev`). `text` is reserved:
-  it means the text model of the current mode.
+  it means Flash-Next in the text mode, with the same coding permission and grace as the explicit model.
 - Containers: `ks-<model>-<recipe>`. Custom images: `karspark/<engine>[-<variant>]:<ver>`; bump `-rN` on
   any change (builds skip existing tags).
 
@@ -63,7 +63,7 @@ models: [qwen3.8-27b]                # public names it serves
 served_name: qwen3.8-27b             # what the backend calls it (text)
 port: 10030                          # fixed, 10001..10999, unique; bound on 127.0.0.1 only
 memory_gib: 32                       # free memory needed before start; counts toward the mode's 115 GiB
-slots: 4                             # concurrent text requests (= --max-num-seqs) or media jobs
+slots: 4                             # concurrent text requests (= --max-num-seqs); media shares one GPU reservation
 load_timeout_s: 1200
 run: |                               # docker run args; core adds --name ks-..., -d, --init and its label
   --gpus all ... -p 127.0.0.1:${PORT}:8000 -v ${models}/llm/qwen3.8-27b-nvfp4:/model:ro -e HF_HUB_OFFLINE=1
@@ -109,3 +109,13 @@ recipe uses them, and mark the registry row `removed (date, reason)`.
 Only in `~/scratch/<date>-<topic>/`. When one works, promote it through the checklist. When it doesn't,
 delete the folder. Never run anything that holds the Docker socket (core, test configs) against the box
 without proving read-only first that it won't touch live engines (see lessons.md).
+
+## Two-mode content release
+
+The active presets are content (Fish + ComfyUI, default) and text (Flash-Next). Inactive recipes may be
+retained for history, but are not callable. Multiple media engines are allowed when routing is unambiguous
+and their declared budgets fit; `pause: checkpoint|finish` describes their safe stop contract and
+`family_cache: true` identifies ComfyUI's cache API. Candidate 60/50 GiB content budgets require approved
+co-resident measurements before normal service use; passing the 115 GiB declaration check is not proof
+of memory safety. Do not silently reduce budgets to pass validation. Document measured results and input
+limits in registry and recipe READMEs. See modes.md and scheduler.md for admission and rollout rules.

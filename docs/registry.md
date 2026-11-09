@@ -1,84 +1,68 @@
 # Registry: what is on the Spark
 
-## English voice cloning evaluation (2026-11-04)
+Endpoint: **http://100.101.249.74:8080**. Core is the only public service; engines remain loopback-only.
 
-Fish Audio Drama 3: official FP8 checkpoint
-`fishaudio/drama-3@78e5ab79e49aa9a25abe8799eff2c4d73a1c3216` is downloaded to
-`~/models/audio/fish-drama-3`. All 25 files passed upstream checksum verification.
-Native ARM64 runtime `karspark/fish-drama-3:3.0.0-r4` passed the GB10 FP8 kernel smoke test.
-The dedicated `fish-speech` mode and `fish-drama-3:speech` recipe are deployed in core r29 with runtime r10 and a 75 GiB budget. Full startup and warm-up took about 4 minutes. The first reference-conditioned speech job succeeded in 40 s and reported 41.3 GiB peak GPU memory. Accent fidelity needs listening review. Runtime r6 is deployed with an FP32 waveform decoder and passed two fresh narration jobs at 46.0 GiB peak GPU allocation. IndexTTS-2.5 is the
-existing baseline. See the [model record](../recipes/fish-drama-3/README.md).
+## Release state (2026-11-09)
 
-## Telugu narration experiment (2026-11-03)
+**Live, verified read-only during this implementation:** `karspark/core:0.1.0-r29`, mode `coding`,
+Flash-Next running; no switch in progress. The previously uncommitted audio/core work is preserved in
+baseline commit `c9cf110`. This section distinguishes live state from candidate configuration.
 
-Planned: gemma4-listener:listener / gemma4-12b-listener in dedicated listening mode.
-google/gemma-4-12B-it @ 43c9d014b231474fa7212dbb48a762566c2b255d,
-~/models/audio/gemma-4-12b-it, 40 GiB recipe budget, port 10050 (loopback only).
-Image karspark/audio-listener:1.0.0-r2 inherits ComfyUI r15's tested ARM64 torch runtime
-and explicitly installs its pinned audio/HTTP dependencies (r1 lacked these).
-Native audio proposals only, not synthesis; Telugu edit quality unverified.
+**Candidate, not deployed:** `karspark/core:0.1.0-r30` and Fish `3.0.0-r11`. Two active modes, shared media
+scheduling, five-minute text grace, 30-minute text idle hold, atomic batches and explicit waiting reasons.
+`content_memory_validated` is false; normal deploy refuses this candidate. An approved measurement
+deployment uses `scripts/deploy.sh --validate-content`. The candidate requires combined GPU/memory validation before
+normal use. Config declaration validation does not prove co-resident safety. See [modes.md](modes.md).
 
-production-media mode loads ComfyUI alone, without the Qwen text planner.
-Existing creative and coding modes are unchanged.
-
-Planned source-content check: whisper-audit:audit, public model whisper-telugu-audit,
-8 GiB, local Whisper large-v3-turbo at 41f01f3fe87f28c78e2fbf8b568835947dd65ed9.
-audio-audit mode retains Gemma listener and adds this engine (48 GiB total).
-This ASR is for caption/label auditing, not the primary cleanup decision system.
-
-Planned audio-first take matcher: audio-compare:compare / w2vbert-take-compare,
-port 10052, 8 GiB, existing w2v-BERT weights. audio-production mode combines it
-with Whisper audit (16 GiB). Gemma free-form timestamp proposals failed the
-initial Telugu benchmark; never apply them as cuts. Acoustic similarity is
-experimental and requires validation, not a semantic correctness guarantee.
-
-Planned Telugu-specific caption comparison: whisper-te-small:audit, 4 GiB, port
-10053, vasista22/whisper-telugu-small @ 717212f9c4c16a78a86ddcb98f93c7f73ef8a5cc,
-safe-converted to model.safetensors. audio-production budget becomes 20 GiB.
-
-One endpoint: **`http://100.101.249.74:8080`** (Tailscale). Text (OpenAI `/v1/...`, Anthropic `/v1/messages`),
-jobs, files, `/mcp`, `/ui`. Auth: a project key (`Authorization: Bearer <key>`).
-
-**State on 2026-10-23:**
-- **Live:** karspark-core `0.1.0-r25` on :8080 with ComfyUI r15 (2.5D tools, deployed 2026-10-25; cutover 2026-10-23; r15 thermal guard 2026-10-24); the gateway is removed. Cold-call voice added 2026-10-28 (core r24, voice r3; r25 made `coldcall` sticky): `coldcall` mode + `caller` key (tier `coldcall`).
-  **Built, not deployed:** core r26 (sticky mode waits for live realtime sessions on a non-immediate request; mode
-  switches give realtime sessions the stream grace; TTS session counter leak fixed; ASR websocket rate-limited and
-  logged) and voice r4 (ASR partials off the event loop, one at a time across sessions, at most every ~0.3 s of audio).
-  Box in `coding` (Flash-Next). 55 tests pass. Core sets no `max_tokens` (r10); a looping stream or text job
-  is stopped by `loopguard.py`.
-- **Creative mode** ran end to end on the GPU: every media tool, pause/resume, cancel, preemption, text-job
-  pause, MCP over HTTP. Planner bake-off: **qwen3.8-27b stays** (tool steps 18/18 vs Glimmer 12/18).
-- **Resolved issue:** the box hard-powered-off under sustained GPU load (twice: 2026-10-23 16:05, 2026-10-24 01:49 on
-  an LTX video run). It's a known GB10 defect (docs/lessons.md); the support case is closed. Fixes: the clock cap
-  `host/gb10-clock-cap.service` (**installed** 2026-10-24) and core r15's thermal guard (deployed).
-
-## Service
-
-| what | image | where | status |
+| candidate mode | recipes | declared budget | status |
 |---|---|---|---|
-| karspark-core | `karspark/core:0.1.0-r26` | `core/`, unit `core/karspark-core.service`, `--network host`, `:8080` | r25 **deployed** 2026-10-28 (r24: realtime voice routes; r25: sticky coldcall); r26 **built, not deployed** (realtime review fixes) |
-| GPU clock cap | host unit `host/gb10-clock-cap.service` (`nvidia-smi -lgc 300,2200`) | `/etc/systemd/system/` | **installed** 2026-10-24 06:13; SM clock 2190 MHz (was 2400) |
-| llama-swap gateway (pre-core) | `karspark/gateway:265` | removed from the repo and the box (2026-10-23) | **removed** |
+| content (default) | fish-drama-3:speech + comfyui:comfy | 60 + 50 = 110 GiB | provisional, combined workloads unmeasured |
+| text | qwen3.8-flash:vllm-salient | 100 GiB | existing Flash-Next recipe; renamed mode and changed access/grace policy |
 
-## Modes (`config/modes.yaml`)
+The 60/50 GiB budgets and matching container RAM limits are candidate settings. Validate startup, idle,
+Fish with LTX resident, LTX with Fish resident, Klein, family replacements, helpers, long inputs and
+reference churn. Record whole-box peaks, temperature, load time and safe supported input limits before
+marking this release deployed. Container limits alone may not account for every CUDA allocation.
 
-| mode | engines | memory | text model | notes |
+## Active candidate recipes
+
+| recipe | models | port | runtime | status / measurements |
 |---|---|---|---|---|
-| `coding` (default) | `qwen3.8-flash:vllm-salient` | 100 GiB | `qwen3.8-flash` | P0, owner keys; holds 30 min after the last coding request |
-| `creative` | `qwen3.8-27b:vllm` + `comfyui:comfy` | 113 GiB | `qwen3.8-27b` | planner LLM next to every media model. Switch from coding 262 s; to coding 266 s |
-| `coldcall` | `voice:voice` | 12 GiB | — (prospect brain is DeepSeek, external) | realtime calls; `coldcall` tier switches at once. Switch coding→coldcall 29.7 s measured |
-| `test` | `qwen3-0.6b:vllm` | 12 GiB | `qwen3-0.6b` | integration tests on the box |
+| qwen3.8-flash:vllm-salient | qwen3.8-flash, alias text | 10011 | karspark/vllm-salient:2026-10-14-77154ca6 | existing live engine; 100 GiB budget; historical ~265 s load |
+| fish-drama-3:speech | fish-drama-3 | 10054 | karspark/fish-drama-3:3.0.0-r11 | candidate: finish-only chunks, disabled reference cache, durable result/WAV; prior r10 used by live r29 |
+| comfyui:comfy | FLUX.2, FLUX 3 Klein, Qwen layers, LTX-2.5, SeedVR2, ESRGAN, IndexTTS-2.5, BiRefNet, DA3, LaMa | 10020 | karspark/comfyui:0.42.4-r15 | existing adapter; candidate 50 GiB cap; one large family at a time |
 
-## Recipes
+Prior isolated telemetry (whole-box, sampled every 10 s; **not combined validation**): LTX in Comfy-only
+mode 45.8 GiB typical / 48.4 peak across 11 jobs; Fish across 461 jobs 54.8 GiB typical / p99 64.8 /
+historical max 87.4; Klein 16.6 typical / 45.5 peak. Fish's 87.4 GiB outlier was on an older runtime.
+Sampling can miss short peaks. Historical speech first chunk ~40 s; Fish load ~4 minutes. No equivalent
+r11 co-resident measurements exist yet.
 
-| recipe id | models | port | weights | engine | memory | load time | status |
-|---|---|---|---|---|---|---|---|
-| `qwen3.8-flash:vllm-salient` | `qwen3.8-flash` | 10011 | `nvidia/Qwen3.8-Flash-Next-NVFP4@fc694b54` | vllm-salient 2026-10-14-77154ca6 | 73.5 GiB weights + 13.6 GiB KV | 265 s cold (core) | **deployed**: 70.6 tok/s 1-stream, 100 tok/s total @8 |
-| `qwen3.8-27b:vllm` | `qwen3.8-27b` | 10030 | `unsloth/Qwen3.8-27B-NVFP4@f0b7c9e7` | vllm-salient (confirmed: loads as Qwen3-VL, so it has vision) | 0.31 util ≈ 38 GiB (21.9 GiB weights), 256K ctx | 249 s cold (at 128K) | **deployed** in `creative`; won the bake-off: tool steps 18/18, median 23.8 tok/s |
-| `muse-glimmer-30b:vllm-dflash` | `muse-glimmer-30b` | 10031 | `nvidia/Muse-Glimmer-30B-NVFP4@47818374` + drafter `meta-models/Muse-Glimmer-30B-assistant@c676cce9` | vllm-salient (model, parsers and DFlash confirmed in the image) | 0.30 util ≈ 36 GiB (30.5 GiB actual) | 273 s cold | **benched, in no mode**: lost the bake-off on tool steps (12/18). Better prose, 29.1 tok/s median |
-| `comfyui:comfy` | `flux2-dev`, `flux3-klein`, `qwen-image-layered`, `ltx-2.5`, `seedvr2-7b`, `seedvr2-7b-sharp`, `seedvr2-3b`, `flux2-refine`, `esrgan-anime`, `esrgan-animevideo`, `indextts-2.5` (speech), `birefnet`, `da3-mono-large`, `lama` | 10020 | below | `karspark/comfyui:0.42.4-r15` | ≤ 75 GiB (one model family at a time) | 10 s | **deployed**: FLUX 1280x720 29 s warm (66 s cold, 98 s with a reference after a swap); layers ×4 at 640 164 s; SeedVR2-7B image ×2 15 s; flux2-refine ×2 ok; LTX t2v 3 s 768x512 56 s (silent); LTX i2v ~5 s 1280x704 97 s avg (60 clips); esrgan-anime video ×3 ~5 s clip 205–224 s (r9); esrgan-animevideo ×3 53–56 s (r11); flux3-klein keyframe with a reference 18 s (r14), edit of a keyframe (remove the characters) 19 s; esrgan-anime image ×2 1280x704 → 2560x1408 ~2 s; remove_background 1.3 s, depth 0.9 s, inpaint (auto mask) 2.7 s at 2560x1408 (r15); SeedVR2-3B video ×2 296 s; pause/resume pixel-identical |
-| `qwen3-0.6b:vllm` | `qwen3-0.6b` | 10002 | `Qwen/Qwen3-0.6B@c1899de2` | vLLM 0.32.0 | ~13 GiB (0.08 util) | ~112 s cold | deployed 2026-10-22 (test) |
-| `voice:voice` | `parakeet-tdt-0.6b-v2`, `kokoro` | 10040 | `nvidia/parakeet-tdt-0.6b-v2@ae9ad070`, `hexgrad/Kokoro-82M@f3ff3571` | `karspark/voice:1.0.0-r4` (NeMo 3.0.0 + Kokoro 0.9.4) | 2.9 GiB used (12 budget) | mode switch 29.7 s incl. load | r4 **built, not deployed** (ASR partials in a threadpool, ~0.3 s cadence); r3 **deployed** 2026-10-28: TTS first byte 0.11–0.15 s, ASR round-trip 0.38 s exact on a TTS clip |
+## Retained inactive recipes and history
+
+Qwen-27B, Muse Glimmer, Qwen-0.6B, realtime voice, Gemma listener, Whisper large-v3-turbo, Whisper Telugu
+small and audio take comparison retain their recipes/weights but have no active mode. They are not
+advertised or callable. No weights, keys or images were deleted during this migration. Coldcall keys
+remain stored but unauthorised until the owner explicitly reassigns a supported tier.
+
+Audio experiment records:
+- Gemma: google/gemma-4-12B-it @ 43c9d014b231474fa7212dbb48a762566c2b255d, 40 GiB, port 10050,
+  karspark/audio-listener:1.0.0-r2. Telugu timestamp proposals were unvalidated; do not apply as cuts.
+- Whisper audit: openai/whisper-large-v3-turbo @ 41f01f3fe87f28c78e2fbf8b568835947dd65ed9,
+  8 GiB, port 10051, karspark/whisper-audit:1.0.0-r4.
+- Telugu small: vasista22/whisper-telugu-small @ 717212f9c4c16a78a86ddcb98f93c7f73ef8a5cc,
+  safely converted to safetensors, 4 GiB, port 10053. r4 handles Transformers 5 timestamp dictionaries;
+  acoustic/word-boundary quality remains workload-dependent.
+- Take comparison: existing facebook/w2v-bert-2.0 weights, 8 GiB, port 10052,
+  karspark/audio-compare:1.0.0-r1. Candidate matching is experimental, not calibrated classification.
+- Fish: fishaudio/drama-3 @ 78e5ab79e49aa9a25abe8799eff2c4d73a1c3216,
+  `~/models/audio/fish-drama-3`, 41,502,571,262 bytes; 25 files verified. r10 sampling defaults:
+  temperature 0.7, top-p 1.0, top-k 0, epsilon cutoff 0.001; r11 retains these.
+
+Historical media timings and recipe-specific checkpoints remain in recipe READMEs and lessons.md.
+The clock cap was installed on 2026-10-24 after two hard power-offs; it and core's thermal guard remain
+required. The legacy gateway was removed on 2026-10-23. Disk image inventory has not been re-audited;
+no claim is made that only the current image tags remain on the box.
 
 ## Weights on disk
 
@@ -106,22 +90,13 @@ jobs, files, `/mcp`, `/ui`. Auth: a project key (`Authorization: Bearer <key>`).
 | `Comfy-Org/Depth-Anything-3@1aaeea51` (`depth_anything_3_mono_large.safetensors`, Apache-2.0) | `~/models/vision/depth-anything-3` | 1.34 GB | `da3-mono-large` |
 | `fashn-ai/LaMa@da55aaf9` (`big-lama.pt` → safetensors by `scripts/convert-weights.sh`, Apache-2.0) | `~/models/image/lama` | 204 MB | `lama` |
 
-## Images
+## Images and build sources
 
-Everything runs in Docker. Nothing is installed on the host except Docker itself. Only the images below are on the
-box (cleaned 2026-10-25); delete an image when the recipe or core moves past it.
-
-| image | what | built from |
-|---|---|---|
-| `karspark/core:0.1.0-r25` | karspark-core (FastAPI, scheduler, MCP) + docker CLI (live) | `core/Dockerfile` |
-| `karspark/core:0.1.0-r26` | karspark-core, realtime review fixes: **built, not deployed** | `core/Dockerfile` |
-| `karspark/voice:1.0.0-r3` | voice engine (NeMo ASR + Kokoro) (live) | `engines/voice/Dockerfile` |
-| `karspark/voice:1.0.0-r4` | voice engine, ASR partials off the event loop: **built, not deployed** | `engines/voice/Dockerfile` |
-| `karspark/comfyui:0.42.4-r15` | ComfyUI + torch 2.13 cu130 + karspark job adapter + pausable sampler nodes + LaMa node + IndexTTS-2.5 worker (own venv, transformers 4.52) | `engines/comfyui/Dockerfile` |
-| `karspark/vllm-salient:2026-10-14-77154ca6` | vLLM nightly + 14 Flash-Next patches | `engines/vllm-salient/upstream/Dockerfile` |
-| `vllm/vllm-openai@sha256:6ff5ff0d…` (v0.32.0) | stock vLLM, for the `qwen3-0.6b` test recipe only; not kept on the box, pulled when that recipe runs | Docker Hub, pinned digest |
-| `karspark/hf-cli:2.2.0-xet1.7.0` | model downloads | `engines/hf-cli/Dockerfile` |
-| `karspark/bench:4` | benchmark harness + planner bake-off | `bench/Dockerfile` |
+Candidate core r30 comes from `core/Dockerfile`; Fish r11 from `engines/fish-drama-3/Dockerfile` (pinned
+upstream source). ComfyUI r15 comes from `engines/comfyui/Dockerfile`; Flash-Next keeps its existing
+vllm-salient image. `scripts/build-images.sh` records exact active build tags. Archived audio/voice
+images remain historical artifacts and are not built as part of this deployment. Nothing is installed
+on the host. See the recipe/engine READMEs for revisions and upstream sources.
 
 ## Ports
 
@@ -136,8 +111,10 @@ box (cleaned 2026-10-25); delete an image when the recipe or core moves past it.
 DGX OS 7.6.0 (Ubuntu 24.04 base), NVIDIA driver 580.178.04, CUDA 13.0, Docker + NVIDIA runtime, Tailscale.
 LAN IP `192.168.29.130` (DHCP, Wi-Fi). Kept in `~`: `.ssh`, default dotfiles, `.local/share/keyrings`.
 
-Whisper audit engine r2: supports legacy Telugu fine-tune generation metadata, derived from its own tokenizer. Used for authorized transcript-based retake editing as well as caption audits.
+## Candidate verification (2026-11-09)
 
-2026-11-03 audio update: whisper-te-small-audit supports transcript-based retake editing and optional audio_word_timestamps. Experimental word timing requires acoustic validation. Core r27 startup retains the saved full mode when a stale engine remains, rather than adopting a healthy subset as a different mode.
-
-Whisper engine r4 handles Transformers 5 timestamp-generation dictionaries as well as the standard token tensor result.
+Local tests: **74 passed**, using fake engines and a fake clock, including HTTP, Streamable HTTP MCP and
+Python SDK flows. All **26 CPU ComfyUI graph/spec cases** passed on Spark without GPU weights or a Docker
+socket mount. OpenAPI was regenerated; Python compilation, shell syntax and diff whitespace checks pass.
+These checks do not execute Fish r11 inference or establish combined content memory/performance.
+The normal deployment gate was tested and refused the unvalidated profile before remote changes.

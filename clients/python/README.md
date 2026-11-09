@@ -14,8 +14,7 @@ from karspark_client import Karspark
 
 ks = Karspark()
 
-# text: the loaded text model ("text"); for streaming/tools use the OpenAI SDK with base_url=<karspark>/v1
-plan = ks.text("Plan 6 shots for a 30 s teaser about a lighthouse keeper", system="You are a film director.")
+# Plan with your own model. Local text is owner/coding-only and may wait through grace + model load.
 
 # images (FLUX.2, Turbo LoRA, 12 steps); inputs may be local paths, bytes, file_ids or karspark URLs
 sheet = ks.upload("character.png")                       # upload once, reuse the file_id
@@ -47,11 +46,11 @@ ks.jobs(state="queued,running"); ks.cancel_jobs(state="queued", type="image")
 `wait()` long-polls, waits through system pauses (preemption, mode switches), returns early if someone
 pauses the job, and raises `JobFailed` if it fails or is cancelled (`raise_on_failure=False` to inspect).
 
-Long text you might want to pause: `ks.text_job("write chapter 3 ...").wait().text`.
+Owner-authorised long text you might want to pause: `ks.text_job("write chapter 3 ...").wait().text`.
 
 ## The box
 
-`ks.status()`, `ks.queue()`, `ks.models()`, `ks.mode()`, `ks.request_mode("creative", hold_minutes=60)`,
+`ks.status()`, `ks.queue()`, `ks.models()`, `ks.mode()`, `ks.request_mode("content", hold_minutes=60)`,
 `ks.usage()`.
 
 ## Errors and retries
@@ -62,3 +61,28 @@ retried with backoff (honouring `Retry-After`), `retries=5` by default. Every jo
 `idempotency_key` to make a submission safe across process restarts too.
 
 Tested against the real app with fake engines: `core/tests/test_client.py`.
+
+## Batches and waiting
+
+```python
+voice = ks.upload("reference.wav")
+jobs = ks.submit_batch([
+    {"type": "image", "model": "flux3-klein", "prompt": "a lighthouse", "idempotency_key": "shot-1"},
+    {"type": "speech", "model": "fish-drama-3", "text": "At dusk, the lamp was lit.",
+     "voice": voice, "voice_text": "The exact words in reference.wav.", "idempotency_key": "line-1"},
+], idempotency_key="film-ready-stage-v1")
+for job in jobs:
+    print(job.id, job.waiting_for, job.eta_s)  # ETA can be None
+for job in jobs:
+    job.wait().save("outputs/")
+```
+
+1..100 ready independent jobs, within your tier's remaining open-job quota, are published atomically.
+The response order matches input order. Keep file IDs and payload identical when reusing a batch key;
+a changed payload gets 409. Automatic HTTP retries reuse the prepared payload. For retries across
+separate calls/processes, upload once and retain the file IDs; re-uploading local inputs creates different
+IDs. Local paths/bytes are accepted by submit_batch and uploaded before publication.
+
+Core owns family batching and mode switches. Content is default; during owner text sessions your media
+waits and resumes automatically after the 30-minute text idle hold. `text` and `qwen3.8-flash` require the
+same permission. The SDK read timeout defaults to 1,800 seconds; use text_job for durable owner text.

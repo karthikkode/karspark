@@ -1,5 +1,9 @@
 # qwen3-0.6b
 
+**Inactive in candidate core r30:** retained recipe and weights for history, in no active mode and not
+callable through core. Dedicated legacy modes are retired. Measurements and descriptions below are
+historical; restoring this recipe needs a separate routing/memory review. See [registry](../../docs/registry.md).
+
 | | |
 |---|---|
 | Purpose | integration tests on the box (mode `test`); tiny utility model (classification, routing, quick drafts) |

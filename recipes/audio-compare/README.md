@@ -1,5 +1,9 @@
 # Audio-first take matcher
 
+**Inactive in candidate core r30:** retained recipe and weights for history, in no active mode and not
+callable through core. Dedicated legacy modes are retired. Measurements and descriptions below are
+historical; restoring this recipe needs a separate routing/memory review. See [registry](../../docs/registry.md).
+
 Recipe audio-compare:compare, public w2vbert-take-compare, port 10052, 8 GiB.
 Reuses facebook/w2v-bert-2.0 at the revision already pinned in the registry
 (da985ba0 prefix; full local source revision recorded with the existing weights fetch).

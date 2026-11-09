@@ -35,13 +35,13 @@ async function act(id,a){await api(`/v1/jobs/${id}/${a}`,{method:"POST"});tick()
 async function tick(){if(!KEY){$("#login").style.display="block";return}
  try{const [s,q,j]=await Promise.all([api("/v1/status"),api("/v1/queue"),api("/v1/jobs?mine=false&limit=25")]);
  $("#login").style.display="none";const m=s.mode;
- $("#mode").textContent=`mode ${m.current}${m.switching?" → "+m.switching:""}${m.hold?` (${m.hold.kind} hold ${Math.round(m.hold.ends_in_s/60)} min)`:""}`;
+ $("#mode").textContent=`mode ${m.current}${m.switching?" → "+m.switching:""}${m.hold?` (${m.hold.kind} hold ${Math.round(m.hold.ends_in_s/60)} min)`:""}${m.text_grace?` (text in ${m.text_grace.remaining_s}s + load)`:""}${m.switch_error?` (${m.switch_error.message})`:""}`;
  const r=s.resources||{};
  $("#main").innerHTML=`<h2>Engines</h2><div class=card>${table(s.engines,[["recipe",e=>esc(e.recipe)],["state",e=>`<span class=${cls(e.state)}>${e.state}</span>`],
  ["loaded",e=>esc(e.loaded_model||"")],["load s",e=>e.load_s??""],["GiB",e=>e.memory_gib],["error",e=>`<span class=bad>${esc((e.error||"").slice(0,120))}</span>`]])}
  <div class=mut>memory ${r.mem_used_gib??"?"} / ${r.mem_total_gib??"?"} GiB · GPU ${r.gpu_util??"?"}% · ${r.gpu_temp??"?"}°C · ${r.gpu_power_w??"?"} W</div></div>
  <h2>Text streams</h2><div class=card>${table(s.text_streams,[["project",x=>esc(x.project)],["model",x=>esc(x.model)],["P",x=>x.priority],["s",x=>x.running_s],["chunks",x=>x.tokens]])}</div>
- <h2>Queue</h2><div class=card>${table(q.data,[["#",x=>x.position??""],["engine",x=>esc(x.engine)],["project",x=>esc(x.project)],["type",x=>esc(x.kind)],["model",x=>esc(x.model)],["P",x=>x.priority],["waited s",x=>x.waited_s],["eta s",x=>x.eta_s??""],["why",x=>esc(x.why)]])}</div>
+ <h2>Queue</h2><div class=card>${table(q.data,[["#",x=>x.position??""],["engine",x=>esc(x.engine)],["project",x=>esc(x.project)],["type",x=>esc(x.kind)],["model",x=>esc(x.model)],["P",x=>x.priority],["waited s",x=>x.waited_s],["eta s",x=>x.eta_s??"unknown"],["why",x=>esc(x.waiting_for?.message||x.why)]])}</div>
  <h2>Jobs</h2><div class=card>${table(j.data,[["id",x=>`<span class=mut>${x.id}</span>`],["project",x=>esc(x.project)],["type",x=>x.kind],["model",x=>esc(x.model)],
  ["state",x=>`<span class=${cls(x.state)}>${x.state}</span>`],["P",x=>x.priority],["progress",x=>x.progress&&x.progress.step?`${esc(x.progress.stage)} ${x.progress.step}/${x.progress.total}`:""],
  ["run s",x=>Math.round(x.run_s||0)],["",x=>["running","queued"].includes(x.state)?`<button onclick="act('${x.id}','pause')">pause</button> <button onclick="act('${x.id}','cancel')">cancel</button>`:x.state=="paused"?`<button onclick="act('${x.id}','resume')">resume</button>`:(x.outputs||[]).map(o=>esc(o.name)).join(" ")]])}</div>`;

@@ -3,8 +3,8 @@
   POST /v1/chat/completions, /v1/completions, /v1/responses   (OpenAI SDKs, opencode)
   POST /v1/messages                                             (Anthropic SDKs, Claude Code style agents)
 
-`model: "text"` means the text model of the current mode and never waits for a switch. Naming a model
-loaded in another mode waits for that mode (coding models: coding keys only, P0). Priority comes from the
+`model: "text"` aliases Flash-Next, with the same owner/coding permission as its explicit name. In content
+mode, requests wait for the five-minute grace and model load. Priority comes from the
 `X-Karspark-Priority` header (or a `priority` field), capped by the key's tier.
 
 Streams start at once: while a request waits for a slot or a mode switch, and whenever the engine is
@@ -18,6 +18,7 @@ starts repeating itself is ended with an error event (loopguard.py).
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import time
 import uuid
@@ -91,7 +92,18 @@ async def proxy(request: Request, p, path, flavor):
     sid = "str_" + uuid.uuid4().hex[:12]
     t0 = time.perf_counter()
     if not body.get("stream"):
-        return await _unary(request, k, p, path, flavor, body, model, prio, coding, sid, info, t0)
+        task = asyncio.create_task(_unary(request, k, p, path, flavor, body, model, prio, coding, sid, info, t0))
+        try:
+            while not task.done():
+                if await request.is_disconnected():
+                    return err(499, "client disconnected")
+                await asyncio.wait({task}, timeout=.5)
+            return task.result()
+        finally:
+            if not task.done():
+                task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
     return StreamingResponse(_stream(request, k, p, path, flavor, body, model, prio, coding, sid, info, t0),
                              media_type="text/event-stream", headers={"Cache-Control": "no-cache",
                                                                       "X-Karspark-Priority": f"P{prio}"})
@@ -104,7 +116,10 @@ def _prepare(body, eng, path):
 
 
 async def _unary(request, k, p, path, flavor, body, model, prio, coding, sid, info, t0):
-    eng, s = await k.sched.acquire_text(p, model, prio, sid, coding)
+    try:
+        eng, s = await asyncio.wait_for(k.sched.acquire_text(p, model, prio, sid, coding), 1800)
+    except asyncio.TimeoutError:
+        raise JobError("text queue wait exceeded 30 min; use an async text job", 504)
     info["queue_ms"] = round((time.perf_counter() - t0) * 1000, 1)
     try:
         t1 = time.perf_counter()
@@ -202,6 +217,9 @@ async def _stream(request, k, p, path, flavor, body, model, prio, coding, sid, i
             if u:
                 usage = {**usage, **{key: v for key, v in u.items() if v is not None}}
         info["gen_ms"] = round((time.perf_counter() - t1) * 1000, 1)
+    except JobError as exc:
+        info["error"] = str(exc)
+        yield _sse_error(flavor, str(exc), exc.status)
     except asyncio.CancelledError:
         info["error"] = "client disconnected"
         raise
@@ -210,6 +228,9 @@ async def _stream(request, k, p, path, flavor, body, model, prio, coding, sid, i
             reader.cancel()  # closes the upstream stream: vLLM aborts the request
         if not acquire.done():
             acquire.cancel()
+        await asyncio.gather(*([reader] if reader else []), acquire, return_exceptions=True)
+        if s is None and acquire.done() and not acquire.cancelled() and acquire.exception() is None:
+            _, s = acquire.result()  # cancellation raced with a completed slot grant
         if s:
             k.sched.release_text(s)
         tin = usage.get("prompt_tokens", usage.get("input_tokens"))

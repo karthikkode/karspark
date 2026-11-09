@@ -5,10 +5,11 @@ diffusion model. Weights are read-only from `~/models` via `extra_model_paths.ya
 [workflows.py](../../engines/comfyui/adapter/workflows.py). Each one is the official ComfyUI template
 for that model, flattened, and checked with `scripts/validate-comfy-graphs.sh`.
 
-Status: **ready, not deployed** (Flash-Next owns the GPU). Not yet timed on the GPU. Recipe `comfyui:comfy`
-(port 10020, mode `creative`, next to the planner LLM). From r4 the adapter speaks only the internal job
-API (`/v1/run`, `/v1/jobs/{id}`, pause/cancel) for karspark-core; callers use core's `/v1/jobs` and MCP
-tools with the parameters below.
+Status: r15 has historical GPU validation (measurements below). Candidate core r30 puts this recipe
+in `content` beside Fish, with a **provisional 50 GiB budget/cap**. Combined startup, cached and execution
+peaks require approved live validation before normal use. No co-resident performance claim is made.
+Port 10020 stays loopback-only. The internal job API is for core; callers use core jobs/MCP.
+`family_cache: true` enables verified cache eviction; `pause: checkpoint` preserves supported boundaries.
 
 ## Models
 
@@ -121,7 +122,7 @@ loaded next to the diffusion models, so they never cost a family swap.
   RealESRGAN per frame and then a GPU resize to the scale (r11): no diffusion and no new texture, the anime path to 4K. It holds
   every 4x frame at once (~170 MB each at 1280x704), so clips over ~8 s at 720p risk running out of memory.
 
-Runs in mode `creative` with the planner (111 GiB together). ComfyUI loads weights on demand, and core frees the
+Candidate runs in mode `content` with Fish (110 GiB declared together; unvalidated combined peaks). ComfyUI loads weights on demand, and core frees the
 previous family before a different one runs: about 34 GB for FLUX.2, 30 GB for
 Qwen-Image-Layered, and 40 GB for LTX-2.5.
 

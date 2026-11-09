@@ -42,6 +42,8 @@ class Recipe:
     stop_timeout_s: int = 60
     capabilities: tuple[str, ...] = ("text",)
     served_name: str | None = None  # model name the backend expects (text engines)
+    pause: str = "checkpoint"  # checkpoint | finish: a finish-only job drains before an engine stop
+    family_cache: bool = False  # adapter implements /v1/free for large model families
 
     @property
     def container(self) -> str:
@@ -94,6 +96,11 @@ class SchedulerCfg:
     meta_days: int
     thermal_start_below_c: float = 80.0   # media jobs start only while the hottest thermal zone is below this
     thermal_pause_c: float = 92.0         # a running media job pauses (progress kept) at or above this
+    text_grace_s: int = 300
+    family_settle_s: int = 60
+    family_min_stay_s: int = 120
+    family_max_wait_s: dict[int, int] = field(default_factory=lambda: {1: 300, 2: 900, 3: 2700})
+    batch_max_items: int = 100
 
 
 @dataclass
@@ -115,15 +122,15 @@ class Config:
                 return self.recipes[rid]
         return None
 
-    def media_engine(self, mode: str) -> Recipe | None:
-        for rid in self.modes[mode].engines:
-            if self.recipes[rid].kind == "media":
-                return self.recipes[rid]
-        return None
+    def media_engines(self, mode: str) -> list[Recipe]:
+        return [self.recipes[r] for r in self.modes[mode].engines if self.recipes[r].kind == "media"]
 
     def capability_models(self, cap: str) -> list[str]:
         out = []
+        active = {r for m in self.modes.values() for r in m.engines}
         for r in self.recipes.values():
+            if r.id not in active:
+                continue
             if cap in r.capabilities:
                 out += [m for m in r.models if m not in out]
         return out
@@ -148,7 +155,8 @@ def load(root: Path) -> Config:
                        models=tuple(d["models"]), run=d["run"], slots=int(d.get("slots", 1)),
                        health=d.get("health", "/health"), load_timeout_s=int(d.get("load_timeout_s", 1800)),
                        stop_timeout_s=int(d.get("stop_timeout_s", 60)),
-                       capabilities=tuple(d.get("capabilities", ["text"])), served_name=d.get("served_name"))
+                       capabilities=tuple(d.get("capabilities", ["text"])), served_name=d.get("served_name"),
+                       pause=d.get("pause", "checkpoint"), family_cache=bool(d.get("family_cache", False)))
         except (KeyError, TypeError, ValueError) as e:
             errors.append(f"{where}: missing or bad field ({e})")
             continue
@@ -178,13 +186,20 @@ def load(root: Path) -> Config:
             errors.append(f"mode {name}: engines need {used} GiB together, limit {MEMORY_LIMIT_GIB}")
         if mode.text and not any(mode.text in recipes[r].models for r in mode.engines if r in recipes):
             errors.append(f"mode {name}: text model {mode.text} is not served by its engines")
-        if sum(1 for r in mode.engines if r in recipes and recipes[r].kind == "media") > 1:
-            errors.append(f"mode {name}: at most one media engine")
+        seen = set()
+        for rid in mode.engines:
+            for model in recipes[rid].models if rid in recipes else ():
+                if model in seen:
+                    errors.append(f"mode {name}: ambiguous routing for {model}")
+                seen.add(model)
         modes[name] = mode
     if not modes:
         errors.append("config/modes.yaml: no modes")
-    if sum(1 for m in modes.values() if m.coding) > 1:
-        errors.append("config/modes.yaml: only one coding mode")
+    if sum(1 for m in modes.values() if m.coding) != 1:
+        errors.append("config/modes.yaml: exactly one coding-authorised text mode is required")
+    cached = {rid for m in modes.values() for rid in m.engines if rid in recipes and recipes[rid].family_cache}
+    if len(cached) > 1:
+        errors.append("only one active family-cache engine is supported by the shared media planner")
 
     td = _load_yaml(root / "config/tiers.yaml")
     tiers: dict[str, Tier] = {}
@@ -214,7 +229,7 @@ def load(root: Path) -> Config:
             affinity_skip_budget=int(sd.get("affinity_skip_budget", 3)),
             preempt_class=int(sd.get("preempt_class", 3)),
             job_timeout_s={k: int(v) for k, v in sd["job_timeout_s"].items()},
-            coding_hold_s=int(md.get("coding_hold_s", 1800)),
+            coding_hold_s=int(md.get("text_hold_s", md.get("coding_hold_s", 1800))),
             idle_return_s=int(md.get("idle_return_s", 3600)),
             default_mode=md.get("default_mode", ""),
             stream_grace_s=int(md.get("stream_grace_s", 60)),
@@ -223,11 +238,22 @@ def load(root: Path) -> Config:
             meta_days=int(sd.get("meta_days", 365)),
             thermal_start_below_c=float(sd.get("thermal", {}).get("start_below_c", 80)),
             thermal_pause_c=float(sd.get("thermal", {}).get("pause_c", 92)),
+            text_grace_s=int(md.get("text_grace_s", 300)),
+            family_settle_s=int(sd.get("family_settle_s", 60)),
+            family_min_stay_s=int(sd.get("family_min_stay_s", 120)),
+            family_max_wait_s={int(k): int(v) for k, v in sd.get("family_max_wait_s", {1: 300, 2: 900, 3: 2700}).items()},
+            batch_max_items=int(sd.get("batch_max_items", 100)),
         )
     except (KeyError, TypeError, ValueError, AttributeError) as e:
         raise ConfigError("\n".join(errors + [f"config/scheduler.yaml: missing or bad field ({e})"]))
     if not sched.thermal_start_below_c < sched.thermal_pause_c:
         errors.append("config/scheduler.yaml: thermal.start_below_c must be below thermal.pause_c")
+    if min(sched.text_grace_s, sched.coding_hold_s, sched.family_settle_s, sched.family_min_stay_s) < 0:
+        errors.append("scheduler timings must be nonnegative")
+    if set(sched.family_max_wait_s) != {1, 2, 3} or any(v <= 0 for v in sched.family_max_wait_s.values()):
+        errors.append("family_max_wait_s needs positive P1, P2 and P3 values")
+    if not 1 <= sched.batch_max_items <= 100:
+        errors.append("batch_max_items must be 1..100")
     if sched.default_mode not in modes:
         errors.append(f"config/modes.yaml: default_mode {sched.default_mode!r} is not a mode")
     for k in JOB_KINDS:
@@ -241,6 +267,8 @@ def load(root: Path) -> Config:
 
 def _check_recipe(r: Recipe) -> list[str]:
     e = []
+    if r.pause not in ("checkpoint", "finish"):
+        e.append("pause must be checkpoint or finish")
     if r.kind not in ("text", "media"):
         e.append("kind must be text or media")
     for c in r.capabilities:

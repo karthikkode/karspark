@@ -42,7 +42,7 @@ class Karspark:
     """One client per project key. Thread-safe (httpx.Client). Retries connection errors and 429/502/503
     with backoff; job submissions carry an Idempotency-Key, so a retry never creates a duplicate."""
 
-    def __init__(self, api_key: str | None = None, base_url: str | None = None, *, timeout: float = 600,
+    def __init__(self, api_key: str | None = None, base_url: str | None = None, *, timeout: float = 1800,
                  retries: int = 5, http: httpx.Client | None = None):
         api_key = api_key or os.environ.get("KARSPARK_API_KEY")
         if not api_key:
@@ -129,6 +129,8 @@ class Karspark:
         for k in ("reference_images", "images"):
             if k in body:
                 body[k] = [self._input(v) for v in body[k]]
+        if "voice" in body and body["voice"] != "narrator-male":
+            body["voice"] = self._input(body["voice"])
         key = idempotency_key or uuid.uuid4().hex
         return Job(self, self.request("POST", "/v1/jobs", json=body, headers={"Idempotency-Key": key}))
 
@@ -138,8 +140,34 @@ class Karspark:
         refs = list(reference_images) if reference_images else None
         return self.submit("image", prompt=prompt, size=size, reference_images=refs, model=model, **kw)
 
+    def submit_batch(self, jobs: Iterable[dict], *, idempotency_key: str | None = None) -> list["Job"]:
+        """Atomically submit ready, independent jobs. Local inputs are uploaded before publication.
+
+        Reuse the batch key on retries. Its payload must be identical; response order matches input order.
+        """
+        items = []
+        for original in jobs:
+            body = {k: v for k, v in original.items() if v is not None}
+            for key in ("image", "video", "first_frame", "last_frame", "mask"):
+                if key in body:
+                    body[key] = self._input(body[key])
+            if "voice" in body and body["voice"] not in ("narrator-male", "narrator-female"):
+                body["voice"] = self._input(body["voice"])
+            for key in ("reference_images", "images"):
+                if key in body:
+                    body[key] = [self._input(v) for v in body[key]]
+            items.append(body)
+        result = self.request("POST", "/v1/jobs/batch", json={"jobs": items},
+                              headers={"Idempotency-Key": idempotency_key or uuid.uuid4().hex})
+        return [Job(self, row) for row in result["data"]]
+
     def layers(self, image: Input, *, layers: int = 4, prompt: str | None = None, **kw) -> "Job":
         return self.submit("layers", image=image, layers=layers, prompt=prompt, **kw)
+
+    def speech(self, text: str, *, model: str | None = None, voice: Input = "narrator-male",
+               voice_text: str | None = None, **kw) -> "Job":
+        """IndexTTS by default; Fish needs model='fish-drama-3', reference voice and exact voice_text."""
+        return self.submit("speech", text=text, model=model, voice=voice, voice_text=voice_text, **kw)
 
     def video(self, prompt: str, *, first_frame: Input | None = None, last_frame: Input | None = None,
               duration: float = 5, size: str | None = None, audio: str = "none", **kw) -> "Job":
@@ -169,8 +197,7 @@ class Karspark:
 
     def text_job(self, prompt: str | None = None, *, messages: list | None = None,
                  images: Iterable[Input] | None = None, json_schema: dict | None = None, **kw) -> "Job":
-        """Long text as a pausable job (pause keeps the partial text; resume continues it). images: the creative
-        planner can see them. json_schema: the answer is JSON matching it (enforced while decoding)."""
+        """Long text as a pausable job (pause keeps the partial text; resume continues it). images are forwarded to Flash-Next (owner/coding only). json_schema: the answer is JSON matching it (enforced while decoding)."""
         return self.submit("text", prompt=prompt, messages=messages, images=list(images) if images else None,
                            json_schema=json_schema, **kw)
 

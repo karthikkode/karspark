@@ -4,6 +4,7 @@ The request log lives in its own database (auditlog.py) so heavy logging never c
 """
 from __future__ import annotations
 
+import asyncio
 import json
 from pathlib import Path
 
@@ -81,6 +82,7 @@ class DB:
     def __init__(self, path: Path):
         self.path = path
         self.conn: aiosqlite.Connection | None = None
+        self.lock = asyncio.Lock()
 
     async def open(self):
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -97,16 +99,40 @@ class DB:
             await self.conn.close()
 
     async def all(self, sql, args=()):
-        async with self.conn.execute(sql, args) as cur:
-            return await cur.fetchall()
+        async with self.lock:
+            async with self.conn.execute(sql, args) as cur:
+                return await cur.fetchall()
 
     async def one(self, sql, args=()):
-        async with self.conn.execute(sql, args) as cur:
-            return await cur.fetchone()
+        async with self.lock:
+            async with self.conn.execute(sql, args) as cur:
+                return await cur.fetchone()
 
     async def run(self, sql, args=()):
-        await self.conn.execute(sql, args)
-        await self.conn.commit()
+        async with self.lock:
+            try:
+                await self.conn.execute(sql, args)
+                await self.conn.commit()
+            except BaseException:
+                await self.conn.rollback()
+                raise
+
+    async def publish_jobs(self, rows, manifest=None):
+        """Publish every row and retry manifest in one transaction; readers cannot see a partial batch."""
+        async with self.lock:
+            await self.conn.execute("BEGIN IMMEDIATE")
+            try:
+                for row in rows:
+                    cols = ", ".join(row)
+                    await self.conn.execute(f"INSERT INTO jobs ({cols}) VALUES ({','.join('?' for _ in row)})",
+                                            [_enc(k, v) for k, v in row.items()])
+                if manifest:
+                    key, value = manifest
+                    await self.conn.execute("INSERT INTO kv (k,v) VALUES (?,?)", (key, json.dumps(value)))
+                await self.conn.commit()
+            except BaseException:
+                await self.conn.rollback()
+                raise
 
     async def insert(self, table, row: dict):
         cols = ", ".join(row)

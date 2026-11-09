@@ -1,5 +1,9 @@
 # Telugu-specific caption audit
 
+**Inactive in candidate core r30:** retained recipe and weights for history, in no active mode and not
+callable through core. Dedicated legacy modes are retired. Measurements and descriptions below are
+historical; restoring this recipe needs a separate routing/memory review. See [registry](../../docs/registry.md).
+
 Model vasista22/whisper-telugu-small at 717212f9c4c16a78a86ddcb98f93c7f73ef8a5cc.
 Weights: ~/models/audio/whisper-telugu-small. Convert pytorch_model.bin to
 model.safetensors using scripts/convert-weights.sh with weights_only loading.

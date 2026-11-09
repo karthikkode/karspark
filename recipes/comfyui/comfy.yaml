@@ -6,12 +6,14 @@ kind: media
 capabilities: [image, layers, video, upscale_image, upscale_video, speech, remove_background, depth, inpaint]
 models: [flux2-dev, flux3-klein, qwen-image-layered, ltx-2.5, seedvr2-7b, seedvr2-7b-sharp, seedvr2-3b, flux2-refine, esrgan-anime, esrgan-animevideo, indextts-2.5, birefnet, da3-mono-large, lama]
 port: 10020
-memory_gib: 75           # LTX-2.5 + Gemma TE ~40 GB, FLUX.2 ~34 GB; ComfyUI holds one family at a time (core calls /v1/free between families)
+memory_gib: 50           # candidate co-resident budget; live validation required before release
 slots: 1
+pause: checkpoint
+family_cache: true
 load_timeout_s: 600
 stop_timeout_s: 30
 run: |
-  --gpus all --ipc host --shm-size 16g --memory 82g --memory-swap 82g
+  --gpus all --ipc host --shm-size 16g --memory 50g --memory-swap 50g
   -p 127.0.0.1:${PORT}:8000
   -v ${models}:/models:ro
   -v ${data}/jobs:/jobs

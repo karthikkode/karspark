@@ -1,13 +1,6 @@
-"""Scheduling policy as pure functions of (state, clock), so every rule is unit-tested on a fake clock.
-
-Order of dispatch inside one engine's queue (docs/scheduler.md):
-  1. strict priority class (P0 > P1 > P2 > P3), after aging: a job waiting `age_after_s[c]` in class c
-     moves up one class (never into P0), so nothing starves;
-  2. weighted fair share between keys inside a class (virtual time; tier weight), so one project's flood
-     can't starve another at the same level;
-  3. inside one key: jobs that were preempted first, then FIFO;
-  4. media affinity: among the winning class, a job for the model family ComfyUI already holds may jump
-     ahead of the winner, but the winner can be passed over at most `affinity_skip_budget` times.
+"""Pure scheduling decisions: priority/aging/fair share, shared media family planning and two-mode policy.
+Generic pick/order helpers also serve text slots. plan_media applies time-bounded family affinity across
+all resident media engines; decide_mode applies the owner's text grace and idle hold.
 """
 from __future__ import annotations
 
@@ -25,6 +18,7 @@ class Item:
     created: float
     model: str = ""
     skipped: int = 0
+    engine: str = ""
     preempted: bool = False  # paused by the system: resumes first within its key
 
 
@@ -110,63 +104,85 @@ def should_preempt(running_priority: int, running_preemptions: int, head_class: 
             and running_preemptions < max_preemptions)
 
 
+# ---------------------------------------------------------------- shared media planning
+@dataclass
+class MediaPlan:
+    pick: Pick | None
+    wait_until: float | None = None
+
+
+def plan_media(items: list[Item], now: float, age_after_s: dict[int, int], fair: FairShare,
+               cache_engine: str | None, loaded: str | None, since: float, last_used: float,
+               settle_s: int, min_stay_s: int, max_wait_s: dict[int, int]) -> MediaPlan:
+    """One shared GPU queue. Affinity is bounded by original waiting time, including across classes.
+
+    P0 is never delayed for affinity. Once a family is overdue, ordinary new arrivals cannot extend the
+    current batch. Family residence only delays a replacement while compatible work is available.
+    """
+    if not items:
+        return MediaPlan(None)
+    best = _best(items, now, age_after_s, fair)
+    if aged_class(best, now, age_after_s) == 0:
+        return MediaPlan(Pick(best, "P0"))
+    cached = [i for i in items if i.engine == cache_engine and family(i.model)]
+    overdue = [i for i in cached if now - i.enqueued >= max_wait_s.get(i.priority, float("inf"))]
+    if overdue:
+        winner = min(overdue, key=lambda i: (i.enqueued + max_wait_s[i.priority], i.created, i.id))
+        return MediaPlan(Pick(winner, "family maximum wait reached"))
+    compatible = [i for i in items if i.engine != cache_engine or family(i.model) in (None, loaded)]
+    same_class = [i for i in compatible if aged_class(i, now, age_after_s) == aged_class(best, now, age_after_s)]
+    replacement = best.engine == cache_engine and loaded and family(best.model) not in (None, loaded)
+    if replacement:
+        if same_class:
+            return MediaPlan(Pick(_best(same_class, now, age_after_s, fair), "resident family / engine affinity"))
+        if now < since + min_stay_s and compatible:
+            return MediaPlan(Pick(_best(compatible, now, age_after_s, fair), "minimum family residence"))
+        deadline = min(last_used + settle_s, best.enqueued + max_wait_s.get(best.priority, float("inf")))
+        if now < deadline:
+            return MediaPlan(None, deadline)
+    return MediaPlan(Pick(best, f"P{aged_class(best, now, age_after_s)}; fair share"))
+
+
 # ---------------------------------------------------------------- modes
 @dataclass
 class ModeState:
     current: str
     since: float
-    last_coding: float = 0.0          # last coding request (start of the hold)
-    last_activity: float = 0.0        # last request or running job of any kind
-    pinned_until: float = 0.0         # mode requested with hold_minutes
-    pending: dict | None = None       # {"mode", "key_id", "project", "immediate": bool, "t"}
+    last_coding: float = 0.0  # retained on disk for upgrade compatibility; last text completion
+    last_activity: float = 0.0
+    pinned_until: float = 0.0
+    pending: dict | None = None
+    text_requested_at: float | None = None
 
 
 @dataclass
 class Demand:
-    """What is waiting or running, per mode, in a form the controller can weigh."""
-    waiting: dict[str, list[int]]     # mode -> priority classes of waiting work that only that mode can serve
-    running_here: int                 # jobs/streams running in the current mode
-    coding_waiting: bool              # a coding request is waiting (P0)
+    waiting: dict[str, list[int]]
+    running_here: int
+    coding_waiting: bool
 
 
 def decide_mode(st: ModeState, d: Demand, now: float, coding_mode: str | None, default_mode: str,
-                coding_hold_s: int, idle_return_s: int, sticky: bool = False) -> tuple[str, str] | None:
-    """Returns (target mode, reason) when the box should switch now, else None.
+                coding_hold_s: int, idle_return_s: int, sticky: bool = False,
+                text_grace_s: int = 300) -> tuple[str, str] | None:
+    """Explicit owner control, then text grace, then text idle return. No demand-driven media swaps.
 
-    A sticky current mode (coldcall) never leaves on its own: no coding
-    pull, no demand switch, no idle return. Only an explicit mode request
-    (st.pending, set by POST /v1/mode) moves it: an immediate one (coldcall
-    and owner tiers) at once, any other only when nothing runs here (no live
-    realtime session, job or stream).
+    The runtime maintains text_requested_at while actual demand exists. Queued/running text keeps its
+    mode; content priority never overrides the text hold. A pin does not defeat an automatic text request.
     """
     cur = st.current
-    if sticky:
-        if st.pending and st.pending["mode"] != cur and (st.pending.get("immediate") or not d.running_here):
-            return st.pending["mode"], f"requested by {st.pending.get('project')}"
-        return None
+    if st.pending and st.pending["mode"] != cur and st.pending.get("immediate"):
+        return st.pending["mode"], f"requested by {st.pending.get('project')}"
     if coding_mode and d.coding_waiting and cur != coding_mode:
-        return coding_mode, "coding request (P0)"
-    in_hold = cur == coding_mode and now - st.last_coding < coding_hold_s
-    pinned = now < st.pinned_until
-
-    if st.pending and st.pending["mode"] != cur:
-        if st.pending.get("immediate"):
-            return st.pending["mode"], f"requested by {st.pending.get('project')}"
-        # A request waits out the coding hold and a pin, and never cuts in front of work the current mode
-        # is running or has waiting at the same or a more urgent priority.
-        req_p = st.pending.get("priority", 2)
-        if (not in_hold and not pinned and not d.running_here
-                and not any(p <= req_p for p in d.waiting.get(cur, []))):
-            return st.pending["mode"], f"requested by {st.pending.get('project')}"
-
-    if in_hold or pinned:
+        if st.text_requested_at is not None and now >= st.text_requested_at + text_grace_s:
+            return coding_mode, "text request grace expired"
         return None
-    others = {m: ps for m, ps in d.waiting.items() if m != cur and ps and m != coding_mode}
-    if others and not d.running_here and not d.waiting.get(cur):
-        # Most urgent waiting work first, then the most of it.
-        target = min(others, key=lambda m: (min(others[m]), -len(others[m]), m))
-        return target, f"{len(others[target])} waiting job(s) need {target}"
-    if (cur != default_mode and not d.running_here and not any(d.waiting.values())
-            and now - st.last_activity >= idle_return_s):
-        return default_mode, f"idle {int(now - st.last_activity)}s"
+    if cur == coding_mode:
+        if d.coding_waiting or d.running_here or now < st.pinned_until:
+            return None
+        if now - st.last_coding < coding_hold_s:
+            return None
+        return default_mode, "text idle hold expired"
+    if st.pending and st.pending["mode"] != cur and not d.running_here and now >= st.pinned_until:
+        return st.pending["mode"], f"requested by {st.pending.get('project')}"
     return None

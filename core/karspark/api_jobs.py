@@ -50,6 +50,21 @@ async def list_jobs(request: Request, state: str | None = None, type: str | None
     return {"object": "list", "data": await svc(request).list(p, state, type, mine, limit)}
 
 
+@router.post("/v1/jobs/batch", summary="Submit an atomic batch of independent jobs", openapi_extra={
+    "requestBody": {"required": True, "content": {"application/json": {"schema": {
+        "type": "object", "required": ["jobs"], "properties": {
+            "jobs": {"type": "array", "minItems": 1, "maxItems": 100, "items": {"type": "object"}},
+            "idempotency_key": {"type": "string", "minLength": 1, "maxLength": 256}}}}}},
+    "responses": {"201": {"description": "Batch published atomically"}, "200": {"description": "Idempotent replay"},
+                  "400": {"description": "Invalid batch or indexed job"}, "403": {"description": "Forbidden job"},
+                  "409": {"description": "Batch key payload conflict"}, "429": {"description": "Aggregate quota exceeded"}}})
+async def create_batch(request: Request, p=Depends(principal)):
+    body = await _json(request)
+    views, created = await svc(request).submit_batch(p, body.get("jobs"), log_info(request).get("request_id"),
+                                                    request.headers.get("idempotency-key") or body.get("idempotency_key"))
+    return JSONResponse({"object": "list", "data": views}, status_code=201 if created else 200)
+
+
 @router.post("/v1/jobs/cancel")
 async def cancel_many(request: Request, p=Depends(principal)):
     body = await _json(request) if await request.body() else {}

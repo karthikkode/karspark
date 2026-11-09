@@ -5,53 +5,40 @@ no queue, no priorities, no async jobs, no per-project keys and no request log, 
 the GPU: Flash-Next alone takes ~100 of 121 GiB and ~6 min to load. karspark is now a **black box** that
 other projects call without thinking about GPUs, loading or queues.
 
-## What it guarantees
+## What core owns
 
-1. **One endpoint, one key per project.** OpenAI and Anthropic text APIs, async media jobs, files, MCP.
-   Keys have tiers (owner, critical, standard, batch) that cap priority and set limits and fair shares.
-2. **The GPU follows the work, not the last request.** A *mode* is a set of engines loaded together. The
-   scheduler switches modes on demand, with a coding hold, deferred mode requests and an idle return.
-3. **Nothing is lost.** Media jobs can pause at any sampling step and resume from a checkpoint. Urgent work
-   and mode switches use the same pause. Long text jobs keep their partial output.
-4. **Everything is recorded.** Every request with timings, tokens and bodies (30 days); every job, scheduler
-   and engine event; resource samples.
-
-## Shape
+Core exposes HTTP text APIs, async jobs, atomic batch submission, files, MCP, status and an authenticated
+project view. Tiered keys control priority, quotas and text access. Jobs/files live in SQLite and the
+shared data directory; the request log has a separate database.
 
 ```
- projects / agents ── API key (tiered) ──▶ karspark-core :8080   (the only user-facing service)
-   /v1/chat/completions /v1/messages · /v1/jobs · /v1/files · /v1/mode · /v1/status · /mcp · /ui · /admin
-   ┌───────────────── karspark-core (one asyncio process, in Docker) ───────────────┐
-   │ auth + tiers → rate limits → routes ──▶ scheduler (policy.py) ──▶ engine manager │
-   │ logging service (async writer → logs.db)      jobs + files (karspark.db, WAL)    │
-   └──────────────────────────────────────────────────────────────────────────────────┘
-        mode coding (P0, default)               mode creative
-        └ qwen3.8-flash:vllm-salient ~100 GiB   ├ qwen3.8-27b:vllm  ~36 GiB  (planner LLM, always on)
-                                                └ comfyui:comfy     ~75 GiB  (FLUX.2, Qwen-Layered, LTX-2.5, SeedVR2)
- state: ~/data/karspark.db · ~/data/logs.db · ~/data/jobs/<id>/{in,out,ckpt} · ~/data/files/
+projects / agents → core :8080 → one scheduler → engine manager → loopback engines
+                      │               │
+                 jobs + files    one media GPU reservation
+                      │               │
+                   SQLite     content (default): Fish + ComfyUI
+                              text: Flash-Next
 ```
 
-- **Engines** are containers that core starts through the host's Docker socket. They run detached on fixed
-  ports (`127.0.0.1:<port>` only). Core adopts them after its own restart, so a deploy never reloads a
-  model. Only containers labelled `karspark.recipe=<id>` count as core's.
-- **Async end to end.** Long work is a job: submit, then poll, stream SSE, long-poll or get a webhook.
-  Text keeps the standard synchronous streaming APIs, so OpenAI and Anthropic SDKs and opencode work
-  unchanged. One event loop owns all scheduler state, so it needs no locks and has one SQLite writer.
-- **Media goes through the ComfyUI adapter** (`engines/comfyui/adapter`): one job is one ComfyUI run in a
-  shared job folder. Every graph samples through `KarsparkSampler` (`engines/comfyui/karspark_nodes`). It
-  writes progress each step and checkpoints the latent on a pause. The run continues from that step,
-  skipping finished stages.
+Agents plan with their own model and submit ready independent work. Core routes and groups jobs across
+projects, retains one large ComfyUI family, and enforces bounded family affinity. Fish remains resident;
+utilities also use the shared media reservation. Priority, aging, weighted dispatch fairness and safe
+preemption remain service responsibilities. Queue projections use the same policy as dispatch.
 
-## Scheduling in one paragraph
+Owner-authorised text starts one five-minute content grace, then checkpointable work pauses and Fish
+drains before Flash-Next loads. Text holds while busy and for 30 idle minutes, then returns to content.
+Both text names enforce the same permission. See [modes.md](modes.md) and [scheduler.md](scheduler.md).
 
-Priority classes run P0 > P1 > P2 > P3, capped by the key's tier. Aging promotes waiting work one class
-per `age_after_s`, never into P0. Keys inside a class share by weight (start-time fair queuing). Among
-equals, a job for the model family ComfyUI already holds goes first, within a skip budget. P0/P1 work from
-a tier allowed to preempt pauses a running P3 job, at most 3 times per job, with its progress kept.
-Entering coding mode pauses media and gives text streams 60 s. Coding then holds for 30 min after the last
-coding request. Any key may ask for a mode: owners switch at once; others wait out the hold and running
-work. The full rules are in [scheduler.md](scheduler.md) and [modes.md](modes.md); the code is
-`core/karspark/policy.py`, pure functions tested on a fake clock.
+Engines are detached Docker containers. Core adopts matching recipe hashes and reattaches surviving
+media before new dispatch; changed recipes reload. Only labelled karspark containers are managed.
+A worker connection failure retains the GPU reservation until the backend is confirmed stopped.
+Transactions publish every new batch job and its retry manifest together. Text streams do not survive
+core restarts; durable jobs and supported checkpoints do.
+
+ComfyUI checkpoints sampling steps/stages/chunks. Fish completes short chunks and writes durable WAVs
+and results; it cannot pause mid-chunk. Text-job continuation keeps partial output without claiming an
+identical regenerated token sequence. Every request, job transition, mode switch and resource sample
+remains logged. ACPI thermal limits and the host clock cap remain necessary.
 
 ## Why build it rather than configure something
 
@@ -65,10 +52,11 @@ work. The full rules are in [scheduler.md](scheduler.md) and [modes.md](modes.md
 
 ## Limits to keep in mind
 
-- **Memory is per mode.** Engines in one mode must fit in 115 GiB together (checked at deploy).
-  vLLM/SGLang memory fractions are of the whole 121 GiB.
-- **Switching costs minutes.** Flash-Next loads in ~6 min warm and ~15 cold; creative mode in about 2 min.
-  The scheduler batches by mode for that reason, and ETAs include the measured switch cost.
-- **`model: "text"`** follows the loaded mode and never waits. Naming a model from another mode waits for
-  that mode. Coding models are for coding keys only.
-- **A config change restarts core, not the engines.** Text streams in flight are cut; jobs carry on.
+- Declared mode memory must fit 115 GiB of the whole 121 GiB. Candidate combined content limits need
+  approved real GPU validation; independent historical runs do not prove combined safety.
+- Switching to Flash-Next and back costs minutes. Family replacement and thermal cooling add delays.
+- ETA is nullable when work, loading or text/thermal delay cannot be estimated; it is not an SLA.
+- Coldcall/realtime, Qwen-27B planning and native-audio audit modes are inactive. Retained recipes are not
+  callable until deliberately restored through config, validation and deployment.
+- A core restart interrupts synchronous streams; changed engine recipes can reload models. Deploy through
+  scripts/deploy.sh and obtain approval before restart/model-load testing under AGENTS.md.
