@@ -18,10 +18,10 @@ from pathlib import Path
 import yaml
 
 MEMORY_LIMIT_GIB = 115  # of 121 GiB unified; the OS and desktop need the rest
-CAPABILITIES = ("text", "image", "layers", "video", "upscale_image", "upscale_video", "speech", "asr",
+CAPABILITIES = ("text", "image", "layers", "video", "upscale_image", "upscale_video", "speech", "asr", "transcription",
                 "remove_background", "depth", "inpaint")
 JOB_KINDS = ("text", "image", "layers", "video", "upscale_image", "upscale_video", "remove_background", "depth",
-             "inpaint")
+             "inpaint", "transcription")
 
 
 class ConfigError(Exception):
@@ -110,6 +110,7 @@ class Config:
     tiers: dict[str, Tier]
     sched: SchedulerCfg
     model_index: dict[str, list[str]] = field(default_factory=dict)  # public model -> recipe ids
+    transcription_validated: bool = False  # only the owner may evaluate ASR before accuracy acceptance
 
     def mode_of_model(self, model: str) -> list[str]:
         """Modes in which a public model is served."""
@@ -262,7 +263,8 @@ def load(root: Path) -> Config:
 
     if errors:
         raise ConfigError("\n".join(errors))
-    return Config(recipes=recipes, modes=modes, tiers=tiers, sched=sched, model_index=index)
+    return Config(recipes=recipes, modes=modes, tiers=tiers, sched=sched, model_index=index,
+                  transcription_validated=md.get("transcription_validated") is True)
 
 
 def _check_recipe(r: Recipe) -> list[str]:

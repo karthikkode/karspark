@@ -130,9 +130,18 @@ class FakeComfy:
                 if j["step"] >= self.steps:
                     out = self.data / "jobs" / jid / "out"
                     out.mkdir(parents=True, exist_ok=True)
-                    (out / "image_00001_.png").write_bytes(b"\x89PNG\r\n\x1a\nfake")
+                    if j["body"].get("kind") == "transcription":
+                        language = j["body"]["params"]["language"]
+                        text = "Hello, world." if language == "en" else "హలో వరల్డ్."
+                        (out / "transcript.txt").write_text(text + "\n")
+                        (out / "transcript.json").write_text(json.dumps({"text": text, "language": language,
+                            "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537", "duration_s": 1,
+                            "quality": {"status": "unreviewed", "flags": []}, "timing": "Source windows only"}))
+                        j["outputs"] = [f"{jid}/out/transcript.txt", f"{jid}/out/transcript.json"]
+                    else:
+                        (out / "image_00001_.png").write_bytes(b"\x89PNG\r\n\x1a\nfake")
+                        j["outputs"] = [f"{jid}/out/image_00001_.png"]
                     j["state"] = "succeeded"
-                    j["outputs"] = [f"{jid}/out/image_00001_.png"]
         return httpx.Response(200, json={"state": j["state"], "outputs": j.get("outputs"),
                                          "progress": {"stage": "flux2.0", "step": j["step"], "total": self.steps}})
 

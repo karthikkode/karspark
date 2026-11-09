@@ -48,6 +48,19 @@ pauses the job, and raises `JobFailed` if it fails or is cancelled (`raise_on_fa
 
 Owner-authorised long text you might want to pause: `ks.text_job("write chapter 3 ...").wait().text`.
 
+English/Telugu recorded-audio transcription runs in content mode:
+
+```python
+job = ks.transcribe("recording.wav", language="te").wait()  # en: English; te: Telugu/mixed English
+print(job.text)
+print(job.transcript["quality"])  # raw output remains unreviewed; inspect flags/names/numbers
+job.save("transcript-output")     # transcript.txt and transcript.json
+```
+
+`language` is required. Telugu/mixed output may render English words in Telugu script; English-only
+requests produce Latin-script English. Paths/bytes upload automatically, including transcription
+items in batches. Source windows are not word timestamps. See [the guide](../../docs/transcription.md).
+
 ## The box
 
 `ks.status()`, `ks.queue()`, `ks.models()`, `ks.mode()`, `ks.request_mode("content", hold_minutes=60)`,

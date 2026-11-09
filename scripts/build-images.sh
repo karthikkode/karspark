@@ -33,6 +33,22 @@ prefetch_indextts() {
   [ "$top" = "index-tts-$sha/" ] || { echo "index-tts tarball is not commit $sha" >&2; exit 1; }
 }
 
+prefetch_indic_asr() {
+  prefetch_indextts
+  local rev=e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537
+  local dir="$ROOT/engines/comfyui/.dl/indic-transcribe-core"
+  # Weights/source must first be fetched at the approved revision through fetch-model.sh.
+  # This build only copies small source/licence files; it never initiates a model download.
+  ssh "$HOST" "test \"\$(cat ~/models/audio/indic-transcribe-core/HF_REVISION 2>/dev/null)\" = bodhan-ai/indic-transcribe-core@$rev" \
+    || { echo "Fetch the approved pinned Indic-Transcribe Core checkpoint before building this candidate." >&2; exit 1; }
+  mkdir -p "$dir"
+  scp -q "$HOST:models/audio/indic-transcribe-core/*.py" "$dir/"
+  local f
+  for f in Bodhan_AI_Open_Model_License.md indic-open-license.md README.md HF_REVISION; do
+    scp -q "$HOST:models/audio/indic-transcribe-core/$f" "$dir/$f"
+  done
+}
+
 prefetch_fish_drama3() {
   local dir="$ROOT/engines/fish-drama-3" sha=0f8a12e8a651062fdee9c33a894bdccd3a8513f1
   local archive="$dir/.dl/fish-speech-$sha.tar.gz"
@@ -51,9 +67,9 @@ prefetch_fish_drama3() {
 # tag | build context | prefetch fn | build args
 IMAGES=(
   "karspark/hf-cli:2.2.0-xet1.7.0|engines/hf-cli||"
-  "karspark/core:0.1.0-r32|core|prefetch_core|"
+  "karspark/core:0.1.0-r33|core|prefetch_core|"
   "karspark/bench:4|bench||"
-  "karspark/comfyui:0.42.4-r16|engines/comfyui|prefetch_indextts|"
+  "karspark/comfyui:0.42.4-r17|engines/comfyui|prefetch_indic_asr|"
   "karspark/fish-drama-3:3.0.0-r13|engines/fish-drama-3|prefetch_fish_drama3|"
   "karspark/vllm-salient:2026-10-14-77154ca6|engines/vllm-salient/upstream||BASE=vllm/vllm-openai@sha256:a7deff2c216def98c193352aca50fb03a2ee29231355b3033dc3789009f6d23e"
 )

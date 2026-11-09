@@ -126,6 +126,8 @@ class Karspark:
         for k in ("image", "video", "first_frame", "last_frame", "mask"):
             if k in body:
                 body[k] = self._input(body[k])
+        if type == "transcription" and "audio" in body:
+            body["audio"] = self._input(body["audio"])
         for k in ("reference_images", "images"):
             if k in body:
                 body[k] = [self._input(v) for v in body[k]]
@@ -151,6 +153,8 @@ class Karspark:
             for key in ("image", "video", "first_frame", "last_frame", "mask"):
                 if key in body:
                     body[key] = self._input(body[key])
+            if (body.get("type") or body.get("kind")) == "transcription" and "audio" in body:
+                body["audio"] = self._input(body["audio"])
             if "voice" in body and body["voice"] not in ("narrator-male", "narrator-female"):
                 body["voice"] = self._input(body["voice"])
             for key in ("reference_images", "images"):
@@ -168,6 +172,10 @@ class Karspark:
                voice_text: str | None = None, **kw) -> "Job":
         """IndexTTS by default; Fish needs model='fish-drama-3', reference voice and exact voice_text."""
         return self.submit("speech", text=text, model=model, voice=voice, voice_text=voice_text, **kw)
+
+    def transcribe(self, audio: Input, *, language: str, **kw) -> "Job":
+        """English (en) or Telugu/mixed English (te); native-script transcript.txt and transcript.json."""
+        return self.submit("transcription", audio=audio, language=language, **kw)
 
     def video(self, prompt: str, *, first_frame: Input | None = None, last_frame: Input | None = None,
               duration: float = 5, size: str | None = None, audio: str = "none", **kw) -> "Job":
@@ -308,9 +316,21 @@ class Job:
         return self._ks.request("GET", f"/v1/jobs/{self.id}/events")["data"]
 
     @property
+    def transcript(self) -> dict | None:
+        """Structured successful ASR output: raw text, quality flags, provenance and source windows."""
+        if self.kind == "transcription" and self.state == "succeeded":
+            output = next((o for o in self.data.get("outputs") or [] if o.get("name") == "transcript.json"), None)
+            if output:
+                return self._ks.request("GET", output["url"])
+        return None
+
+    @property
     def text(self) -> str | None:
-        """The answer of a finished text job."""
+        """The answer of a text job, or downloaded UTF-8 text of a successful transcription."""
         outs = self.data.get("outputs") or []
+        if self.kind == "transcription" and self.state == "succeeded":
+            transcript = self.transcript
+            return transcript.get("text") if transcript else None
         return outs[0].get("text") if outs else None
 
     def save(self, dest: os.PathLike | str = ".") -> list[Path]:

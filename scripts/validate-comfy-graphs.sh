@@ -5,7 +5,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 HOST="${1:-spark}"
-IMAGE="$(sed -n 's/^.*\(karspark\/comfyui:[^ ]*\).*$/\1/p' "$ROOT/recipes/comfyui/comfy.yaml" | head -1)"
+IMAGE="${KARSPARK_COMFY_CHECK_IMAGE:-$(sed -n 's/^.*\(karspark\/comfyui:[^ ]*\).*$/\1/p' "$ROOT/recipes/comfyui/comfy.yaml" | head -1)}"
 E="$ROOT/engines/comfyui"
 ssh "$HOST" 'rm -rf ~/scratch/.comfy-check && mkdir -p ~/scratch/.comfy-check'
 tar -C "$E" -cf - adapter tools karspark_nodes extra_model_paths.yaml | ssh "$HOST" 'tar -C ~/scratch/.comfy-check -xf -'

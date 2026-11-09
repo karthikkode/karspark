@@ -43,6 +43,11 @@ audio=sfx, which adds effects, never narration. Generate speech separately and m
 generate_speech defaults to IndexTTS-2.5 (built-in narrator-male or a reference). Explicit fish-drama-3
 needs 1..700 text characters, uploaded voice and its exact voice_text (up to 4000 chars) per chunk. Fish
 finishes a chunk before yielding. Small helper jobs also use the shared GPU slot.
+transcribe_audio accepts an uploaded audio file and explicit language en (English output) or te
+(Telugu/mixed English, native Telugu script). It queues in content mode. Outputs are transcript.txt and
+transcript.json with raw text, chunk provenance and quality flags. Completed inference is not verified
+transcript accuracy. Inspect flags, names, numbers and missing phrases before downstream editing;
+chunk windows are not word alignment. Do not translate or rewrite the raw transcript to guess words.
 Draft small and upscale only keepers. Fix seeds when editing prompts. Klein copies reference composition:
 attach a character only if they belong in that shot; for clean anime avoid painterly/watercolor/texture,
 use smooth flat cel colours, crisp line art, no grain, no paper texture.
@@ -195,6 +200,15 @@ def build_mcp(k) -> MCPServer:
                                  "top_p": top_p, "top_k": top_k, "epsilon_cutoff": epsilon_cutoff, "fp32_encoder": fp32_encoder,
                                  "idempotency_key": idempotency_key}, wait_s)
 
+    @mcp.tool(description="Transcribe recorded English or Telugu–English mixed speech with Indic-Transcribe Core. "
+                          "Required language: en for English in Latin script; te for Telugu/mixed English in native "
+                          "Telugu script. audio is an uploaded file_id. Returns transcript.txt/json, raw text and "
+                          "quality flags; chunk windows are not word timestamps. Shares the content media queue.")
+    async def transcribe_audio(ctx: Context, audio: str, language: str, priority: int | None = None,
+                               idempotency_key: str | None = None, wait_s: float = 50):
+        return await media(ctx, {"type": "transcription", "audio": audio, "language": language,
+                                 "priority": priority, "idempotency_key": idempotency_key}, wait_s)
+
     @mcp.tool(description="Upload a file (base64) for use as an input; returns its file_id.")
     async def upload_file(ctx: Context, name: str, data_base64: str) -> dict:
         import base64
@@ -324,6 +338,18 @@ def _preview(raw: bytes, mime: str):
 
 async def _result(k, p, view):
     """A finished image job -> small preview images + the job (full size at outputs[].url); otherwise the job."""
+    if view["state"] == "succeeded" and view["kind"] == "transcription":
+        for output in view.get("outputs") or []:
+            if output.get("name") == "transcript.json":
+                f = await k.files.get(p, output["file_id"])
+                if f["size"] <= INLINE_BUDGET:
+                    transcript = json.loads(k.files.path(f).read_text())
+                    summary = {key: transcript[key] for key in
+                               ("text", "language", "model_revision", "duration_s", "quality", "timing")}
+                    combined = {**view, "transcription": summary}
+                    if len(json.dumps(combined, ensure_ascii=True).encode()) <= INLINE_BUDGET:
+                        return combined
+                return {**view, "note": "Full transcript is in outputs[].url; it exceeds the inline reply budget."}
     if view["state"] == "succeeded" and view["kind"] in ("image", "layers", "upscale_image"):
         blocks = []
         total = 0

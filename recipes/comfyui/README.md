@@ -1,20 +1,22 @@
-# comfyui (images, layers, video, speech)
+# comfyui (images, layers, video, speech, transcription)
 
-One container, `karspark/comfyui:0.42.4-r16` ([engine](../../engines/comfyui/README.md)), serves every
+One container, `karspark/comfyui:0.42.4-r17` ([engine](../../engines/comfyui/README.md)), serves every
 diffusion model. Weights are read-only from `~/models` via `extra_model_paths.yaml`. The graphs live in
 [workflows.py](../../engines/comfyui/adapter/workflows.py). Each one is the official ComfyUI template
 for that model, flattened, and checked with `scripts/validate-comfy-graphs.sh`.
 
-Status: r16 is the content-mode runtime beside Fish. It fixes repeated thermal pauses so a completed
-sampler step is checkpointed with the updated latent and next step. Core r32 serializes all media
+Status: r17 adds an on-demand English/Telugu ASR worker beside the existing content families. It retains
+r16's completed-step thermal checkpoints. Core r33 serializes all media
 preparation/inference and frees idle ComfyUI weights before Fish allocation. The recipe declares a
 **50 GiB admission budget/cap**. Live results and limits are in
 [content-validation.md](../../docs/content-validation.md); the older r15 timings below are historical.
+The transcription addition and validation limits are in [transcription.md](../../docs/transcription.md).
 
 ## Models
 
 | model (`"model"`) | what | weights | revision |
 |---|---|---|---|
+| `indic-transcribe-core` | English or Telugu/mixed recorded audio to raw native-script text/JSON; on-demand worker, not a graph | `bodhan-ai/indic-transcribe-core` → `~/models/audio/indic-transcribe-core` | `e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537` |
 | `flux2-dev` | FLUX.2 [dev] NVFP4 (pure). Default: Turbo LoRA v2 at 12 steps. Up to 6 reference images for character consistency | `black-forest-labs/FLUX.2-dev-NVFP4` → `~/models/image/flux2-dev-nvfp4`; Mistral-3 FP4 TE, Turbo LoRA, VAE from `Comfy-Org/flux2-dev` → `~/models/image/flux2-dev-comfy` | `142b87e7`, `ed33133c` |
 | `flux3-klein` | FLUX 3 Image Klein, 5.6B distilled, NVFP4, 16 steps, CFG 1. Up to 6 reference images (`ReferenceMultiLatent`). ~3.5x faster than `flux2-dev` with the same character identity; line art a little softer. It copies a reference into every shot, so pass the sheet only to shots that show the character. Prompts with "painterly", "watercolor" or "texture" come out blotchy and grainy; ask for "smooth flat cel colours, crisp line art, no grain" | `black-forest-labs/flux-3-image-klein-comfy` → `~/models/image/flux3-klein-comfy` (NVFP4 diffusion model, `qwen3vl_4b` int8 TE); VAE from `flux2-dev` | `feef60b0` |
 | `qwen-image-layered` | splits an image into RGBA layers (input for the parallax pipeline). fp8mixed | `Comfy-Org/Qwen-Image-Layered_ComfyUI` → `~/models/image/qwen-image-layered-comfy`; Qwen2.5-VL 7B fp8 TE from `Comfy-Org/Qwen-Image_ComfyUI` → `~/models/image/qwen-image-te` | `02130716`, `1f12b17b` |

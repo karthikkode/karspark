@@ -46,6 +46,7 @@ with `wait_job`.
 | `generate_video(prompt, first_frame?, last_frame?, duration=5, size="1280x720", fps=24, audio="none", seed?, priority?, wait_s=50)` | LTX-2.5; the frames choose t2v, i2v or first-to-last; `audio="sfx"` for sound effects only |
 | `upscale_video(video, model="seedvr2-3b", scale=2, priority?, wait_s=50)` | SeedVR2 (`seedvr2-7b` for hero shots); `esrgan-anime` for anime: clean lines, fast, `scale=3` takes 720p to 4K (clips under ~8 s); `esrgan-animevideo` ~10x faster, softer |
 | `generate_speech(text, voice="narrator-male", model?, voice_text?, lang="EN", pause_ms=600, seed?, priority?, wait_s=50)` | IndexTTS-2.5 → WAV (22.05 kHz mono). `voice` is a built-in name or the `file_id` of a clip to clone. The only source of voices: videos stay silent, so mux the narration on afterwards |
+| `transcribe_audio(audio, language, priority?, idempotency_key?, wait_s=50)` | Indic-Transcribe Core; `en` for English, `te` for Telugu/mixed English. Raw transcript and quality metadata; source windows are not word timestamps. See [transcription.md](transcription.md) |
 | every generation tool | also takes `idempotency_key`: a repeated call returns the same job |
 | `upload_file(name, data_base64)` | returns a `file_id` to pass as any image, video or audio input |
 

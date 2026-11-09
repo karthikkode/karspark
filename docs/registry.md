@@ -4,7 +4,7 @@ Endpoint: **http://100.101.249.74:8080**. Core is the only public service; engin
 
 ## Release state (2026-11-09)
 
-Core **r32**, Fish **r13** and ComfyUI **r16** implement the content-first service. The active modes
+Core **r33**, Fish **r13** and ComfyUI **r17** implement the content-first service with English/Telugu ASR. The active modes
 are `content` (default) and owner-authorised `text`. The co-resident memory gate is enabled from the
 corrected live measurements below. The real 30-minute text hold, deployment adoption and automatic
 return passed: core began returning at 17:06:23.636 IST and content was ready at 17:12:40.389 IST.
@@ -22,13 +22,25 @@ Every media workload shares one GPU reservation. Core frees the idle ComfyUI fam
 inference and waits for 60 GiB available whole-box memory; Fish releases transient allocations between
 chunks. A failed eviction or uncertain backend stop blocks further media execution.
 
+## Transcription addition (2026-11-09)
+
+Bodhan AI / AI4Bharat **Indic-Transcribe Core**, pinned to
+`e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537`, is downloaded under
+`~/models/audio/indic-transcribe-core` and served on demand by the existing ComfyUI recipe. English
+and Telugu/mixed English share the media reservation. No Whisper route or third mode was restored.
+The trial validation uses 70 human-read public clips (782 s), exact preprocessing/chunk checks,
+live checkpoint/cancel/error tests and ASR→LTX→Fish→ASR handoffs. Sampled whole-box peak: 96.02 GiB;
+hottest zone: 67.8 C. This is sample validation for the owner's trial, not universal accuracy approval.
+See [usage](transcription.md), [results and limits](transcription-validation.md) and
+[selection/design](plans/transcription.md).
+
 ## Active recipes
 
 | recipe | models | port | runtime | measurements / behavior |
 |---|---|---|---|---|
 | qwen3.8-flash:vllm-salient | qwen3.8-flash, alias text | 10011 | karspark/vllm-salient:2026-10-14-77154ca6 | 100 GiB budget; historical ~265 s load; owner/coding access |
 | fish-drama-3:speech | fish-drama-3 | 10054 | karspark/fish-drama-3:3.0.0-r13 | finish-only chunks, disabled reference cache, durable WAV/results, scratch cleanup; 1–700 text characters and reference ≤180 s |
-| comfyui:comfy | FLUX.2, FLUX 3 Klein, Qwen layers, LTX-2.5, SeedVR2, ESRGAN, IndexTTS-2.5, BiRefNet, DA3, LaMa | 10020 | karspark/comfyui:0.42.4-r16 | 50 GiB budget; one large family; checkpoint progress survives repeated thermal pauses |
+| comfyui:comfy | FLUX.2, FLUX 3 Klein, Qwen layers, LTX-2.5, SeedVR2, ESRGAN, IndexTTS-2.5, BiRefNet, DA3, LaMa, Indic-Transcribe Core | 10020 | karspark/comfyui:0.42.4-r17 | 50 GiB budget; one family; on-demand ASR/TTS workers stop on eviction |
 
 Corrected r32/r13 co-resident measurements: LTX 1280×704, 5 s/24 fps with sound effects took 125.95 s
 with 98.12 GiB whole-box peak; Fish with a 176.03-second FP32 reference and 700 characters took 103.35 s
@@ -68,6 +80,7 @@ no claim is made that only the current image tags remain on the box.
 
 | weights | dir | size | for |
 |---|---|---|---|
+| `bodhan-ai/indic-transcribe-core@e083ab7d` | `~/models/audio/indic-transcribe-core` | 4.89 GB selected files | `comfyui:comfy` transcription worker |
 | `nvidia/Qwen3.8-Flash-Next-NVFP4@fc694b54` | `~/models/llm/qwen3.8-flash-next-nvfp4` | 132.7 GB | `qwen3.8-flash:vllm-salient` |
 | `Qwen/Qwen3-0.6B@c1899de2` | `~/models/llm/qwen3-0.6b` | 1.5 GB | `qwen3-0.6b:vllm` |
 | `unsloth/Qwen3.8-27B-NVFP4@f0b7c9e7` | `~/models/llm/qwen3.8-27b-nvfp4` | 23.4 GB | `qwen3.8-27b:vllm` (downloaded 2026-10-23) |
@@ -92,8 +105,8 @@ no claim is made that only the current image tags remain on the box.
 
 ## Images and build sources
 
-Core r32 comes from `core/Dockerfile`; Fish r13 from `engines/fish-drama-3/Dockerfile` (pinned
-upstream source). ComfyUI r16 comes from `engines/comfyui/Dockerfile`; Flash-Next keeps its existing
+Core r33 comes from `core/Dockerfile`; Fish r13 from `engines/fish-drama-3/Dockerfile` (pinned
+upstream source). ComfyUI r17 comes from `engines/comfyui/Dockerfile`; Flash-Next keeps its existing
 vllm-salient image. `scripts/build-images.sh` records exact active build tags. Archived audio/voice
 images remain historical artifacts and are not built as part of this deployment. Nothing is installed
 on the host. See the recipe/engine READMEs for revisions and upstream sources.

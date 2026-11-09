@@ -43,6 +43,7 @@ the owner's text session takes precedence. One project cannot hold an endless fa
 |---|---|
 | images | `generate_image`: `flux2-dev` default; `flux3-klein` is faster for iterations |
 | narration | `generate_speech`: `indextts-2.5` default; explicitly `fish-drama-3` for Drama 3 cloning |
+| transcription | `transcribe_audio`: `indic-transcribe-core`, required `language=en` or `te` (Telugu/mixed English) |
 | video | `generate_video`: `ltx-2.5`; no frames = t2v, first frame = i2v, first + last = transition |
 | layers | `split_layers`: `qwen-image-layered` |
 | upscale | `upscale_image`, `upscale_video`: SeedVR2, ESRGAN or FLUX refine where supported |
@@ -53,6 +54,12 @@ Fish requires `text` (1–700 characters per chunk), an uploaded voice recording
 finishes each chunk before yielding; there is no mid-chunk pause guarantee. IndexTTS retains its built-in
 `narrator-male` voice and existing cloning parameters. Videos are silent by default; `audio="sfx"` adds
 sound effects, never a narrator. Mix narration externally.
+
+Transcription returns raw text plus `transcript.json` with quality flags and source windows. English
+requests produce Latin-script English; Telugu/mixed requests may render English words in Telugu.
+Inspect names, numbers, omissions and flags before downstream edits. Windows are not word alignment;
+`quality.status=unreviewed` is not calibrated confidence. A model marked `validation_only` is owner-only
+(503 for project keys). See [transcription.md](transcription.md) for the contract and validation limits.
 
 Inputs are file IDs, karspark file URLs or base64. External URLs are not downloaded. Outputs are file
 records/URLs owned by the submitting key; download retained results before expiration (standard 7 days).

@@ -61,6 +61,17 @@ async def test_sdk_image_layers_text_and_control(served, tmp_path):
         voice = b"RIFF\x24\x00\x00\x00WAVEfmt " + b"\0" * 64
         speech = ks.speech("Hello", model="fish-drama-3", voice=voice, voice_text="Reference")
         assert speech.wait(timeout=10).model == "fish-drama-3"
+        env.clock.advance(61)
+        env.k.cfg.transcription_validated = True
+        transcript = ks.transcribe(voice, language="te").wait(timeout=10)
+        assert transcript.text == "హలో వరల్డ్."
+        assert transcript.transcript["quality"]["status"] == "unreviewed"
+        pair = ks.submit_batch([{"type": "transcription", "audio": voice, "language": "en"},
+                                {"type": "video", "prompt": "silent clip", "audio": "none"}],
+                               idempotency_key="sdk-asr-video")
+        assert pair[0].wait(timeout=10).text == "Hello, world."
+        env.clock.advance(61)
+        assert pair[1].wait(timeout=10).state == "succeeded"  # video's audio enum was not treated as a file
         return ks
 
     ks = await asyncio.to_thread(flow)

@@ -57,7 +57,7 @@ docs/registry.md      what is deployed, measured numbers, status
 
 ```yaml
 kind: text | media
-capabilities: [text]                 # or image, layers, video, upscale_image, upscale_video, speech,
+capabilities: [text]                 # or image, layers, video, upscale_image, upscale_video, speech, transcription,
                                      # remove_background, depth, inpaint
 models: [qwen3.8-27b]                # public names it serves
 served_name: qwen3.8-27b             # what the backend calls it (text)
@@ -127,3 +127,10 @@ admission are delivered to the accepted run. An acknowledgement of “not runnin
 Deploy runs the core tests, CPU graph/sampler checks and Fish lifecycle checks against the built image
 without mounting a Docker socket or loading a GPU model. Live release evidence belongs in
 [content-validation.md](content-validation.md) and its linked machine-readable record.
+
+Gated downloads use `HF_TOKEN` from `~/core/env` (legacy token files are read only as fallback);
+the downloader passes it through the process environment, never a literal argument or extra secret
+file. Successful downloads record `HF_REVISION` beside their weights. The ASR image build checks that
+marker before copying the pinned, inspected implementation and notices. Transcription adds an
+on-demand worker to the existing content recipe, not an extra mode or public service. Its separate
+`transcription_validated` gate and measured limits are documented in [transcription.md](transcription.md).

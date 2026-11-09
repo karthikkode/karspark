@@ -6,7 +6,7 @@ If it isn't in this repo, it isn't supposed to be on the Spark.
 ## One service for every model
 
 ```
-http://100.101.249.74:8080/v1     OpenAI + Anthropic text APIs, /v1/jobs (images, layers, video, upscaling), /v1/files
+http://100.101.249.74:8080/v1     text APIs, /v1/jobs (images, speech, transcription, video, utilities), /v1/files
 http://100.101.249.74:8080/mcp    the `karspark` MCP server (Streamable HTTP)
 http://100.101.249.74:8080/ui     live dashboard: mode, engines, queue, jobs
 Authorization: Bearer <project key>          (or x-api-key: <key> for Anthropic SDKs)
@@ -19,11 +19,13 @@ every request. Start here: [docs/integrating.md](docs/integrating.md).
 Each project gets its own key and tier (`scripts/karspark-keys create <project> <tier>`). Secrets stay
 in the Spark's `~/core/env` or the calling project's secret store; never print or commit the owner's key.
 
-Candidate r30 has **content** (default: Fish + ComfyUI, one shared media GPU slot) and **text** (Flash-Next,
+Core r33 has **content** (default: Fish + ComfyUI, one shared media GPU slot) and **text** (Flash-Next,
 owner/coding permission). Core owns family batching and scheduling. Authorised text starts a five-minute
 grace, then text returns to content after a 30-minute idle hold. Agents use their own model for planning.
 Atomic `POST /v1/jobs/batch`, MCP `submit_batch` and SDK `submit_batch` accept ready independent work.
 See [modes](docs/modes.md) for the migration and combined-memory release gate.
+English and Telugu–English recorded-audio transcription uses Indic-Transcribe Core in content mode;
+see [the guide](docs/transcription.md) and [sample results/limits](docs/transcription-validation.md).
 
 What's deployed: [docs/registry.md](docs/registry.md).
 

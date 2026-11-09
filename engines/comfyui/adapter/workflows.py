@@ -92,6 +92,7 @@ VOICES_DIR = "/models/audio/indextts-voices"
 VOICES = {"narrator-male": "narrator-male.wav"}
 SPEECH_LANGS = ("EN", "ZH", "JA", "ES", "FR", "DE", "KO", "YUE")
 MAX_SPEECH_CHARS = 20000
+TRANSCRIPTION_REVISION = "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537"
 
 # Public model names per job type; the first is the default.
 MODELS = {
@@ -101,6 +102,7 @@ MODELS = {
     "upscale_image": ["seedvr2-7b", "seedvr2-7b-sharp", "seedvr2-3b", "flux2-refine", "esrgan-anime", "esrgan-animevideo"],
     "upscale_video": ["seedvr2-3b", "seedvr2-7b", "seedvr2-7b-sharp", "esrgan-anime", "esrgan-animevideo"],
     "speech": ["indextts-2.5"],
+    "transcription": ["indic-transcribe-core"],
     "remove_background": ["birefnet"],
     "depth": ["da3-mono-large"],
     "inpaint": ["lama"],
@@ -141,13 +143,24 @@ def build(kind, params, inputs, ctx):
     builders = {"image": build_image, "layers": build_layers, "video": build_video,
                 "upscale_image": build_upscale_image, "upscale_video": build_upscale_video,
                 "speech": build_speech, "remove_background": build_remove_background, "depth": build_depth,
-                "inpaint": build_inpaint}
+                "inpaint": build_inpaint, "transcription": build_transcription}
     if kind not in builders:
         raise WorkflowError(f"unknown job type {kind!r}")
     model = params.get("model") or MODELS[kind][0]
     if model not in MODELS[kind]:
         raise WorkflowError(f"model {model!r} can't do {kind}; use one of: {', '.join(MODELS[kind])}")
     return builders[kind]({**params, "model": model}, inputs, ctx)
+
+
+def build_transcription(params, inputs, ctx):
+    if not inputs.get("audio"):
+        raise WorkflowError("audio is required for transcription")
+    language = params.get("language")
+    if language not in ("en", "te"):
+        raise WorkflowError("transcription requires language='en' or 'te' (Telugu, including mixed English)")
+    return {"transcription": True, "model": params["model"], "language": language,
+            "model_dir": "/models/audio/indic-transcribe-core", "model_revision": TRANSCRIPTION_REVISION,
+            "audio": "/jobs/" + inputs["audio"], "job_dir": ctx["job_dir"], "out": ctx["out"]}
 
 
 def _size(params, default, multiple):

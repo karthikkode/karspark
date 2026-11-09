@@ -9,6 +9,7 @@ Start with the row for what you're doing.
 | [agents.md](agents.md) | **you are an agent calling karspark**: the rules for getting results fast, what each mode does to your request, costs, patterns, error handling, a snippet for your project's CLAUDE.md |
 | [integrating.md](integrating.md) | wiring a project in: keys, tiers, priorities, text, jobs, inputs, collecting results, do/don't |
 | [mcp.md](mcp.md) | connecting Claude Code or opencode to the `karspark` MCP server; every tool and resource |
+| [transcription.md](transcription.md) | English/Telugu ASR, mixed speech, raw output, checkpoints and accuracy limits |
 | [api.md](api.md) · [openapi.json](openapi.json) | the exact HTTP routes, parameters, job object and status codes |
 | [../clients/python/README.md](../clients/python/README.md) | the Python SDK (`karspark_client`) |
 | [clients/opencode.md](clients/opencode.md) | opencode as a coding client on Flash-Next |
@@ -31,6 +32,7 @@ Start with the row for what you're doing.
 | [standard.md](standard.md) | how anything gets onto the Spark: layout, names, recipes, the add-a-model checklist |
 | [lessons.md](lessons.md) | working recipes, traps and incidents. Read before adding a model or touching the box |
 | [content-validation.md](content-validation.md) | release evidence: measured workloads, memory/thermal incidents, text transitions and limits |
+| [transcription-validation.md](transcription-validation.md) | ASR sample scores, source provenance, lifecycle/memory checks and trial limits |
 | [registry.md](registry.md) | what is on the box right now: modes, recipes, weights, images, ports, measured numbers |
 | `recipes/<model>/README.md` | one model: weights and revision, recipes, measurements |
 | [plans/](plans/) | design notes for larger changes |

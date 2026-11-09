@@ -1,0 +1,2 @@
+# Reuse the image's torch/cu130, torchaudio, Transformers and sentencepiece in a dedicated venv.
+soundfile==0.14.0

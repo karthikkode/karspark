@@ -27,6 +27,12 @@ RUN mkdir /opt/indextts && tar -xzf /tmp/indextts.tar.gz -C /opt/indextts --stri
 COPY extra_model_paths.yaml /opt/comfyui/extra_model_paths.yaml
 COPY adapter /opt/adapter
 COPY tts/worker.py /opt/tts/worker.py
+COPY asr/requirements.txt /opt/asr/requirements.txt
+RUN python3 -m venv --system-site-packages /opt/asr/venv \
+ && /opt/asr/venv/bin/pip install --no-cache-dir -r /opt/asr/requirements.txt
+# Pinned, reviewed model implementation copied from the approved checkpoint download, not runtime Hub code.
+COPY .dl/indic-transcribe-core /opt/asr/upstream
+COPY asr/worker.py /opt/asr/worker.py
 COPY karspark_nodes /opt/comfyui/custom_nodes/karspark_nodes
 ENV PYTHONUNBUFFERED=1 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True HF_HUB_OFFLINE=1
 WORKDIR /opt/comfyui

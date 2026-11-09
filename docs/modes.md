@@ -4,7 +4,7 @@ Core has two active modes, configured in `config/modes.yaml`:
 
 | mode | engines | purpose |
 |---|---|---|
-| `content` (default) | `fish-drama-3:speech` + `comfyui:comfy` | narration, images, LTX-2.5 video, layers, upscaling and utilities |
+| `content` (default) | `fish-drama-3:speech` + `comfyui:comfy` | narration, English/Telugu transcription, images, LTX-2.5 video, layers, upscaling and utilities |
 | `text` | `qwen3.8-flash:vllm-salient` | owner-authorised Flash-Next requests |
 
 Content starts on a cold boot. A core restart adopts healthy engines and preserves the active mode; it
@@ -77,3 +77,8 @@ The deployment gate requires `content_memory_validated: true`. For a changed, un
 keep it false and use `scripts/deploy.sh --validate-content` only for approved live validation. Record
 whole-box peaks and input limits in the registry, both recipe READMEs and the validation report before
 promoting it. The flag is a release record, not a runtime memory monitor.
+
+Transcription uses the same content engines and reservation. `transcription_validated` separately
+controls project admission: false permits owner evaluation only, with `validation_only` in model
+listings and 503 for other keys. It becomes true after recorded sample validation. Neither release flag
+certifies every future transcript or word boundary; see [transcription.md](transcription.md).

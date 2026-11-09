@@ -6,7 +6,7 @@
 #   e.g. scripts/fetch-model.sh Qwen/Qwen3-0.6B c1899de2... llm/qwen3-0.6b
 #        scripts/fetch-model.sh Comfy-Org/flux2-dev ed33133c... image/flux2-dev-comfy 'split_files/vae/*'
 #
-# Gated repos need a Hugging Face read token in ~/engines/hf-cli/token on the Spark (the user creates it).
+# Gated repos need HF_TOKEN in ~/core/env on the Spark (legacy token files are still read as fallback).
 # Runs detached as container ks-fetch-<name>; progress: scripts/status.sh. HOST=<ssh-host> overrides spark.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

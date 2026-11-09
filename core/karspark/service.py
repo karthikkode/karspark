@@ -117,6 +117,8 @@ class Service:
         kind = body.get("type") or body.get("kind")
         if kind not in INPUTS:
             raise JobError(f"type must be one of: {', '.join(INPUTS)}")
+        if kind == "transcription" and not k.cfg.transcription_validated and not p.is_owner:
+            raise JobError("transcription is in owner validation; accuracy has not been approved for downstream use", 503)
         idem_key = idem_key or body.get("idempotency_key")
         priority = parse_priority(body.get("priority"))
         webhook = check_webhook(body.get("webhook"))
@@ -318,7 +320,7 @@ class Service:
         defaults = {"image": default_model("image"), "layers": default_model("layers"), "video": default_model("video"),
                     "upscale_image": default_model("upscale_image"), "upscale_video": default_model("upscale_video"),
                     "remove_background": default_model("remove_background"), "depth": default_model("depth"),
-                    "inpaint": default_model("inpaint")}
+                    "inpaint": default_model("inpaint"), "transcription": default_model("transcription")}
         for model, rids in k.cfg.model_index.items():
             r = k.cfg.recipes[rids[0]]
             caps = [c for c in r.capabilities if c == "text" or model in k.cfg.capability_models(c)]
@@ -329,6 +331,7 @@ class Service:
                 continue
             out.append({"id": model, "object": "model", "owned_by": "karspark", "capability": caps, "modes": modes,
                         "loaded": any(k.engines.ready(rid) for rid in rids) and cur in modes,
+                        "validation_only": model == "indic-transcribe-core" and not k.cfg.transcription_validated,
                         "default_for": [c for c, m in defaults.items() if m == model]})
         return out
 

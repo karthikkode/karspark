@@ -1,0 +1,5810 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-09",
+  "status": "passed_for_trial",
+  "runtime": {
+    "core": "karspark/core:0.1.0-r33",
+    "comfyui": "karspark/comfyui:0.42.4-r17",
+    "fish": "karspark/fish-drama-3:3.0.0-r13"
+  },
+  "model": {
+    "repository": "bodhan-ai/indic-transcribe-core",
+    "revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+    "selected_download_bytes": 4891351704,
+    "model_safetensors_bytes": 4890451120,
+    "inference_dtype": "bfloat16",
+    "quantization": "none"
+  },
+  "automated_checks": {
+    "core_tests": 93,
+    "comfy_graph_spec_cases": 31,
+    "sampler_continuation_cases": 3,
+    "asr_cpu_cases": 8,
+    "fish_cpu_lifecycle": "passed during candidate and normal deployment"
+  },
+  "recognition": {
+    "scoring": {
+      "normalization": "NFC + casefold + punctuation removal + whitespace collapse; numbers/scripts unchanged",
+      "cer_units": "Unicode code points including spaces; not grapheme clusters",
+      "selection": "See each row's source/split/index; this is a subset, not a full benchmark run",
+      "mixed_script": "Latin English references versus Telugu-script output count as errors; no transliteration adjustment"
+    },
+    "groups": {
+      "byan/cs-fleurs:te": {
+        "clips": 20,
+        "audio_seconds": 272.347131,
+        "raw": {
+          "wer": {
+            "errors": 234,
+            "substitutions": 205,
+            "deletions": 0,
+            "insertions": 29,
+            "reference_units": 375,
+            "error_rate": 0.624
+          },
+          "cer": {
+            "errors": 1238,
+            "substitutions": 964,
+            "deletions": 63,
+            "insertions": 211,
+            "reference_units": 2824,
+            "error_rate": 0.438385269121813
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 196,
+            "substitutions": 167,
+            "deletions": 0,
+            "insertions": 29,
+            "reference_units": 375,
+            "error_rate": 0.5226666666666666
+          },
+          "cer": {
+            "errors": 1188,
+            "substitutions": 925,
+            "deletions": 24,
+            "insertions": 239,
+            "reference_units": 2757,
+            "error_rate": 0.4309031556039173
+          }
+        }
+      },
+      "mteb/fleurs:en": {
+        "clips": 25,
+        "audio_seconds": 233.98,
+        "raw": {
+          "wer": {
+            "errors": 550,
+            "substitutions": 536,
+            "deletions": 2,
+            "insertions": 12,
+            "reference_units": 538,
+            "error_rate": 1.0223048327137547
+          },
+          "cer": {
+            "errors": 2665,
+            "substitutions": 2562,
+            "deletions": 10,
+            "insertions": 93,
+            "reference_units": 3083,
+            "error_rate": 0.8644177748945832
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 43,
+            "substitutions": 29,
+            "deletions": 2,
+            "insertions": 12,
+            "reference_units": 538,
+            "error_rate": 0.07992565055762081
+          },
+          "cer": {
+            "errors": 159,
+            "substitutions": 35,
+            "deletions": 20,
+            "insertions": 104,
+            "reference_units": 3079,
+            "error_rate": 0.05164014290354011
+          }
+        }
+      },
+      "mteb/fleurs:te": {
+        "clips": 25,
+        "audio_seconds": 275.64,
+        "raw": {
+          "wer": {
+            "errors": 85,
+            "substitutions": 46,
+            "deletions": 17,
+            "insertions": 22,
+            "reference_units": 424,
+            "error_rate": 0.20047169811320756
+          },
+          "cer": {
+            "errors": 202,
+            "substitutions": 50,
+            "deletions": 29,
+            "insertions": 123,
+            "reference_units": 3241,
+            "error_rate": 0.06232644245603209
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 81,
+            "substitutions": 42,
+            "deletions": 17,
+            "insertions": 22,
+            "reference_units": 424,
+            "error_rate": 0.19103773584905662
+          },
+          "cer": {
+            "errors": 197,
+            "substitutions": 47,
+            "deletions": 24,
+            "insertions": 126,
+            "reference_units": 3233,
+            "error_rate": 0.060934116919270025
+          }
+        }
+      }
+    },
+    "clips": [
+      {
+        "label": "en-0",
+        "language": "en",
+        "reference": "however due to the slow communication channels styles in the west could lag behind by 25 to 30 year",
+        "raw_reference": "However, due to the slow communication channels, styles in the west could lag behind by 25 to 30 year.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 0,
+        "row_id": 1904,
+        "license": "cc-by-4.0",
+        "duration_s": 10.56,
+        "hypothesis": "HOWEVER DUE TO THE SLOW COMMUNICATION CHANNELS STYLES IN THE WEST COULD LAG BEHIND BY TWENTY FIVE TO THIRTY YEARS",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 20,
+            "substitutions": 19,
+            "deletions": 0,
+            "insertions": 1,
+            "reference_units": 19,
+            "error_rate": 1.0526315789473684
+          },
+          "cer": {
+            "errors": 95,
+            "substitutions": 81,
+            "deletions": 0,
+            "insertions": 14,
+            "reference_units": 99,
+            "error_rate": 0.9595959595959596
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 4,
+            "substitutions": 3,
+            "deletions": 0,
+            "insertions": 1,
+            "reference_units": 19,
+            "error_rate": 0.21052631578947367
+          },
+          "cer": {
+            "errors": 18,
+            "substitutions": 4,
+            "deletions": 0,
+            "insertions": 14,
+            "reference_units": 99,
+            "error_rate": 0.18181818181818182
+          }
+        }
+      },
+      {
+        "label": "en-1",
+        "language": "en",
+        "reference": "all nouns alongside the word sie for you always begin with a capital letter even in the middle of a sentence",
+        "raw_reference": "All nouns, alongside the word Sie for you, always begin with a capital letter, even in the middle of a sentence.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 1,
+        "row_id": 1675,
+        "license": "cc-by-4.0",
+        "duration_s": 8.76,
+        "hypothesis": "ALL NOUNS ALONGSIDE THE WORLD SAFE FOR YOU ALWAYS BEGIN WITH A CAPITAL LETTER EVEN IN THE MIDDLE OF A SENTENCE",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 21,
+            "substitutions": 21,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 21,
+            "error_rate": 1.0
+          },
+          "cer": {
+            "errors": 90,
+            "substitutions": 88,
+            "deletions": 0,
+            "insertions": 2,
+            "reference_units": 108,
+            "error_rate": 0.8333333333333334
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 2,
+            "substitutions": 2,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 21,
+            "error_rate": 0.09523809523809523
+          },
+          "cer": {
+            "errors": 3,
+            "substitutions": 1,
+            "deletions": 0,
+            "insertions": 2,
+            "reference_units": 108,
+            "error_rate": 0.027777777777777776
+          }
+        }
+      },
+      {
+        "label": "en-2",
+        "language": "en",
+        "reference": "to the north and within easy reach is the romantic and fascinating town of sintra and which was made famous to foreigners after a glowing account of its splendours recorded by lord byron",
+        "raw_reference": "To the north and within easy reach is the romantic and fascinating town of Sintra and which was made famous to foreigners after a glowing account of its splendours recorded by Lord Byron.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 2,
+        "row_id": 1950,
+        "license": "cc-by-4.0",
+        "duration_s": 11.46,
+        "hypothesis": "TO THE NORTH AND WITHIN EASY REACH IS THE ROMANTIC AND FASCINATING TOWN OF SINTRA AND WHICH WAS MADE FAMOUS TO FOREIGNERS AFTER A GLOWING ACCOUNT OF ITS SPLENDOROUS RECORDED BY LORD BYRON",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 33,
+            "substitutions": 33,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 33,
+            "error_rate": 1.0
+          },
+          "cer": {
+            "errors": 155,
+            "substitutions": 154,
+            "deletions": 0,
+            "insertions": 1,
+            "reference_units": 186,
+            "error_rate": 0.8333333333333334
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 1,
+            "substitutions": 1,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 33,
+            "error_rate": 0.030303030303030304
+          },
+          "cer": {
+            "errors": 3,
+            "substitutions": 2,
+            "deletions": 0,
+            "insertions": 1,
+            "reference_units": 186,
+            "error_rate": 0.016129032258064516
+          }
+        }
+      },
+      {
+        "label": "en-3",
+        "language": "en",
+        "reference": "the cabbage juice changes color depending on how acidic or basic alkaline the chemical is",
+        "raw_reference": "The cabbage juice changes color depending on how acidic or basic (alkaline) the chemical is.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 3,
+        "row_id": 1728,
+        "license": "cc-by-4.0",
+        "duration_s": 5.76,
+        "hypothesis": "THE CABBAGE JUICE CHANGES COLOR DEPENDING ON HOW ACIDIC BASIC ALKALINE THE CHEMICAL IS",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 15,
+            "substitutions": 14,
+            "deletions": 1,
+            "insertions": 0,
+            "reference_units": 15,
+            "error_rate": 1.0
+          },
+          "cer": {
+            "errors": 76,
+            "substitutions": 73,
+            "deletions": 3,
+            "insertions": 0,
+            "reference_units": 89,
+            "error_rate": 0.8539325842696629
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 1,
+            "substitutions": 0,
+            "deletions": 1,
+            "insertions": 0,
+            "reference_units": 15,
+            "error_rate": 0.06666666666666667
+          },
+          "cer": {
+            "errors": 3,
+            "substitutions": 0,
+            "deletions": 3,
+            "insertions": 0,
+            "reference_units": 89,
+            "error_rate": 0.033707865168539325
+          }
+        }
+      },
+      {
+        "label": "en-4",
+        "language": "en",
+        "reference": "many people don't think about them as dinosaurs because they have feathers and can fly",
+        "raw_reference": "Many people don't think about them as dinosaurs because they have feathers and can fly.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 4,
+        "row_id": 1972,
+        "license": "cc-by-4.0",
+        "duration_s": 4.32,
+        "hypothesis": "MANY PEOPLE DON'T THINK ABOUT THEM AS DINOSAURS BECAUSE THEY HAVE FEATHERS AND CAN FLY",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 15,
+            "substitutions": 15,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 15,
+            "error_rate": 1.0
+          },
+          "cer": {
+            "errors": 71,
+            "substitutions": 71,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 86,
+            "error_rate": 0.8255813953488372
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 15,
+            "error_rate": 0.0
+          },
+          "cer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 85,
+            "error_rate": 0.0
+          }
+        }
+      },
+      {
+        "label": "en-5",
+        "language": "en",
+        "reference": "the hospital has followed protocol for infection control including separating the patient from others to prevent possible infection of others",
+        "raw_reference": "The hospital has followed protocol for infection control, including separating the patient from others to prevent possible infection of others.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 5,
+        "row_id": 1938,
+        "license": "cc-by-4.0",
+        "duration_s": 11.42,
+        "hypothesis": "THE HOSPITAL HAS FOLLOWED PROTOCOL FOR INFECTION CONTROL INCLUDING SEPARATING THE PATIENT FROM OTHERS TO PREVENT POSSIBLE INFECTION OF OTHERS",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 20,
+            "substitutions": 20,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 20,
+            "error_rate": 1.0
+          },
+          "cer": {
+            "errors": 122,
+            "substitutions": 122,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 141,
+            "error_rate": 0.8652482269503546
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 20,
+            "error_rate": 0.0
+          },
+          "cer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 141,
+            "error_rate": 0.0
+          }
+        }
+      },
+      {
+        "label": "en-6",
+        "language": "en",
+        "reference": "the northern marianas emergency management office said that there were no damages reported in the nation",
+        "raw_reference": "The Northern Marianas emergency management office said that there were no damages reported in the nation.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 6,
+        "row_id": 1876,
+        "license": "cc-by-4.0",
+        "duration_s": 10.8,
+        "hypothesis": "THE NORTHERN MARIANA'S EMERGENCY MANAGEMENT OFFICE SAID THAT THERE WERE NO DAMAGES REPORTED IN THE NATION",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 16,
+            "substitutions": 16,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 16,
+            "error_rate": 1.0
+          },
+          "cer": {
+            "errors": 90,
+            "substitutions": 89,
+            "deletions": 0,
+            "insertions": 1,
+            "reference_units": 104,
+            "error_rate": 0.8653846153846154
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 16,
+            "error_rate": 0.0
+          },
+          "cer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 104,
+            "error_rate": 0.0
+          }
+        }
+      },
+      {
+        "label": "en-7",
+        "language": "en",
+        "reference": "twentieth century research has shown that there are two pools of genetic variation hidden and expressed",
+        "raw_reference": "Twentieth century research has shown that there are two pools of genetic variation: hidden and expressed.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 7,
+        "row_id": 1914,
+        "license": "cc-by-4.0",
+        "duration_s": 6.96,
+        "hypothesis": "TWENTIETH CENTURY RESEARCH HAS SHOWN THAT THERE ARE TWO POOLS OF GENETIC VARIATION HIDDEN AND EXPRESSED",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 16,
+            "substitutions": 16,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 16,
+            "error_rate": 1.0
+          },
+          "cer": {
+            "errors": 88,
+            "substitutions": 88,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 103,
+            "error_rate": 0.8543689320388349
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 16,
+            "error_rate": 0.0
+          },
+          "cer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 103,
+            "error_rate": 0.0
+          }
+        }
+      },
+      {
+        "label": "en-8",
+        "language": "en",
+        "reference": "the aspect ratio of this format dividing by twelve to obtain the simplest whole-number ratio is therefore said to be 3:2",
+        "raw_reference": "The aspect ratio of this format (dividing by twelve to obtain the simplest whole-number ratio) is therefore said to be 3:2.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 8,
+        "row_id": 1846,
+        "license": "cc-by-4.0",
+        "duration_s": 11.04,
+        "hypothesis": "THE ASPECT RATIO OF THIS FORMAT DIVIDING BY TWELVE TO OBTAIN THE SIMPLEST WHOLE NUMBER RATIO IS THEREFORE SAID TO BE FREE TO TWO",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 24,
+            "substitutions": 21,
+            "deletions": 0,
+            "insertions": 3,
+            "reference_units": 21,
+            "error_rate": 1.1428571428571428
+          },
+          "cer": {
+            "errors": 108,
+            "substitutions": 100,
+            "deletions": 0,
+            "insertions": 8,
+            "reference_units": 120,
+            "error_rate": 0.9
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 5,
+            "substitutions": 2,
+            "deletions": 0,
+            "insertions": 3,
+            "reference_units": 21,
+            "error_rate": 0.23809523809523808
+          },
+          "cer": {
+            "errors": 12,
+            "substitutions": 2,
+            "deletions": 0,
+            "insertions": 10,
+            "reference_units": 118,
+            "error_rate": 0.1016949152542373
+          }
+        }
+      },
+      {
+        "label": "en-9",
+        "language": "en",
+        "reference": "as light pollution in their heyday was not the kind of problem it is today they are usually located in cities or at campuses easier to reach than those built in modern times",
+        "raw_reference": "As light pollution in their heyday was not the kind of problem it is today, they are usually located in cities or at campuses, easier to reach than those built in modern times.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 9,
+        "row_id": 1806,
+        "license": "cc-by-4.0",
+        "duration_s": 9.9,
+        "hypothesis": "AS LIGHT POLLUTION IN THEIR HEYDAY WAS NOT THE KIND OF PROBLEM IT IS TODAY THEY ARE USUALLY LOCATED IN CITIES OR AT CAMPUSES EASIER TO REACH THAN THOSE BUILT IN MODERN TIMES",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 33,
+            "substitutions": 33,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 33,
+            "error_rate": 1.0
+          },
+          "cer": {
+            "errors": 141,
+            "substitutions": 141,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 173,
+            "error_rate": 0.815028901734104
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 33,
+            "error_rate": 0.0
+          },
+          "cer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 173,
+            "error_rate": 0.0
+          }
+        }
+      },
+      {
+        "label": "en-10",
+        "language": "en",
+        "reference": "through the night between 150 and 200 copies were made now known as dunlap broadsides",
+        "raw_reference": "Through the night between 150 and 200 copies were made, now known as \"Dunlap broadsides\".",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 10,
+        "row_id": 1776,
+        "license": "cc-by-4.0",
+        "duration_s": 4.8,
+        "hypothesis": "TO THE NIGHT BETWEEN ONE FIFTY AND TWO HUNDRED COPIES WERE MADE NOW KNOWN AS DUNLAP BROADSIDES",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 17,
+            "substitutions": 15,
+            "deletions": 0,
+            "insertions": 2,
+            "reference_units": 15,
+            "error_rate": 1.1333333333333333
+          },
+          "cer": {
+            "errors": 81,
+            "substitutions": 72,
+            "deletions": 0,
+            "insertions": 9,
+            "reference_units": 85,
+            "error_rate": 0.9529411764705882
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 5,
+            "substitutions": 3,
+            "deletions": 0,
+            "insertions": 2,
+            "reference_units": 15,
+            "error_rate": 0.3333333333333333
+          },
+          "cer": {
+            "errors": 25,
+            "substitutions": 6,
+            "deletions": 5,
+            "insertions": 14,
+            "reference_units": 85,
+            "error_rate": 0.29411764705882354
+          }
+        }
+      },
+      {
+        "label": "en-11",
+        "language": "en",
+        "reference": "for example each year students from bennet school in north carolina design a website about their trip to the state capital each year the website gets remodeled but old versions are kept online to serve as a scrapbook",
+        "raw_reference": "For example, each year students from Bennet School in North Carolina design a website about their trip to the State Capital, each year the website gets remodeled, but old versions are kept online to serve as a scrapbook.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 11,
+        "row_id": 1729,
+        "license": "cc-by-4.0",
+        "duration_s": 11.28,
+        "hypothesis": "FOR EXAMPLE EACH YEAR STUDENTS FROM BENNETT SCHOOL IN NORTH CAROLINA DESIGN A WEBSITE ABOUT THEIR TRIP TO THE STATE CAPITAL EACH YEAR THE WEBSITE GETS REMODELED BUT OLD VERSIONS ARE KEPT ONLINE TO SERVE AS A SCRAPBOOK",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 38,
+            "substitutions": 38,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 38,
+            "error_rate": 1.0
+          },
+          "cer": {
+            "errors": 180,
+            "substitutions": 179,
+            "deletions": 0,
+            "insertions": 1,
+            "reference_units": 216,
+            "error_rate": 0.8333333333333334
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 1,
+            "substitutions": 1,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 38,
+            "error_rate": 0.02631578947368421
+          },
+          "cer": {
+            "errors": 1,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 1,
+            "reference_units": 216,
+            "error_rate": 0.004629629629629629
+          }
+        }
+      },
+      {
+        "label": "en-12",
+        "language": "en",
+        "reference": "lion prides act much like packs of wolves or dogs animals surprisingly similar to lions but not other big cats in behavior and also very deadly to their prey",
+        "raw_reference": "Lion prides act much like packs of wolves or dogs, animals surprisingly similar to lions (but not other big cats) in behavior, and also very deadly to their prey.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 12,
+        "row_id": 1855,
+        "license": "cc-by-4.0",
+        "duration_s": 10.92,
+        "hypothesis": "LION PRIZE ACTS MUCH LIKE PACKS OF WOLVES OR DOGS ANIMALS SURPRISINGLY SIMILAR TO LIONS BUT NOT OTHER BIG CATS IN BEHAVIOR AND ALSO VERY DEADLY TO THEIR PREY",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 29,
+            "substitutions": 29,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 29,
+            "error_rate": 1.0
+          },
+          "cer": {
+            "errors": 130,
+            "substitutions": 130,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 157,
+            "error_rate": 0.8280254777070064
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 2,
+            "substitutions": 2,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 29,
+            "error_rate": 0.06896551724137931
+          },
+          "cer": {
+            "errors": 3,
+            "substitutions": 1,
+            "deletions": 1,
+            "insertions": 1,
+            "reference_units": 157,
+            "error_rate": 0.01910828025477707
+          }
+        }
+      },
+      {
+        "label": "en-13",
+        "language": "en",
+        "reference": "the city is also the base to climb the nyiragongo volcano along with some of the cheapest mountain gorilla tracking in africa",
+        "raw_reference": "The city is also the base to climb the Nyiragongo volcano along with some of the cheapest Mountain Gorilla tracking in Africa.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 13,
+        "row_id": 1919,
+        "license": "cc-by-4.0",
+        "duration_s": 11.28,
+        "hypothesis": "THE CITY IS ALSO THE BASE TO CLIMB THE NYRAIGANGO VOLCANO ALONG WITH SOME OF THE CHEAPEST MOUNTAIN GORILLA TRAFFICKING IN AFRICA",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 22,
+            "substitutions": 22,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 22,
+            "error_rate": 1.0
+          },
+          "cer": {
+            "errors": 107,
+            "substitutions": 104,
+            "deletions": 0,
+            "insertions": 3,
+            "reference_units": 125,
+            "error_rate": 0.856
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 2,
+            "substitutions": 2,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 22,
+            "error_rate": 0.09090909090909091
+          },
+          "cer": {
+            "errors": 6,
+            "substitutions": 1,
+            "deletions": 1,
+            "insertions": 4,
+            "reference_units": 125,
+            "error_rate": 0.048
+          }
+        }
+      },
+      {
+        "label": "en-14",
+        "language": "en",
+        "reference": "the internet combines elements of both mass and interpersonal communication",
+        "raw_reference": "The Internet combines elements of both mass and interpersonal communication.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 14,
+        "row_id": 1802,
+        "license": "cc-by-4.0",
+        "duration_s": 5.72,
+        "hypothesis": "THE INTERNET COMBINES ELEMENTS OF BOTH MASS AND INTERPERSONAL COMMUNICATION",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 10,
+            "substitutions": 10,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 10,
+            "error_rate": 1.0
+          },
+          "cer": {
+            "errors": 66,
+            "substitutions": 66,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 75,
+            "error_rate": 0.88
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 10,
+            "error_rate": 0.0
+          },
+          "cer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 75,
+            "error_rate": 0.0
+          }
+        }
+      },
+      {
+        "label": "en-15",
+        "language": "en",
+        "reference": "these theories look at what it is about certain people that make them want the things that they do and what things in their environment will make them do or not do certain things",
+        "raw_reference": "These theories look at what it is about certain people that make them want the things that they do and what things in their environment will make them do or not do certain things.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 15,
+        "row_id": 1711,
+        "license": "cc-by-4.0",
+        "duration_s": 15.56,
+        "hypothesis": "THESE STORIES LOOK AT WHAT IT IS ABOUT CERTAIN PEOPLE THAT MAKE THEM WANT THE THINGS THAT THEY DO AND WHAT THINGS IN THEIR ENVIRONMENT WILL MAKE THEM DO OR NOT DO CERTAIN THINGS",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 34,
+            "substitutions": 34,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 34,
+            "error_rate": 1.0
+          },
+          "cer": {
+            "errors": 145,
+            "substitutions": 144,
+            "deletions": 1,
+            "insertions": 0,
+            "reference_units": 178,
+            "error_rate": 0.8146067415730337
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 1,
+            "substitutions": 1,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 34,
+            "error_rate": 0.029411764705882353
+          },
+          "cer": {
+            "errors": 3,
+            "substitutions": 2,
+            "deletions": 1,
+            "insertions": 0,
+            "reference_units": 178,
+            "error_rate": 0.016853932584269662
+          }
+        }
+      },
+      {
+        "label": "en-16",
+        "language": "en",
+        "reference": "for example the most common still image photography format in the world is 35mm which was the dominant film size at the close of the analog film era",
+        "raw_reference": "For example, the most common still image photography format in the world is 35mm, which was the dominant film size at the close of the analog film era.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 16,
+        "row_id": 1685,
+        "license": "cc-by-4.0",
+        "duration_s": 13.92,
+        "hypothesis": "FOR EXAMPLE THE MOST COMMON STILL IMAGE PHOTOGRAPHY FORMAT IN THE WORLD IS THIRTY FIVE MILLIMETER WHICH WAS THE DOMINANT FILM SIZE AT THE CLOSE OF THE ANALOG FILM ERA",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 30,
+            "substitutions": 28,
+            "deletions": 0,
+            "insertions": 2,
+            "reference_units": 28,
+            "error_rate": 1.0714285714285714
+          },
+          "cer": {
+            "errors": 139,
+            "substitutions": 121,
+            "deletions": 0,
+            "insertions": 18,
+            "reference_units": 148,
+            "error_rate": 0.9391891891891891
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 3,
+            "substitutions": 1,
+            "deletions": 0,
+            "insertions": 2,
+            "reference_units": 28,
+            "error_rate": 0.10714285714285714
+          },
+          "cer": {
+            "errors": 20,
+            "substitutions": 2,
+            "deletions": 0,
+            "insertions": 18,
+            "reference_units": 148,
+            "error_rate": 0.13513513513513514
+          }
+        }
+      },
+      {
+        "label": "en-17",
+        "language": "en",
+        "reference": "the term safari in popular use refers to overland travel to view the stunning african wildlife particularly on savanna",
+        "raw_reference": "The term safari in popular use refers to overland travel to view the stunning African wildlife, particularly on savanna.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 17,
+        "row_id": 1992,
+        "license": "cc-by-4.0",
+        "duration_s": 8.64,
+        "hypothesis": "THE TERM SAFARI IN POPULAR LOOSE REFERS TO OVERLAND TRAVEL TO VIEW THE STUNNING AFRICAN WILDLIFE PARTICULARLY ON SAVANNAH",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 19,
+            "substitutions": 19,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 19,
+            "error_rate": 1.0
+          },
+          "cer": {
+            "errors": 103,
+            "substitutions": 100,
+            "deletions": 0,
+            "insertions": 3,
+            "reference_units": 118,
+            "error_rate": 0.8728813559322034
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 2,
+            "substitutions": 2,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 19,
+            "error_rate": 0.10526315789473684
+          },
+          "cer": {
+            "errors": 4,
+            "substitutions": 1,
+            "deletions": 0,
+            "insertions": 3,
+            "reference_units": 118,
+            "error_rate": 0.03389830508474576
+          }
+        }
+      },
+      {
+        "label": "en-18",
+        "language": "en",
+        "reference": "but there are a lot of things about birds that still look like a dinosaur",
+        "raw_reference": "But there are a lot of things about birds that still look like a dinosaur.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 18,
+        "row_id": 2005,
+        "license": "cc-by-4.0",
+        "duration_s": 5.36,
+        "hypothesis": "BUT THERE ARE A LOT OF THINGS ABOUT BIRDS THAT STILL LOOK LIKE A DINOSAUR",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 15,
+            "substitutions": 15,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 15,
+            "error_rate": 1.0
+          },
+          "cer": {
+            "errors": 59,
+            "substitutions": 59,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 73,
+            "error_rate": 0.8082191780821918
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 15,
+            "error_rate": 0.0
+          },
+          "cer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 73,
+            "error_rate": 0.0
+          }
+        }
+      },
+      {
+        "label": "en-19",
+        "language": "en",
+        "reference": "women it is recommended that any women travellers say that they are married regardless of actual marital status",
+        "raw_reference": "Women: It is recommended that any women travellers say that they are married, regardless of actual marital status.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 19,
+        "row_id": 1982,
+        "license": "cc-by-4.0",
+        "duration_s": 10.14,
+        "hypothesis": "WOMEN IS RECOMMENDED THAT ANY WOMEN TRAVELERS SAY THAT THEY ARE MARRIED REGARDLESS OF ACTUAL MARITAL STATUS",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 18,
+            "substitutions": 17,
+            "deletions": 1,
+            "insertions": 0,
+            "reference_units": 18,
+            "error_rate": 1.0
+          },
+          "cer": {
+            "errors": 95,
+            "substitutions": 91,
+            "deletions": 4,
+            "insertions": 0,
+            "reference_units": 111,
+            "error_rate": 0.8558558558558559
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 2,
+            "substitutions": 1,
+            "deletions": 1,
+            "insertions": 0,
+            "reference_units": 18,
+            "error_rate": 0.1111111111111111
+          },
+          "cer": {
+            "errors": 4,
+            "substitutions": 0,
+            "deletions": 4,
+            "insertions": 0,
+            "reference_units": 111,
+            "error_rate": 0.036036036036036036
+          }
+        }
+      },
+      {
+        "label": "en-20",
+        "language": "en",
+        "reference": "in some areas boiling water for a minute is enough in others several minutes are needed",
+        "raw_reference": "In some areas boiling water for a minute is enough, in others several minutes are needed.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 20,
+        "row_id": 1674,
+        "license": "cc-by-4.0",
+        "duration_s": 5.64,
+        "hypothesis": "IN SOME AREAS BOILING WATER FOR A MINUTE IS ENOUGH AND OTHERS SEVERAL MINUTES ARE NEEDED",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 16,
+            "substitutions": 16,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 16,
+            "error_rate": 1.0
+          },
+          "cer": {
+            "errors": 73,
+            "substitutions": 72,
+            "deletions": 0,
+            "insertions": 1,
+            "reference_units": 87,
+            "error_rate": 0.8390804597701149
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 1,
+            "substitutions": 1,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 16,
+            "error_rate": 0.0625
+          },
+          "cer": {
+            "errors": 2,
+            "substitutions": 1,
+            "deletions": 0,
+            "insertions": 1,
+            "reference_units": 87,
+            "error_rate": 0.022988505747126436
+          }
+        }
+      },
+      {
+        "label": "en-21",
+        "language": "en",
+        "reference": "anyone who's going to drive at high latitudes or over mountain passes should consider the possibility of snow ice or freezing temperatures",
+        "raw_reference": "Anyone who's going to drive at high latitudes or over mountain passes should consider the possibility of snow, ice, or freezing temperatures.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 21,
+        "row_id": 1952,
+        "license": "cc-by-4.0",
+        "duration_s": 8.58,
+        "hypothesis": "ANYONE WHO'S GOING TO DRIVE AT HAT LATITUDES OR OVER MOUNTAIN PASSES SHOULD CONSIDER THE POSSIBILITY OF SNOW ICE OR FREEZING TEMPERATURES",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 22,
+            "substitutions": 22,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 22,
+            "error_rate": 1.0
+          },
+          "cer": {
+            "errors": 116,
+            "substitutions": 115,
+            "deletions": 1,
+            "insertions": 0,
+            "reference_units": 138,
+            "error_rate": 0.8405797101449275
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 1,
+            "substitutions": 1,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 22,
+            "error_rate": 0.045454545454545456
+          },
+          "cer": {
+            "errors": 3,
+            "substitutions": 2,
+            "deletions": 1,
+            "insertions": 0,
+            "reference_units": 137,
+            "error_rate": 0.021897810218978103
+          }
+        }
+      },
+      {
+        "label": "en-22",
+        "language": "en",
+        "reference": "as a result two fish species have become extinct and two others have become endangered including the humpback chub",
+        "raw_reference": "As a result, two fish species have become extinct, and two others have become endangered, including the humpback chub.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 22,
+        "row_id": 1752,
+        "license": "cc-by-4.0",
+        "duration_s": 11.44,
+        "hypothesis": "AS A RESULT TWO FISH SPECIES HAVE BECOME EXTINCT AND TWO OTHERS HAVE BECOME ENDANGERED INCLUDING THE HUMP BACKED CHUB",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 20,
+            "substitutions": 19,
+            "deletions": 0,
+            "insertions": 1,
+            "reference_units": 19,
+            "error_rate": 1.0526315789473684
+          },
+          "cer": {
+            "errors": 99,
+            "substitutions": 96,
+            "deletions": 0,
+            "insertions": 3,
+            "reference_units": 114,
+            "error_rate": 0.868421052631579
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 2,
+            "substitutions": 1,
+            "deletions": 0,
+            "insertions": 1,
+            "reference_units": 19,
+            "error_rate": 0.10526315789473684
+          },
+          "cer": {
+            "errors": 3,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 3,
+            "reference_units": 114,
+            "error_rate": 0.02631578947368421
+          }
+        }
+      },
+      {
+        "label": "en-23",
+        "language": "en",
+        "reference": "it was ruled by the vichy french these were french people who had made peace with the germans in 1940 and worked with the invaders instead of fighting them",
+        "raw_reference": "It was ruled by the \"Vichy\" French. These were French people who had made peace with the Germans in 1940 and worked with the invaders instead of fighting them.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 23,
+        "row_id": 1749,
+        "license": "cc-by-4.0",
+        "duration_s": 9.6,
+        "hypothesis": "IT WAS RULED BY THE VIKI FRENCH THESE WERE FRENCH PEOPLE WHO HAD MADE PEACE WITH THE GERMANS IN NINETEEN FORTY AND WORKED WITH THE INVADERS INSTEAD OF FIGHTING THEM",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 30,
+            "substitutions": 29,
+            "deletions": 0,
+            "insertions": 1,
+            "reference_units": 29,
+            "error_rate": 1.0344827586206897
+          },
+          "cer": {
+            "errors": 137,
+            "substitutions": 126,
+            "deletions": 1,
+            "insertions": 10,
+            "reference_units": 155,
+            "error_rate": 0.8838709677419355
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 3,
+            "substitutions": 2,
+            "deletions": 0,
+            "insertions": 1,
+            "reference_units": 29,
+            "error_rate": 0.10344827586206896
+          },
+          "cer": {
+            "errors": 17,
+            "substitutions": 6,
+            "deletions": 1,
+            "insertions": 10,
+            "reference_units": 155,
+            "error_rate": 0.10967741935483871
+          }
+        }
+      },
+      {
+        "label": "en-24",
+        "language": "en",
+        "reference": "on 15 august 1940 the allies invaded southern france the invasion was called operation dragoon",
+        "raw_reference": "On 15 August 1940, the Allies invaded southern France, the invasion was called \"Operation Dragoon\".",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 24,
+        "row_id": 1705,
+        "license": "cc-by-4.0",
+        "duration_s": 10.12,
+        "hypothesis": "ON AUGUST FIFTEEN NINETEEN FORTY THE ALLIES INVADED SOUTHERN FRANCE AND THE INVASION WAS CALLED OPERATION DRAGOON",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 17,
+            "substitutions": 15,
+            "deletions": 0,
+            "insertions": 2,
+            "reference_units": 15,
+            "error_rate": 1.1333333333333333
+          },
+          "cer": {
+            "errors": 99,
+            "substitutions": 80,
+            "deletions": 0,
+            "insertions": 19,
+            "reference_units": 94,
+            "error_rate": 1.053191489361702
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 5,
+            "substitutions": 3,
+            "deletions": 0,
+            "insertions": 2,
+            "reference_units": 15,
+            "error_rate": 0.3333333333333333
+          },
+          "cer": {
+            "errors": 29,
+            "substitutions": 4,
+            "deletions": 3,
+            "insertions": 22,
+            "reference_units": 94,
+            "error_rate": 0.30851063829787234
+          }
+        }
+      },
+      {
+        "label": "te-0",
+        "language": "te",
+        "reference": "చిన్న ద్వీపాలలో చాలా వరకు స్వతంత్ర దేశాలు లేదా ఫ్రాన్స్ తో సంబంధం కలిగి ఉన్నాయి ఇంకా వీటిని లగ్జరీ బీచ్ రిసార్ట్ స్ అని పిలుస్తారు",
+        "raw_reference": "చిన్న ద్వీపాలలో చాలా వరకు స్వతంత్ర దేశాలు, లేదా ఫ్రాన్స్ తో సంబంధం కలిగి ఉన్నాయి, ఇంకా వీటిని  లగ్జరీ బీచ్ రిసార్ట్ స్ అని పిలుస్తారు.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 0,
+        "row_id": 1912,
+        "license": "cc-by-4.0",
+        "duration_s": 8.28,
+        "hypothesis": "చిన్న ద్వీపాలలో చాలా వరకు స్వతంత్ర దేశాలు లేదా ఫ్రాన్స్తో సంబంధం కలిగి ఉన్నాయి ఇంకా వీటిని లగ్జరీ బీచ్ రిసార్ట్స్ అని పిలుస్తారు",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 4,
+            "substitutions": 2,
+            "deletions": 2,
+            "insertions": 0,
+            "reference_units": 20,
+            "error_rate": 0.2
+          },
+          "cer": {
+            "errors": 2,
+            "substitutions": 0,
+            "deletions": 2,
+            "insertions": 0,
+            "reference_units": 130,
+            "error_rate": 0.015384615384615385
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 4,
+            "substitutions": 2,
+            "deletions": 2,
+            "insertions": 0,
+            "reference_units": 20,
+            "error_rate": 0.2
+          },
+          "cer": {
+            "errors": 2,
+            "substitutions": 0,
+            "deletions": 2,
+            "insertions": 0,
+            "reference_units": 130,
+            "error_rate": 0.015384615384615385
+          }
+        }
+      },
+      {
+        "label": "te-1",
+        "language": "te",
+        "reference": "కొన్ని క్రియలు ఆబ్జెక్టుల మధ్య తేడాను గుర్తించడానికి ఇది ఒక ముఖ్యమైన మార్గం",
+        "raw_reference": "కొన్ని క్రియలు ఆబ్జెక్టుల మధ్య తేడాను గుర్తించడానికి ఇది ఒక ముఖ్యమైన మార్గం.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 1,
+        "row_id": 1908,
+        "license": "cc-by-4.0",
+        "duration_s": 6.72,
+        "hypothesis": "కొన్ని క్రియలు అబ్జెక్టులు మధ్య తేడాను గుర్తించడానికి ఇది ఒక ముఖ్యమైన మార్గం",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 1,
+            "substitutions": 1,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 10,
+            "error_rate": 0.1
+          },
+          "cer": {
+            "errors": 2,
+            "substitutions": 1,
+            "deletions": 0,
+            "insertions": 1,
+            "reference_units": 75,
+            "error_rate": 0.02666666666666667
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 1,
+            "substitutions": 1,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 10,
+            "error_rate": 0.1
+          },
+          "cer": {
+            "errors": 2,
+            "substitutions": 1,
+            "deletions": 0,
+            "insertions": 1,
+            "reference_units": 75,
+            "error_rate": 0.02666666666666667
+          }
+        }
+      },
+      {
+        "label": "te-2",
+        "language": "te",
+        "reference": "మీరు మీ స్వంతం ఆలోచనలతో కాకుండా ప్రభుత్వాల సలహా కూడా తీసుకోవాలని అనుకోవచ్చు అయితే వారి సలహా వారి పౌరుల కోసం రూపొందించబడింది",
+        "raw_reference": "మీరు మీ స్వంతం ఆలోచనలతో కాకుండా ప్రభుత్వాల సలహా కూడా తీసుకోవాలని అనుకోవచ్చు, అయితే వారి సలహా వారి పౌరుల కోసం రూపొందించబడింది.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 2,
+        "row_id": 1666,
+        "license": "cc-by-4.0",
+        "duration_s": 10.08,
+        "hypothesis": "మీరు మీ స్వంతం ఆలోచనలతో కాకుండా ప్రభుత్వాల సలహా కూడా తీసుకోవాలని అనుకోవచ్చు అయితే వారి సలహా వారి పౌరుల కోసం రూపొందించబడింది",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 17,
+            "error_rate": 0.0
+          },
+          "cer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 123,
+            "error_rate": 0.0
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 17,
+            "error_rate": 0.0
+          },
+          "cer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 123,
+            "error_rate": 0.0
+          }
+        }
+      },
+      {
+        "label": "te-3",
+        "language": "te",
+        "reference": "ఈ దృశ్యాలు పిరమిడ్లపై ప్రదర్శించబడతాయి మరియు వేరే పిరమిడ్లను వెలిగించబడ్డాయి",
+        "raw_reference": "ఈ దృశ్యాలు పిరమిడ్లపై ప్రదర్శించబడతాయి మరియు వేరే పిరమిడ్లను వెలిగించబడ్డాయి.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 3,
+        "row_id": 1870,
+        "license": "cc-by-4.0",
+        "duration_s": 5.94,
+        "hypothesis": "ఈ దృశ్యాలు పిరమిడ్లపై ప్రదర్శించబడతాయి మరియు వేరే పిరమిడ్లను వెలిగించబడ్డాయి",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 8,
+            "error_rate": 0.0
+          },
+          "cer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 76,
+            "error_rate": 0.0
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 8,
+            "error_rate": 0.0
+          },
+          "cer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 76,
+            "error_rate": 0.0
+          }
+        }
+      },
+      {
+        "label": "te-4",
+        "language": "te",
+        "reference": "పరికరాన్ని గాల్లో కదిలించడం ద్వారా వీడియో గేమ్స్లో యాక్షన్లు మరియు కదలికలను నియంత్రించడానికి ఇది ఆటగాళ్లకు వీలు కల్పిస్తుంది",
+        "raw_reference": "పరికరాన్ని గాల్లో కదిలించడం ద్వారా వీడియో గేమ్స్‌లో  యాక్షన్లు మరియు కదలికలను నియంత్రించడానికి ఇది  ఆటగాళ్లకు వీలు కల్పిస్తుంది",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 4,
+        "row_id": 2002,
+        "license": "cc-by-4.0",
+        "duration_s": 10.62,
+        "hypothesis": "పరికరాన్ని గాల్లో కదిలించడం ద్వారా వీడియో గేమ్స్లో యాక్షన్లు మరియు కదలికలను నియంత్రించడానికి ఇది ఆటగాళ్లకు వీలు కల్పిస్తుంది",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 14,
+            "error_rate": 0.0
+          },
+          "cer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 124,
+            "error_rate": 0.0
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 14,
+            "error_rate": 0.0
+          },
+          "cer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 124,
+            "error_rate": 0.0
+          }
+        }
+      },
+      {
+        "label": "te-5",
+        "language": "te",
+        "reference": "కాల్షియం పొటాషియం వంటి మూలకాలను లోహాలుగా పరిగణిస్తారు వెండి బంగారం వంటి లోహాలు కూడా ఉన్నాయి",
+        "raw_reference": "కాల్షియం, పొటాషియం వంటి మూలకాలను లోహాలుగా పరిగణిస్తారు. వెండి, బంగారం వంటి లోహాలు కూడా ఉన్నాయి.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 5,
+        "row_id": 2006,
+        "license": "cc-by-4.0",
+        "duration_s": 7.08,
+        "hypothesis": "కాల్షియం పొటాషియం వంటి మూలకాలను లోహాలుగా పరిగణిస్తారు వెండి బంగారం వంటి లోహాలు కూడా ఉన్నాయి",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 12,
+            "error_rate": 0.0
+          },
+          "cer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 91,
+            "error_rate": 0.0
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 12,
+            "error_rate": 0.0
+          },
+          "cer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 91,
+            "error_rate": 0.0
+          }
+        }
+      },
+      {
+        "label": "te-6",
+        "language": "te",
+        "reference": "ఆ విధంగా పెన్సిల్ బయటకు వచ్చినప్పుడు చాలా మందికి మంచి స్నేహితుడు",
+        "raw_reference": "ఆ విధంగా, పెన్సిల్ బయటకు వచ్చినప్పుడు చాలా మందికి మంచి స్నేహితుడు.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 6,
+        "row_id": 1880,
+        "license": "cc-by-4.0",
+        "duration_s": 5.4,
+        "hypothesis": "ఆ విధంగా పెన్సిల్ బయటకు వచ్చినప్పుడు చాలా మందికి మంచి స్నేహితుడు",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 9,
+            "error_rate": 0.0
+          },
+          "cer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 64,
+            "error_rate": 0.0
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 9,
+            "error_rate": 0.0
+          },
+          "cer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 64,
+            "error_rate": 0.0
+          }
+        }
+      },
+      {
+        "label": "te-7",
+        "language": "te",
+        "reference": "\"అతని పని అటువంటి గుర్తింపు పొందిన నాణ్యత మరియు వివరాలతో కూడినది అతను ఫిలాటెలిస్టులలో చాలా తక్కువ \"కుటుంబసభ్యుని లాంటి\" వాళ్ళల్లో ఒకడు. అతని పనులను సేకరించడంలో మాత్రమే కొందరు ప్రత్యేకత కలిగి ఉన్నారు.",
+        "raw_reference": "\"అతని పని అటువంటి గుర్తింపు పొందిన నాణ్యత మరియు వివరాలతో కూడినది, అతను ఫిలాటెలిస్టులలో చాలా తక్కువ \"\"కుటుంబసభ్యుని లాంటి\"\" వాళ్ళల్లో ఒకడు. అతని పనులను సేకరించడంలో మాత్రమే కొందరు ప్రత్యేకత కలిగి ఉన్నారు.\"",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 7,
+        "row_id": 1790,
+        "license": "cc-by-4.0",
+        "duration_s": 15.66,
+        "hypothesis": "అతని పని అటువంటి గుర్తింపు పొందిన నాణ్యత మరియు వివరాలతో కూడినది అతడు ఫెలాటెస్టులలో చాలా తక్కువ కుటుంబ సభ్యులు లాంటి వాళ్ళలో ఒకడు అతని పనులను సేకరించడంలో మాత్రమే కొందరు ప్రత్యేకత కలిగి ఉన్నారు",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 9,
+            "substitutions": 8,
+            "deletions": 0,
+            "insertions": 1,
+            "reference_units": 25,
+            "error_rate": 0.36
+          },
+          "cer": {
+            "errors": 14,
+            "substitutions": 4,
+            "deletions": 9,
+            "insertions": 1,
+            "reference_units": 199,
+            "error_rate": 0.07035175879396985
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 5,
+            "substitutions": 4,
+            "deletions": 0,
+            "insertions": 1,
+            "reference_units": 25,
+            "error_rate": 0.2
+          },
+          "cer": {
+            "errors": 9,
+            "substitutions": 4,
+            "deletions": 4,
+            "insertions": 1,
+            "reference_units": 194,
+            "error_rate": 0.04639175257731959
+          }
+        }
+      },
+      {
+        "label": "te-8",
+        "language": "te",
+        "reference": "ఐరోపా సాపేక్షంగా చిన్నదే కాని అనేక స్వతంత్ర దేశాలతో కూడిన ఖండం సాధారణ పరిస్థితుల్లో అనేక దేశాల్లో ప్రయాణించడం అంటే వీసా అప్లికేషన్ లు మరియు పాస్ పోర్ట్ నియంత్రణ ద్వారా అనేకసార్లు వెళ్లాల్సి ఉంటుంది",
+        "raw_reference": "ఐరోపా సాపేక్షంగా చిన్నదే కాని అనేక స్వతంత్ర దేశాలతో కూడిన ఖండం. సాధారణ పరిస్థితుల్లో, అనేక దేశాల్లో ప్రయాణించడం అంటే, వీసా అప్లికేషన్ లు మరియు పాస్ పోర్ట్ నియంత్రణ ద్వారా అనేకసార్లు వెళ్లాల్సి ఉంటుంది.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 8,
+        "row_id": 1689,
+        "license": "cc-by-4.0",
+        "duration_s": 16.32,
+        "hypothesis": "ఐరోపా సాపేక్షంగా చిన్నదే కానీ అనేక స్వతంత్ర దేశాలతో కూడిన ఖండం సాధారణ పరిస్థితుల్లో అనేక దేశాల్లో ప్రయాణించడం అంటే వీసా అప్లికేషన్లు మరియు పాస్పోర్ట్ నియంత్రణ ద్వారా అనేక సార్లు వెళ్లాల్సి ఉంటుంది",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 7,
+            "substitutions": 4,
+            "deletions": 2,
+            "insertions": 1,
+            "reference_units": 26,
+            "error_rate": 0.2692307692307692
+          },
+          "cer": {
+            "errors": 4,
+            "substitutions": 1,
+            "deletions": 2,
+            "insertions": 1,
+            "reference_units": 197,
+            "error_rate": 0.02030456852791878
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 7,
+            "substitutions": 4,
+            "deletions": 2,
+            "insertions": 1,
+            "reference_units": 26,
+            "error_rate": 0.2692307692307692
+          },
+          "cer": {
+            "errors": 4,
+            "substitutions": 1,
+            "deletions": 2,
+            "insertions": 1,
+            "reference_units": 197,
+            "error_rate": 0.02030456852791878
+          }
+        }
+      },
+      {
+        "label": "te-9",
+        "language": "te",
+        "reference": "దాని 78 సిఫార్సుల్లో మొదటిది శత్రు దేశాల జోక్యానికి వ్యతిరేకంగా ఇరాక్ సరిహద్దులను సురక్షితంచేయడానికి మరియు దాని పొరుగుదేశాలతో దౌత్య సంబంధాలను తిరిగి నెలకొల్పడానికి ఈ ఏడాది చివరిలో గా ఒక కొత్త దౌత్య పరమైన చొరవ తీసుకోవాలి",
+        "raw_reference": "దాని 78 సిఫార్సుల్లో మొదటిది, శత్రు దేశాల జోక్యానికి వ్యతిరేకంగా ఇరాక్ సరిహద్దులను సురక్షితంచేయడానికి మరియు దాని పొరుగుదేశాలతో దౌత్య సంబంధాలను తిరిగి నెలకొల్పడానికి ఈ ఏడాది చివరిలో గా ఒక కొత్త దౌత్య పరమైన చొరవ తీసుకోవాలి.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 9,
+        "row_id": 1733,
+        "license": "cc-by-4.0",
+        "duration_s": 17.46,
+        "hypothesis": "దాని డెబ్బై ఎనిమిది సిఫార్సులలో మొదటిది శత్రు దేశాల జోక్యానికి వ్యతిరేకంగా ఇరాక్ సరిహద్దులను సురక్షితం చేయడానికి మరియు దాని పొరుగు దేశాలతో దౌత్య సంబంధాలను తిరిగి నెలకొల్పడానికి ఈ ఏడాది చివరిలోగా ఒక కొత్త దౌత్యపరమైన చొరవ తీసుకోవాలి",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 11,
+            "substitutions": 6,
+            "deletions": 2,
+            "insertions": 3,
+            "reference_units": 28,
+            "error_rate": 0.39285714285714285
+          },
+          "cer": {
+            "errors": 19,
+            "substitutions": 2,
+            "deletions": 3,
+            "insertions": 14,
+            "reference_units": 219,
+            "error_rate": 0.0867579908675799
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 11,
+            "substitutions": 6,
+            "deletions": 2,
+            "insertions": 3,
+            "reference_units": 28,
+            "error_rate": 0.39285714285714285
+          },
+          "cer": {
+            "errors": 19,
+            "substitutions": 2,
+            "deletions": 3,
+            "insertions": 14,
+            "reference_units": 219,
+            "error_rate": 0.0867579908675799
+          }
+        }
+      },
+      {
+        "label": "te-10",
+        "language": "te",
+        "reference": "బుధవారం జరిగిన ఈవెంట్కు ముందు carpanedo ఛాంపియన్షిప్లో రెండు వ్యక్తిగత రేసులలో పాల్గొన్నారు",
+        "raw_reference": "బుధవారం జరిగిన ఈవెంట్‌కు ముందు, Carpanedo ఛాంపియన్‌షిప్‌లో రెండు వ్యక్తిగత రేసులలో పాల్గొన్నారు.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 10,
+        "row_id": 1799,
+        "license": "cc-by-4.0",
+        "duration_s": 8.4,
+        "hypothesis": "బుధవారం జరిగిన ఈవెంట్కు ముందు కార్పొనేడో ఛాంపియన్షిప్లో రెండు వ్యక్తిగత రేసులలో పాల్గొన్నారు",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 1,
+            "substitutions": 1,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 10,
+            "error_rate": 0.1
+          },
+          "cer": {
+            "errors": 10,
+            "substitutions": 9,
+            "deletions": 0,
+            "insertions": 1,
+            "reference_units": 91,
+            "error_rate": 0.10989010989010989
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 1,
+            "substitutions": 1,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 10,
+            "error_rate": 0.1
+          },
+          "cer": {
+            "errors": 10,
+            "substitutions": 9,
+            "deletions": 0,
+            "insertions": 1,
+            "reference_units": 91,
+            "error_rate": 0.10989010989010989
+          }
+        }
+      },
+      {
+        "label": "te-11",
+        "language": "te",
+        "reference": "పట్టాలను నిలబెట్టడానికి క్రాస్ టీలు చాలా ముందుగానే ప్రవేశపెట్టబడ్డాయి అయితే పైభాగంలో ఇనుప ఖనిజం ఉంటే ట్రాక్ లు మరింత సమర్థవంతంగా ఉంటాయని క్రమంగా గ్రహించారు",
+        "raw_reference": "పట్టాలను నిలబెట్టడానికి క్రాస్ టీలు చాలా ముందుగానే ప్రవేశపెట్టబడ్డాయి. అయితే, పైభాగంలో ఇనుప ఖనిజం ఉంటే ట్రాక్ లు మరింత సమర్థవంతంగా ఉంటాయని క్రమంగా గ్రహించారు.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 11,
+        "row_id": 1809,
+        "license": "cc-by-4.0",
+        "duration_s": 12.12,
+        "hypothesis": "పట్టాలను నిలబెట్టడానికి క్రాస్ టీలు చాలా ముందుగానే ప్రవేశపెట్టబడాయి అయితే పైభాగంలో ఇనుప ఖనిజం ఉంటే ట్రాక్లు మరింత సమర్థవంతంగా ఉంటాయని క్రమంగా గ్రహించారు",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 3,
+            "substitutions": 2,
+            "deletions": 1,
+            "insertions": 0,
+            "reference_units": 19,
+            "error_rate": 0.15789473684210525
+          },
+          "cer": {
+            "errors": 3,
+            "substitutions": 0,
+            "deletions": 3,
+            "insertions": 0,
+            "reference_units": 155,
+            "error_rate": 0.01935483870967742
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 3,
+            "substitutions": 2,
+            "deletions": 1,
+            "insertions": 0,
+            "reference_units": 19,
+            "error_rate": 0.15789473684210525
+          },
+          "cer": {
+            "errors": 3,
+            "substitutions": 0,
+            "deletions": 3,
+            "insertions": 0,
+            "reference_units": 155,
+            "error_rate": 0.01935483870967742
+          }
+        }
+      },
+      {
+        "label": "te-12",
+        "language": "te",
+        "reference": "ఇది బేస్ స్టేషన్ లో డ్యూయల్ రేడియోలు ఉంటే 802.11a 802.11b మరియు 802.11gతో అనుకూలంగా వెనుకకు అనుమతిస్తుంది",
+        "raw_reference": "ఇది బేస్ స్టేషన్ లో డ్యూయల్ రేడియోలు ఉంటే, 802.11a, 802.11b మరియు 802.11gతో అనుకూలంగా వెనుకకు అనుమతిస్తుంది.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 12,
+        "row_id": 1850,
+        "license": "cc-by-4.0",
+        "duration_s": 12.18,
+        "hypothesis": "ఇది బేస్ స్టేషన్లో డ్యూయల్ రేడియోలు ఉంటే ఎనిమిది వందల రెండు పాయింట్ పదకొండు ఏ ఎనిమిది వందల రెండు పాయింట్ పదకొండు బి మరియు ఎనిమిది వందల రెండు పాయింట్ పదకొండు జీతో అనుకూలంగా వెనుకకు అనుమతిస్తుంది",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 20,
+            "substitutions": 4,
+            "deletions": 1,
+            "insertions": 15,
+            "reference_units": 14,
+            "error_rate": 1.4285714285714286
+          },
+          "cer": {
+            "errors": 111,
+            "substitutions": 21,
+            "deletions": 1,
+            "insertions": 89,
+            "reference_units": 105,
+            "error_rate": 1.0571428571428572
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 20,
+            "substitutions": 4,
+            "deletions": 1,
+            "insertions": 15,
+            "reference_units": 14,
+            "error_rate": 1.4285714285714286
+          },
+          "cer": {
+            "errors": 111,
+            "substitutions": 18,
+            "deletions": 1,
+            "insertions": 92,
+            "reference_units": 102,
+            "error_rate": 1.088235294117647
+          }
+        }
+      },
+      {
+        "label": "te-13",
+        "language": "te",
+        "reference": "గ్రీన్ ల్యాండ్ తక్కువ జనాభాతో ఉండేది నోర్స్ సగాస్ లో రిక్ ది రెడ్ హత్య చేసిననందు వల్ల ఐస్లాండ్ నుండి బహిష్కరించబడినట్లు చెబుతారు ఇంక తరువాత పశ్చిమంగా ప్రయాణిస్తున్నప్పుడు గ్రీన్ లాండ్ ను కనుగొని దానికి గ్రీన్ ల్యాండ్ అని పేరు పెట్టాడు",
+        "raw_reference": "గ్రీన్ ల్యాండ్ తక్కువ జనాభాతో ఉండేది. నోర్స్ సగాస్ లో  రిక్ ది రెడ్ హత్య చేసిననందు వల్ల ఐస్లాండ్ నుండి బహిష్కరించబడినట్లు చెబుతారు, ఇంక తరువాత  పశ్చిమంగా ప్రయాణిస్తున్నప్పుడు, గ్రీన్ లాండ్ ను కనుగొని దానికి గ్రీన్ ల్యాండ్ అని పేరు పెట్టాడు.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 13,
+        "row_id": 1784,
+        "license": "cc-by-4.0",
+        "duration_s": 19.44,
+        "hypothesis": "గ్రీన్ల్యాండ్ తక్కువ జనాభాతో ఉండేది నోర్స్ సగాస్లో రిక్ ది రెడ్ హత్య చేసినందువల్ల ఐస్ల్యాండ్ నుండి బహిష్కరించబడినట్లు చెబుతారు ఇంకా తరువాత పశ్చిమంగా ప్రయాణిస్తున్నప్పుడు గ్రీన్ల్యాండ్ను కనుగొని దాన్ని గ్రీన్ల్యాండ్ అని పేరు పెట్టాడు",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 14,
+            "substitutions": 8,
+            "deletions": 6,
+            "insertions": 0,
+            "reference_units": 32,
+            "error_rate": 0.4375
+          },
+          "cer": {
+            "errors": 14,
+            "substitutions": 4,
+            "deletions": 6,
+            "insertions": 4,
+            "reference_units": 234,
+            "error_rate": 0.05982905982905983
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 14,
+            "substitutions": 8,
+            "deletions": 6,
+            "insertions": 0,
+            "reference_units": 32,
+            "error_rate": 0.4375
+          },
+          "cer": {
+            "errors": 14,
+            "substitutions": 4,
+            "deletions": 6,
+            "insertions": 4,
+            "reference_units": 234,
+            "error_rate": 0.05982905982905983
+          }
+        }
+      },
+      {
+        "label": "te-14",
+        "language": "te",
+        "reference": "ఆదివారం అర్ధరాత్రి అమెరికా అధ్యక్షుడు డొనాల్డ్ ట్రంప్ పత్రికా కార్యదర్శి ద్వారా విడుదల చేసిన ఒక ప్రకటనలో అమెరికా దళాలు సిరియా నుంచి వైదొలుగుతున్నట్లు ప్రకటించారు",
+        "raw_reference": "ఆదివారం అర్ధరాత్రి అమెరికా అధ్యక్షుడు డొనాల్డ్ ట్రంప్ పత్రికా కార్యదర్శి ద్వారా విడుదల చేసిన ఒక ప్రకటనలో అమెరికా దళాలు సిరియా నుంచి వైదొలుగుతున్నట్లు ప్రకటించారు.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 14,
+        "row_id": 1756,
+        "license": "cc-by-4.0",
+        "duration_s": 12.0,
+        "hypothesis": "ఆదివారం అర్ధరాత్రి అమెరికా అధ్యక్షుడు డొనాల్డ్ ట్రంప్ పత్రికా కార్యదర్శి ద్వారా విడుదల చేసిన ఒక ప్రకటనలో అమెరికా దళాలు సిరియా నుంచి వైదొలుగుతున్నట్లు ప్రకటించారు",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 19,
+            "error_rate": 0.0
+          },
+          "cer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 161,
+            "error_rate": 0.0
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 19,
+            "error_rate": 0.0
+          },
+          "cer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 161,
+            "error_rate": 0.0
+          }
+        }
+      },
+      {
+        "label": "te-15",
+        "language": "te",
+        "reference": "బాగా గుండ్రంగా ఉండే అథ్లెట్ పులి ఎక్కగలదు బాగా లేకపోయినా ఈదడం ఎక్కువ దూరం దూకడం మరియు బలమైన మనిషి యొక్క శక్తితో ఐదు రెట్లు లాగడం",
+        "raw_reference": "బాగా గుండ్రంగా ఉండే అథ్లెట్, పులి ఎక్కగలదు (బాగా లేకపోయినా), ఈదడం, ఎక్కువ దూరం దూకడం మరియు బలమైన మనిషి యొక్క శక్తితో ఐదు రెట్లు లాగడం.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 15,
+        "row_id": 1680,
+        "license": "cc-by-4.0",
+        "duration_s": 13.68,
+        "hypothesis": "బాగా గుండ్రంగా ఉండే అథ్లెట్ పులి ఎక్కగలదు బాగాలేకపోయినా ఈదడం ఎక్కువ దూరం దూకడం మరియు బలమైన మనిషి యొక్క శక్తితో ఐదు రెట్లు లాగడం",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 2,
+            "substitutions": 1,
+            "deletions": 1,
+            "insertions": 0,
+            "reference_units": 20,
+            "error_rate": 0.1
+          },
+          "cer": {
+            "errors": 1,
+            "substitutions": 0,
+            "deletions": 1,
+            "insertions": 0,
+            "reference_units": 128,
+            "error_rate": 0.0078125
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 2,
+            "substitutions": 1,
+            "deletions": 1,
+            "insertions": 0,
+            "reference_units": 20,
+            "error_rate": 0.1
+          },
+          "cer": {
+            "errors": 1,
+            "substitutions": 0,
+            "deletions": 1,
+            "insertions": 0,
+            "reference_units": 128,
+            "error_rate": 0.0078125
+          }
+        }
+      },
+      {
+        "label": "te-16",
+        "language": "te",
+        "reference": "ప్రధాన విషయానికి అత్యంత ప్రభావవంతమైన ప్రదేశం రేఖల ఖండన వద్ద చిత్రాన్ని నిలువుగా మరియు అడ్డంగా మూడవ వంతుగా విభజిస్తుంది ఉదాహరణ చూడండి",
+        "raw_reference": "ప్రధాన విషయానికి అత్యంత ప్రభావవంతమైన ప్రదేశం రేఖల ఖండన వద్ద చిత్రాన్ని నిలువుగా మరియు అడ్డంగా మూడవ వంతుగా విభజిస్తుంది (ఉదాహరణ చూడండి).",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 16,
+        "row_id": 1969,
+        "license": "cc-by-4.0",
+        "duration_s": 10.92,
+        "hypothesis": "ప్రధాన విషయానికి అత్యంత ప్రభావవంతమైన ప్రదేశం రేఖల ఖండన వద్ద చిత్రాన్ని నిలువుగా మరియు అడ్డంగా మూడవ వంతుగా విభజిస్తుంది ఉదాహరణ చూడండి",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 17,
+            "error_rate": 0.0
+          },
+          "cer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 132,
+            "error_rate": 0.0
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 17,
+            "error_rate": 0.0
+          },
+          "cer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 132,
+            "error_rate": 0.0
+          }
+        }
+      },
+      {
+        "label": "te-17",
+        "language": "te",
+        "reference": "అతన్ని తర్వాత కేంబ్రిడ్జిలోని అడెన్ బ్రూక్స్ హాస్పిటల్ కు తరలించారు",
+        "raw_reference": "అతన్ని  తర్వాత  కేంబ్రిడ్జిలోని అడెన్ బ్రూక్స్ హాస్పిటల్ కు తరలించారు.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 17,
+        "row_id": 1953,
+        "license": "cc-by-4.0",
+        "duration_s": 6.06,
+        "hypothesis": "అతన్ని తర్వాత కేంబ్రిడ్జ్లోని అడెన్ బ్రూక్స్ హాస్పిటల్కు తరలించారు",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 3,
+            "substitutions": 2,
+            "deletions": 1,
+            "insertions": 0,
+            "reference_units": 8,
+            "error_rate": 0.375
+          },
+          "cer": {
+            "errors": 2,
+            "substitutions": 1,
+            "deletions": 1,
+            "insertions": 0,
+            "reference_units": 67,
+            "error_rate": 0.029850746268656716
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 3,
+            "substitutions": 2,
+            "deletions": 1,
+            "insertions": 0,
+            "reference_units": 8,
+            "error_rate": 0.375
+          },
+          "cer": {
+            "errors": 2,
+            "substitutions": 1,
+            "deletions": 1,
+            "insertions": 0,
+            "reference_units": 67,
+            "error_rate": 0.029850746268656716
+          }
+        }
+      },
+      {
+        "label": "te-18",
+        "language": "te",
+        "reference": "మా సంస్థ యొక్క ధృవీకరణను ఉపసంహరించుకోడం కంటే మా క్రీడాకారులు మరియు క్లబ్ల ఆసక్తులు మరియు వారి క్రీడ ముందుకు సాగే విధంగా మా సంస్థలో అర్థవంతమైన మార్పులు చేయడం మంచిదని usoc వారు ఇచ్చిన ప్రకటనతో మేము అంగీకరిస్తున్నాము",
+        "raw_reference": "మా సంస్థ యొక్క ధృవీకరణను ఉపసంహరించుకోడం కంటే, మా క్రీడాకారులు మరియు క్లబ్‌ల ఆసక్తులు మరియు వారి క్రీడ ముందుకు సాగే విధంగా మా సంస్థలో అర్థవంతమైన మార్పులు చేయడం మంచిదని USOC వారు ఇచ్చిన ప్రకటనతో మేము అంగీకరిస్తున్నాము.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 18,
+        "row_id": 1690,
+        "license": "cc-by-4.0",
+        "duration_s": 19.62,
+        "hypothesis": "మా సంస్థ యొక్క ధృవీకరణను ఉపసం ఉపసంహరించుకోవడం కంటే మా క్రీడాకారులు మరియు క్లబ్ల ఆసక్తులు మరియు వారి క్రీడ ముందుకు సాగే విధంగా మా సంస్థలో అర్ధవంతమైన మార్పులు చేయడం మంచిదని యూఎస్ఓసీ వారు ఇచ్చిన ప్రకటనతో మేము అంగీకరిస్తున్నాము",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 4,
+            "substitutions": 3,
+            "deletions": 0,
+            "insertions": 1,
+            "reference_units": 29,
+            "error_rate": 0.13793103448275862
+          },
+          "cer": {
+            "errors": 15,
+            "substitutions": 5,
+            "deletions": 0,
+            "insertions": 10,
+            "reference_units": 213,
+            "error_rate": 0.07042253521126761
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 4,
+            "substitutions": 3,
+            "deletions": 0,
+            "insertions": 1,
+            "reference_units": 29,
+            "error_rate": 0.13793103448275862
+          },
+          "cer": {
+            "errors": 15,
+            "substitutions": 5,
+            "deletions": 0,
+            "insertions": 10,
+            "reference_units": 213,
+            "error_rate": 0.07042253521126761
+          }
+        }
+      },
+      {
+        "label": "te-19",
+        "language": "te",
+        "reference": "ఈ ప్రమాదం ఎత్తుగా ఉన్న పర్వత భూభాగంలో జరిగిందని ఇంకా శత్రువులు రాజేసిన అగ్ని ఫలితంగా జరిగిందని నమ్ముతారు",
+        "raw_reference": "ఈ ప్రమాదం ఎత్తుగా ఉన్న పర్వత భూభాగంలో జరిగిందని, ఇంకా శత్రువులు రాజేసిన అగ్ని ఫలితంగా జరిగిందని నమ్ముతారు.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 19,
+        "row_id": 1987,
+        "license": "cc-by-4.0",
+        "duration_s": 8.76,
+        "hypothesis": "ఈ ప్రమాదం ఎత్తుగా ఉన్న పర్వత భూభాగంలో జరిగిందని ఇంకా శత్రువులు రాజేసిన అగ్ని ఫలితంగా జరిగిందని నమ్ముతారు",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 14,
+            "error_rate": 0.0
+          },
+          "cer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 104,
+            "error_rate": 0.0
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 14,
+            "error_rate": 0.0
+          },
+          "cer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 104,
+            "error_rate": 0.0
+          }
+        }
+      },
+      {
+        "label": "te-20",
+        "language": "te",
+        "reference": "కొంతమంది అతను చెప్పేది సరైనదని అనుకున్నారు కాని చాలా మంది ప్రజలు దీనికి విరుద్ధంగా సౌర వ్యవస్థ సూర్యుడితో సహా భూమి చుట్టూ తిరుగుతాయి మరియు ఇతర నక్షత్రాలు కూడా అని విశ్వసించారు",
+        "raw_reference": "కొంతమంది అతను చెప్పేది సరైనదని అనుకున్నారు కాని చాలా మంది ప్రజలు దీనికి విరుద్ధంగా సౌర వ్యవస్థ సూర్యుడితో సహా భూమి చుట్టూ తిరుగుతాయి (మరియు ఇతర నక్షత్రాలు కూడా) అని విశ్వసించారు.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 20,
+        "row_id": 1874,
+        "license": "cc-by-4.0",
+        "duration_s": 14.58,
+        "hypothesis": "కొంతమంది అతను చెప్పేది సరైనదని అనుకున్నారు కానీ చాలామంది ప్రజలు దీనికి విరుద్ధంగా సౌర వ్యవస్థ సూర్యుడితో సహా భూమి చుట్టూ తిరుగుతాయి మరియు ఇతర నక్షత్రాలు కూడా అని విశ్వసించారు",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 3,
+            "substitutions": 2,
+            "deletions": 1,
+            "insertions": 0,
+            "reference_units": 24,
+            "error_rate": 0.125
+          },
+          "cer": {
+            "errors": 2,
+            "substitutions": 1,
+            "deletions": 1,
+            "insertions": 0,
+            "reference_units": 175,
+            "error_rate": 0.011428571428571429
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 3,
+            "substitutions": 2,
+            "deletions": 1,
+            "insertions": 0,
+            "reference_units": 24,
+            "error_rate": 0.125
+          },
+          "cer": {
+            "errors": 2,
+            "substitutions": 1,
+            "deletions": 1,
+            "insertions": 0,
+            "reference_units": 175,
+            "error_rate": 0.011428571428571429
+          }
+        }
+      },
+      {
+        "label": "te-21",
+        "language": "te",
+        "reference": "వివాహమై ఇద్దరు పెద్ద పిల్లలున్న దువల్ ఈ కథకు సంబంధించిన మిల్లర్పై పెద్ద ముద్ర వేయలేదు",
+        "raw_reference": "వివాహమై ఇద్దరు పెద్ద పిల్లలున్న దువల్, ఈ కథకు సంబంధించిన మిల్లర్‌పై పెద్ద ముద్ర వేయలేదు.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 21,
+        "row_id": 1816,
+        "license": "cc-by-4.0",
+        "duration_s": 7.86,
+        "hypothesis": "వివాహమై ఇద్దరు పెద్ద పిల్లలున్న డువాల్ ఈ కథకు సంబంధించిన మిల్లర్పై పెద్ద ముద్ర వేయలేదు",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 1,
+            "substitutions": 1,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 12,
+            "error_rate": 0.08333333333333333
+          },
+          "cer": {
+            "errors": 2,
+            "substitutions": 1,
+            "deletions": 0,
+            "insertions": 1,
+            "reference_units": 85,
+            "error_rate": 0.023529411764705882
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 1,
+            "substitutions": 1,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 12,
+            "error_rate": 0.08333333333333333
+          },
+          "cer": {
+            "errors": 2,
+            "substitutions": 1,
+            "deletions": 0,
+            "insertions": 1,
+            "reference_units": 85,
+            "error_rate": 0.023529411764705882
+          }
+        }
+      },
+      {
+        "label": "te-22",
+        "language": "te",
+        "reference": "ఇరాక్ పట్ల కార్యనిర్వాహక వర్గం యొక్క ప్రస్తుత విధానం యొక్క దాదాపు ప్రతి అంశాన్ని ఈ నివేదిక తీవ్రంగా విమర్శిస్తుంది మరియు ఇది తక్షణం దిశను మార్చాలని కోరుకుంది",
+        "raw_reference": "ఇరాక్ పట్ల కార్యనిర్వాహక వర్గం యొక్క ప్రస్తుత విధానం యొక్క దాదాపు ప్రతి అంశాన్ని ఈ నివేదిక తీవ్రంగా విమర్శిస్తుంది మరియు ఇది తక్షణం దిశను మార్చాలని కోరుకుంది.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 22,
+        "row_id": 1709,
+        "license": "cc-by-4.0",
+        "duration_s": 12.72,
+        "hypothesis": "ఇరాక్ పట్ల కార్యనిర్వాహక వర్గం యొక్క ప్రస్తుత విధానం యొక్క దాదాపు ప్రతి అంశాన్ని ఈ నివేదిక తీవ్రంగా విమర్శిస్తుంది మరియు ఇది తక్షణం దిశను మార్చాలని కోరుకుంది",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 21,
+            "error_rate": 0.0
+          },
+          "cer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 157,
+            "error_rate": 0.0
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 21,
+            "error_rate": 0.0
+          },
+          "cer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 157,
+            "error_rate": 0.0
+          }
+        }
+      },
+      {
+        "label": "te-23",
+        "language": "te",
+        "reference": "మధ్యప్రాచ్యం యొక్క వెచ్చని వాతావరణంలో ఇల్లు అంత ముఖ్యమైనది కాదు",
+        "raw_reference": "మధ్యప్రాచ్యం యొక్క వెచ్చని వాతావరణంలో, ఇల్లు అంత ముఖ్యమైనది కాదు.",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 23,
+        "row_id": 1871,
+        "license": "cc-by-4.0",
+        "duration_s": 7.38,
+        "hypothesis": "మధ్య ప్రాచ్యం యొక్క వెచ్చని వాతావరణంలో ఇల్లు అంత ముఖ్యమైనది కాదు",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 2,
+            "substitutions": 1,
+            "deletions": 0,
+            "insertions": 1,
+            "reference_units": 8,
+            "error_rate": 0.25
+          },
+          "cer": {
+            "errors": 1,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 1,
+            "reference_units": 63,
+            "error_rate": 0.015873015873015872
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 2,
+            "substitutions": 1,
+            "deletions": 0,
+            "insertions": 1,
+            "reference_units": 8,
+            "error_rate": 0.25
+          },
+          "cer": {
+            "errors": 1,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 1,
+            "reference_units": 63,
+            "error_rate": 0.015873015873015872
+          }
+        }
+      },
+      {
+        "label": "te-24",
+        "language": "te",
+        "reference": "ఇది తెలివైనదిగా అనిపిస్తుంది ఎందుకంటే భూమి కదులుతున్నట్లుగా అనిపించదు కదా",
+        "raw_reference": "ఇది తెలివైనదిగా అనిపిస్తుంది, ఎందుకంటే భూమి కదులుతున్నట్లుగా అనిపించదు, కదా?",
+        "source": "mteb/fleurs",
+        "source_revision": "c170aa8edef91f66587fc80354e143dfcc7aaaa6",
+        "split": "test",
+        "row_index": 24,
+        "row_id": 1770,
+        "license": "cc-by-4.0",
+        "duration_s": 6.36,
+        "hypothesis": "ఇది తెలివైనదిగా అనిపిస్తుంది ఎందుకంటే భూమి కదులుతున్నట్లుగా అనిపించదు కదా",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 8,
+            "error_rate": 0.0
+          },
+          "cer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 73,
+            "error_rate": 0.0
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 8,
+            "error_rate": 0.0
+          },
+          "cer": {
+            "errors": 0,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 73,
+            "error_rate": 0.0
+          }
+        }
+      },
+      {
+        "label": "cs-te-0",
+        "language": "te",
+        "reference": "బార్సిలోనా అధికారిక languages Catalan మరియు Spanish. దాదాపు సగం మంది Catalan మాట్లాడడానికి ఇష్టపడతారు, అధిక సంఖ్యాకులు దానిని అర్థం చేసుకుంటారు, దాదాపు ప్రతి ఒక్కరికీ Spanish తెలుసు.",
+        "source": "byan/cs-fleurs",
+        "source_revision": "0cdbf166c5517ae4b6eb1c54248522eedec53017",
+        "split": "read/test",
+        "row_id": "tel_1813_VSL",
+        "row_index": 0,
+        "speaker": "VSL",
+        "fluency": "2",
+        "license": "cc-by-nc-4.0",
+        "reference_script_note": "English spans in Latin; Core renders them in Telugu. Raw WER includes this mismatch.",
+        "duration_s": 17.687813,
+        "hypothesis": "బార్సిలోనా అధికారిక లాంగ్వేజెస్ క్యాటలాన్ మరియు స్పానిష్ దాదాపు సగం మంది క్యాటలాన్ మాట్లాడడానికి ఇష్టపడతారు అధిక సంఖ్యాకులు దానిని అర్థం చేసుకుంటారు దాదాపు ప్రతి ఒక్కరికి స్పానిష్ తెలుసు",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 9,
+            "substitutions": 9,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 22,
+            "error_rate": 0.4090909090909091
+          },
+          "cer": {
+            "errors": 49,
+            "substitutions": 39,
+            "deletions": 3,
+            "insertions": 7,
+            "reference_units": 182,
+            "error_rate": 0.2692307692307692
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 6,
+            "substitutions": 6,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 22,
+            "error_rate": 0.2727272727272727
+          },
+          "cer": {
+            "errors": 46,
+            "substitutions": 38,
+            "deletions": 0,
+            "insertions": 8,
+            "reference_units": 178,
+            "error_rate": 0.25842696629213485
+          }
+        }
+      },
+      {
+        "label": "cs-te-1",
+        "language": "te",
+        "reference": "పురాతన antiquity నుండి బంగారం, వెండి మరియు రాగి వంటి ప్రాథమిక chemical elements గురించి ప్రజలకు తెలుసు, as these can be discovered in nature in native form and primitive toolsతో తవ్వటం చాలా సులభంగా ఉంటుంది.",
+        "source": "byan/cs-fleurs",
+        "source_revision": "0cdbf166c5517ae4b6eb1c54248522eedec53017",
+        "split": "read/test",
+        "row_id": "tel_1836_VSL",
+        "row_index": 1,
+        "speaker": "VSL",
+        "fluency": "1",
+        "license": "cc-by-nc-4.0",
+        "reference_script_note": "English spans in Latin; Core renders them in Telugu. Raw WER includes this mismatch.",
+        "duration_s": 17.864875,
+        "hypothesis": "పురాతన యాంటిక్విటీ నుండి బంగారం వెండి మరియు రాగి వంటి ప్రాథమిక కెమికల్ ఎలిమెంట్స్ గురించి ప్రజలకు తెలుసు యాజ్ దీస్ కెన్ బి డిస్కవర్డ్ ఇన్ నేచర్ ఇన్ నేటివ్ ఫామ్ అండ్ ప్రిమిటివ్ టూల్స్తో తవ్వటం చాలా సులభంగా ఉంటుంది",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 19,
+            "substitutions": 19,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 31,
+            "error_rate": 0.6129032258064516
+          },
+          "cer": {
+            "errors": 99,
+            "substitutions": 89,
+            "deletions": 2,
+            "insertions": 8,
+            "reference_units": 206,
+            "error_rate": 0.48058252427184467
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 16,
+            "substitutions": 16,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 31,
+            "error_rate": 0.5161290322580645
+          },
+          "cer": {
+            "errors": 96,
+            "substitutions": 87,
+            "deletions": 0,
+            "insertions": 9,
+            "reference_units": 203,
+            "error_rate": 0.4729064039408867
+          }
+        }
+      },
+      {
+        "label": "cs-te-2",
+        "language": "te",
+        "reference": "ఈ కమీషన్ గత October నుండి వెల్లువెత్తిన పరిపాలనా వ్యతిరేక నిరసనలకు Martelly ఏర్పరచినదే.",
+        "source": "byan/cs-fleurs",
+        "source_revision": "0cdbf166c5517ae4b6eb1c54248522eedec53017",
+        "split": "read/test",
+        "row_id": "tel_1966_VSL",
+        "row_index": 2,
+        "speaker": "VSL",
+        "fluency": "0",
+        "license": "cc-by-nc-4.0",
+        "reference_script_note": "English spans in Latin; Core renders them in Telugu. Raw WER includes this mismatch.",
+        "duration_s": 9.009375,
+        "hypothesis": "ఈ కమిషన్ గత అక్టోబర్ నుండి వెలువెత్తిన పరిపాలనా వ్యతిరేక నిరసనలకు మార్టలీ ఏర్పరచినదే",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 5,
+            "substitutions": 5,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 11,
+            "error_rate": 0.45454545454545453
+          },
+          "cer": {
+            "errors": 20,
+            "substitutions": 15,
+            "deletions": 4,
+            "insertions": 1,
+            "reference_units": 87,
+            "error_rate": 0.22988505747126436
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 4,
+            "substitutions": 4,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 11,
+            "error_rate": 0.36363636363636365
+          },
+          "cer": {
+            "errors": 19,
+            "substitutions": 15,
+            "deletions": 3,
+            "insertions": 1,
+            "reference_units": 86,
+            "error_rate": 0.22093023255813954
+          }
+        }
+      },
+      {
+        "label": "cs-te-3",
+        "language": "te",
+        "reference": "ఈ సంప్రదాయానికి క్రైస్తవ వేదాంత వివరణలు ఉన్నాయి, but it may well be a pre-Christian Spring and Fertility ritual.",
+        "source": "byan/cs-fleurs",
+        "source_revision": "0cdbf166c5517ae4b6eb1c54248522eedec53017",
+        "split": "read/test",
+        "row_id": "tel_1922_VSL",
+        "row_index": 3,
+        "speaker": "VSL",
+        "fluency": "2",
+        "license": "cc-by-nc-4.0",
+        "reference_script_note": "English spans in Latin; Core renders them in Telugu. Raw WER includes this mismatch.",
+        "duration_s": 10.022313,
+        "hypothesis": "ఈ సాంప్రదాయానికి క్రైస్తవ వేదాంత వివరణలు ఉన్నాయి బట్ ఇట్ మే వెల్ బీ ఎ ప్రీ క్రిస్టియన్ స్ప్రింగ్ అండ్ ఫర్టిలిటీ రిచువల్",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 14,
+            "substitutions": 13,
+            "deletions": 0,
+            "insertions": 1,
+            "reference_units": 17,
+            "error_rate": 0.8235294117647058
+          },
+          "cer": {
+            "errors": 63,
+            "substitutions": 56,
+            "deletions": 0,
+            "insertions": 7,
+            "reference_units": 112,
+            "error_rate": 0.5625
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 13,
+            "substitutions": 12,
+            "deletions": 0,
+            "insertions": 1,
+            "reference_units": 17,
+            "error_rate": 0.7647058823529411
+          },
+          "cer": {
+            "errors": 62,
+            "substitutions": 52,
+            "deletions": 0,
+            "insertions": 10,
+            "reference_units": 109,
+            "error_rate": 0.5688073394495413
+          }
+        }
+      },
+      {
+        "label": "cs-te-4",
+        "language": "te",
+        "reference": "ఈ ఏడాది ప్రారంభంలో 53 ఏళ్ల కుమో తన governorshipను పొంది same-sex marriageలను చట్టబద్ధం చేస్తూ గత నెలలో ఒక billపై సంతకం చేశారు.",
+        "source": "byan/cs-fleurs",
+        "source_revision": "0cdbf166c5517ae4b6eb1c54248522eedec53017",
+        "split": "read/test",
+        "row_id": "tel_1722_VSL",
+        "row_index": 4,
+        "speaker": "VSL",
+        "fluency": "1",
+        "license": "cc-by-nc-4.0",
+        "reference_script_note": "English spans in Latin; Core renders them in Telugu. Raw WER includes this mismatch.",
+        "duration_s": 14.024875,
+        "hypothesis": "ఈ ఏడాది ప్రారంభంలో యాభై మూడు ఏళ్ళ కుమో తన గవర్నర్షిప్ను పొంది సేమ్ సెక్స్ మ్యారేజ్లను చట్టబద్ధం చేస్తూ గత నెలలో ఒక బిల్పై సంతకం చేశారు",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 9,
+            "substitutions": 7,
+            "deletions": 0,
+            "insertions": 2,
+            "reference_units": 19,
+            "error_rate": 0.47368421052631576
+          },
+          "cer": {
+            "errors": 46,
+            "substitutions": 34,
+            "deletions": 2,
+            "insertions": 10,
+            "reference_units": 126,
+            "error_rate": 0.36507936507936506
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 8,
+            "substitutions": 6,
+            "deletions": 0,
+            "insertions": 2,
+            "reference_units": 19,
+            "error_rate": 0.42105263157894735
+          },
+          "cer": {
+            "errors": 45,
+            "substitutions": 33,
+            "deletions": 1,
+            "insertions": 11,
+            "reference_units": 124,
+            "error_rate": 0.3629032258064516
+          }
+        }
+      },
+      {
+        "label": "cs-te-5",
+        "language": "te",
+        "reference": "మోల్డోవా రాజధాని Chişinău. స్థానిక language Romanian, but Russian విస్తృతంగా used అవుతుంది.",
+        "source": "byan/cs-fleurs",
+        "source_revision": "0cdbf166c5517ae4b6eb1c54248522eedec53017",
+        "split": "read/test",
+        "row_id": "tel_1905_VSL",
+        "row_index": 5,
+        "speaker": "VSL",
+        "fluency": "2",
+        "license": "cc-by-nc-4.0",
+        "reference_script_note": "English spans in Latin; Core renders them in Telugu. Raw WER includes this mismatch.",
+        "duration_s": 10.080375,
+        "hypothesis": "మోల్డోవా రాజధాని చిస్నావ్ స్థానిక లాంగ్వేజ్ రొమానియన్ బట్ రష్యన్ విస్తృతంగా యూజ్ అవుతుంది",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 7,
+            "substitutions": 7,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 11,
+            "error_rate": 0.6363636363636364
+          },
+          "cer": {
+            "errors": 42,
+            "substitutions": 38,
+            "deletions": 3,
+            "insertions": 1,
+            "reference_units": 91,
+            "error_rate": 0.46153846153846156
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 6,
+            "substitutions": 6,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 11,
+            "error_rate": 0.5454545454545454
+          },
+          "cer": {
+            "errors": 40,
+            "substitutions": 37,
+            "deletions": 1,
+            "insertions": 2,
+            "reference_units": 88,
+            "error_rate": 0.45454545454545453
+          }
+        }
+      },
+      {
+        "label": "cs-te-6",
+        "language": "te",
+        "reference": "ఇది Aurora borealisను చూడటానికి మంచి అవకాశాన్ని అందిస్తుంది, ఎందుకంటే ఆ సమయంలో ఆకాశం చీకటిగా ఉంటుంది.",
+        "source": "byan/cs-fleurs",
+        "source_revision": "0cdbf166c5517ae4b6eb1c54248522eedec53017",
+        "split": "read/test",
+        "row_id": "tel_1767_VSL",
+        "row_index": 6,
+        "speaker": "VSL",
+        "fluency": "2",
+        "license": "cc-by-nc-4.0",
+        "reference_script_note": "English spans in Latin; Core renders them in Telugu. Raw WER includes this mismatch.",
+        "duration_s": 10.852438,
+        "hypothesis": "ఇది ఒరోరా బోరియాలిస్ను చూడటానికి మంచి అవకాశాన్ని అందిస్తుంది ఎందుకంటే ఆ సమయంలో ఆకాశం చీకటిగా ఉంటుంది",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 4,
+            "substitutions": 4,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 13,
+            "error_rate": 0.3076923076923077
+          },
+          "cer": {
+            "errors": 18,
+            "substitutions": 15,
+            "deletions": 2,
+            "insertions": 1,
+            "reference_units": 101,
+            "error_rate": 0.1782178217821782
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 2,
+            "substitutions": 2,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 13,
+            "error_rate": 0.15384615384615385
+          },
+          "cer": {
+            "errors": 16,
+            "substitutions": 15,
+            "deletions": 0,
+            "insertions": 1,
+            "reference_units": 99,
+            "error_rate": 0.16161616161616163
+          }
+        }
+      },
+      {
+        "label": "cs-te-7",
+        "language": "te",
+        "reference": "అయితే, due to the slow communication channels, పశ్చిమంలో styles 25 నుండి 30 years వరకు వెనుకబడవచ్చు.",
+        "source": "byan/cs-fleurs",
+        "source_revision": "0cdbf166c5517ae4b6eb1c54248522eedec53017",
+        "split": "read/test",
+        "row_id": "tel_1904_VSL",
+        "row_index": 7,
+        "speaker": "VSL",
+        "fluency": "1",
+        "license": "cc-by-nc-4.0",
+        "reference_script_note": "English spans in Latin; Core renders them in Telugu. Raw WER includes this mismatch.",
+        "duration_s": 10.295188,
+        "hypothesis": "అయితే డ్యూ టు ద స్లో కమ్యూనికేషన్ ఛానల్స్ పశ్చిమంలో స్టైల్స్ ఇరవై ఐదు నుండి ముప్పై ఇయర్స్ వరకు వెనుకబడవచ్చు",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 13,
+            "substitutions": 12,
+            "deletions": 0,
+            "insertions": 1,
+            "reference_units": 15,
+            "error_rate": 0.8666666666666667
+          },
+          "cer": {
+            "errors": 65,
+            "substitutions": 46,
+            "deletions": 6,
+            "insertions": 13,
+            "reference_units": 100,
+            "error_rate": 0.65
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 11,
+            "substitutions": 10,
+            "deletions": 0,
+            "insertions": 1,
+            "reference_units": 15,
+            "error_rate": 0.7333333333333333
+          },
+          "cer": {
+            "errors": 62,
+            "substitutions": 44,
+            "deletions": 4,
+            "insertions": 14,
+            "reference_units": 97,
+            "error_rate": 0.6391752577319587
+          }
+        }
+      },
+      {
+        "label": "cs-te-8",
+        "language": "te",
+        "reference": "ఆదివారం రాత్రి United States అధ్యక్షుడు Donald Trump, press secretary ద్వారా విడుదల చేసిన statementలో అమెరికా దళాలు సిరియా నుంచి వైదొలుగుతున్నట్లు ప్రకటించారు.",
+        "source": "byan/cs-fleurs",
+        "source_revision": "0cdbf166c5517ae4b6eb1c54248522eedec53017",
+        "split": "read/test",
+        "row_id": "tel_1756_VSL",
+        "row_index": 8,
+        "speaker": "VSL",
+        "fluency": "2",
+        "license": "cc-by-nc-4.0",
+        "reference_script_note": "English spans in Latin; Core renders them in Telugu. Raw WER includes this mismatch.",
+        "duration_s": 12.991563,
+        "hypothesis": "ఆదివారం రాత్రి యునైటెడ్ స్టేట్స్ అధ్యక్షుడు డొనాల్డ్ ట్రంప్ ప్రెస్ సెక్రటరీ ద్వారా విడుదల చేసిన స్టేట్మెంట్లో అమెరికా దళాలు సిరియా నుంచి వైదొలుగుతున్నట్లు ప్రకటించారు",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 8,
+            "substitutions": 8,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 19,
+            "error_rate": 0.42105263157894735
+          },
+          "cer": {
+            "errors": 57,
+            "substitutions": 48,
+            "deletions": 1,
+            "insertions": 8,
+            "reference_units": 159,
+            "error_rate": 0.3584905660377358
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 7,
+            "substitutions": 7,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 19,
+            "error_rate": 0.3684210526315789
+          },
+          "cer": {
+            "errors": 56,
+            "substitutions": 47,
+            "deletions": 0,
+            "insertions": 9,
+            "reference_units": 157,
+            "error_rate": 0.35668789808917195
+          }
+        }
+      },
+      {
+        "label": "cs-te-9",
+        "language": "te",
+        "reference": "ఏది ఏమయినప్పటికీ, రాత్రికి రాత్రే plans అమలు చేసి, సోవియట్ యూనియన్ రెడ్ ఆర్మీకి చెందిన 800,000 మంది సైనికులు రిగా Peace Treaty, సోవియట్-పోలిష్ Non-Aggression Pact మరియు ఇతర international treaties, bilateral మరియు multilateral ఒప్పందాలను ఉల్లంఘిస్తూ పోలాండ్ యొక్క తూర్పు ప్రాంతాలపై దాడి చేసిన తరువాత Belarussian మరియు Ukrainian fronts సృష్టించారు.",
+        "source": "byan/cs-fleurs",
+        "source_revision": "0cdbf166c5517ae4b6eb1c54248522eedec53017",
+        "split": "read/test",
+        "row_id": "tel_1937_VSL",
+        "row_index": 9,
+        "speaker": "VSL",
+        "fluency": "0",
+        "license": "cc-by-nc-4.0",
+        "reference_script_note": "English spans in Latin; Core renders them in Telugu. Raw WER includes this mismatch.",
+        "duration_s": 31.190188,
+        "hypothesis": "ఏది ఏమైనప్పటికీ రాత్రికి రాత్రే ప్లాన్స్ అమలు చేసి సోవియట్ యూనియన్ రెడ్ ఆర్మీకి చెందిన ఎనిమిది లక్షల మంది సైనికులు రిగా పీస్ ట్రీటీ సోవియట్ పోలిష్ నాన్ అగ్రెషన్ ప్యాక్ట్ మరియు ఇతర ఇంటర్నేషనల్ ట్రీటీస్ బైలాట్రల్ మరియు మల్టీలాట్రల్ ఒప్పందాలను ఉల్లంఘిస్తూ పోలాండ్ యొక్క తూర్పు ప్రాంతాలపై దాడి చేసిన తరువాత\nబెలారషియన్ మరియు యుక్రేనియన్ ఫ్రంట్స్ సృష్టించారు",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 20,
+            "substitutions": 17,
+            "deletions": 0,
+            "insertions": 3,
+            "reference_units": 42,
+            "error_rate": 0.47619047619047616
+          },
+          "cer": {
+            "errors": 135,
+            "substitutions": 109,
+            "deletions": 10,
+            "insertions": 16,
+            "reference_units": 346,
+            "error_rate": 0.3901734104046243
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 18,
+            "substitutions": 15,
+            "deletions": 0,
+            "insertions": 3,
+            "reference_units": 42,
+            "error_rate": 0.42857142857142855
+          },
+          "cer": {
+            "errors": 128,
+            "substitutions": 104,
+            "deletions": 5,
+            "insertions": 19,
+            "reference_units": 338,
+            "error_rate": 0.378698224852071
+          }
+        }
+      },
+      {
+        "label": "cs-te-10",
+        "language": "te",
+        "reference": "పైన ఉన్న clear, beautiful sky అలాగే చుట్టుపక్కల ఉన్న many mountains తప్ప మరేమీ కనిపించవు. గుహ లోపల నుండి ఈ world చాలా తక్కువగా కనిపిస్తుంది, sounds చాలా తక్కువగా వినపడతాయి.",
+        "source": "byan/cs-fleurs",
+        "source_revision": "0cdbf166c5517ae4b6eb1c54248522eedec53017",
+        "split": "read/test",
+        "row_id": "tel_1841_VSL",
+        "row_index": 10,
+        "speaker": "VSL",
+        "fluency": "1",
+        "license": "cc-by-nc-4.0",
+        "reference_script_note": "English spans in Latin; Core renders them in Telugu. Raw WER includes this mismatch.",
+        "duration_s": 15.168438,
+        "hypothesis": "పైన ఉన్న క్లియర్ బ్యూటిఫుల్ స్కై అలాగే చుట్టుపక్కల ఉన్న మెనీ మౌంటైన్స్ తప్ప మరేమీ కనిపించవు గుహ లోపల నుండి ఈ వరల్డ్ చాలా తక్కువగా కనిపిస్తుంది సౌండ్స్ చాలా తక్కువగా వినపడతాయి",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 10,
+            "substitutions": 10,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 25,
+            "error_rate": 0.4
+          },
+          "cer": {
+            "errors": 50,
+            "substitutions": 44,
+            "deletions": 2,
+            "insertions": 4,
+            "reference_units": 172,
+            "error_rate": 0.29069767441860467
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 7,
+            "substitutions": 7,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 25,
+            "error_rate": 0.28
+          },
+          "cer": {
+            "errors": 47,
+            "substitutions": 41,
+            "deletions": 0,
+            "insertions": 6,
+            "reference_units": 168,
+            "error_rate": 0.27976190476190477
+          }
+        }
+      },
+      {
+        "label": "cs-te-11",
+        "language": "te",
+        "reference": "ఈజిప్ట్‌కు చెందిన వాలీ అఫ్ ది డెడ్‌లోని Giza Plateau లేదా \"Giza Necropolis\"లో అనేక pyramids (వీటిలో Great Pyramid అతిపెద్దది), అనేక చిన్న tombs, అనేక temples మరియు Great Sphinx ఉన్నాయి.",
+        "source": "byan/cs-fleurs",
+        "source_revision": "0cdbf166c5517ae4b6eb1c54248522eedec53017",
+        "split": "read/test",
+        "row_id": "tel_1824_VSL",
+        "row_index": 11,
+        "speaker": "VSL",
+        "fluency": "0",
+        "license": "cc-by-nc-4.0",
+        "reference_script_note": "English spans in Latin; Core renders them in Telugu. Raw WER includes this mismatch.",
+        "duration_s": 18.92425,
+        "hypothesis": "ఈజిప్ట్కు చెందిన వ్యాలీ ఆఫ్ ది డెడ్లోని గీజా ప్లాటూ లేదా గీజా నెక్రోపాలిస్లో అనేక పిరమిడ్స్ వీటిలో గ్రేట్ పిరమిడ్ అతిపెద్దది అనేక చిన్న టోమ్స్ అనేక టెంపుల్స్ మరియు గ్రేట్ స్ఫింక్స్ ఉన్నాయి",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 18,
+            "substitutions": 18,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 26,
+            "error_rate": 0.6923076923076923
+          },
+          "cer": {
+            "errors": 89,
+            "substitutions": 74,
+            "deletions": 6,
+            "insertions": 9,
+            "reference_units": 185,
+            "error_rate": 0.4810810810810811
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 15,
+            "substitutions": 15,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 26,
+            "error_rate": 0.5769230769230769
+          },
+          "cer": {
+            "errors": 84,
+            "substitutions": 68,
+            "deletions": 3,
+            "insertions": 13,
+            "reference_units": 178,
+            "error_rate": 0.47191011235955055
+          }
+        }
+      },
+      {
+        "label": "cs-te-12",
+        "language": "te",
+        "reference": "ఇది base stationలో dual radios ఉంటే, 802.11a, 802.11b మరియు 802.11gతో backwards compatibleగా అనుమతిస్తుంది.",
+        "source": "byan/cs-fleurs",
+        "source_revision": "0cdbf166c5517ae4b6eb1c54248522eedec53017",
+        "split": "read/test",
+        "row_id": "tel_1850_VSL",
+        "row_index": 12,
+        "speaker": "VSL",
+        "fluency": "1",
+        "license": "cc-by-nc-4.0",
+        "reference_script_note": "English spans in Latin; Core renders them in Telugu. Raw WER includes this mismatch.",
+        "duration_s": 14.637313,
+        "hypothesis": "ఇది బేస్ స్టేషన్లో డ్యూయల్ రేడియోస్ ఉంటే ఎయిట్ జీరో టూ పాయింట్ వన్ వన్ ఏ ఎయిట్ జీరో టూ పాయింట్ వన్ వన్ బి మరియు ఎయిట్ జీరో టూ పాయింట్ వన్ వన్ జీతో బ్యాక్వర్డ్స్ కంపాటబుల్గా అనుమతిస్తుంది",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 29,
+            "substitutions": 11,
+            "deletions": 0,
+            "insertions": 18,
+            "reference_units": 13,
+            "error_rate": 2.230769230769231
+          },
+          "cer": {
+            "errors": 145,
+            "substitutions": 64,
+            "deletions": 1,
+            "insertions": 80,
+            "reference_units": 107,
+            "error_rate": 1.355140186915888
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 27,
+            "substitutions": 9,
+            "deletions": 0,
+            "insertions": 18,
+            "reference_units": 13,
+            "error_rate": 2.076923076923077
+          },
+          "cer": {
+            "errors": 144,
+            "substitutions": 59,
+            "deletions": 0,
+            "insertions": 85,
+            "reference_units": 101,
+            "error_rate": 1.4257425742574257
+          }
+        }
+      },
+      {
+        "label": "cs-te-13",
+        "language": "te",
+        "reference": "ఒత్తిడి ఎంత less ఉంటే lifeలో positive జీవన శక్తి అంత ఎక్కువగా ఉంటుంది. ప్రతి వ్యక్తికీ complete peace మరియు satisfaction కనుగొనే potential ఉంది.",
+        "source": "byan/cs-fleurs",
+        "source_revision": "0cdbf166c5517ae4b6eb1c54248522eedec53017",
+        "split": "read/test",
+        "row_id": "tel_1943_VSL",
+        "row_index": 13,
+        "speaker": "VSL",
+        "fluency": "0",
+        "license": "cc-by-nc-4.0",
+        "reference_script_note": "English spans in Latin; Core renders them in Telugu. Raw WER includes this mismatch.",
+        "duration_s": 12.086,
+        "hypothesis": "ఒత్తిడి ఎంత లెస్ ఉంటే లైఫ్లో పాజిటివ్ జీవన శక్తి అంత ఎక్కువగా ఉంటుంది ప్రతి వ్యక్తికి కంప్లీట్ పీస్ మరియు సాటిస్ఫాక్షన్ కనుగొనే పొటెన్షియల్ ఉంది",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 10,
+            "substitutions": 10,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 20,
+            "error_rate": 0.5
+          },
+          "cer": {
+            "errors": 56,
+            "substitutions": 50,
+            "deletions": 3,
+            "insertions": 3,
+            "reference_units": 144,
+            "error_rate": 0.3888888888888889
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 8,
+            "substitutions": 8,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 20,
+            "error_rate": 0.4
+          },
+          "cer": {
+            "errors": 54,
+            "substitutions": 50,
+            "deletions": 1,
+            "insertions": 3,
+            "reference_units": 142,
+            "error_rate": 0.38028169014084506
+          }
+        }
+      },
+      {
+        "label": "cs-te-14",
+        "language": "te",
+        "reference": "పిల్లల కోసం pyramid sound మరియు light show ఈ areaలో అత్యంత interesting విషయాల్లో ఒకటిగా ఉంది.",
+        "source": "byan/cs-fleurs",
+        "source_revision": "0cdbf166c5517ae4b6eb1c54248522eedec53017",
+        "split": "read/test",
+        "row_id": "tel_1740_VSL",
+        "row_index": 14,
+        "speaker": "VSL",
+        "fluency": "1",
+        "license": "cc-by-nc-4.0",
+        "reference_script_note": "English spans in Latin; Core renders them in Telugu. Raw WER includes this mismatch.",
+        "duration_s": 9.319938,
+        "hypothesis": "పిల్లల కోసం పిరమిడ్ సౌండ్ మరియు లైట్ షో ఈ ఏరియాలో అత్యంత ఇంట్రెస్టింగ్ విషయాల్లో ఒకటిగా ఉంది",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 7,
+            "substitutions": 7,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 14,
+            "error_rate": 0.5
+          },
+          "cer": {
+            "errors": 40,
+            "substitutions": 33,
+            "deletions": 4,
+            "insertions": 3,
+            "reference_units": 93,
+            "error_rate": 0.43010752688172044
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 6,
+            "substitutions": 6,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 14,
+            "error_rate": 0.42857142857142855
+          },
+          "cer": {
+            "errors": 39,
+            "substitutions": 33,
+            "deletions": 3,
+            "insertions": 3,
+            "reference_units": 92,
+            "error_rate": 0.42391304347826086
+          }
+        }
+      },
+      {
+        "label": "cs-te-15",
+        "language": "te",
+        "reference": "పరికరాన్ని గాల్లో move చేయడం ద్వారా video gamesలో actions మరియు movementsను control చేయడానికి ఇది playersకు వీలు కల్పిస్తుంది.",
+        "source": "byan/cs-fleurs",
+        "source_revision": "0cdbf166c5517ae4b6eb1c54248522eedec53017",
+        "split": "read/test",
+        "row_id": "tel_2002_VSL",
+        "row_index": 15,
+        "speaker": "VSL",
+        "fluency": "1",
+        "license": "cc-by-nc-4.0",
+        "reference_script_note": "English spans in Latin; Core renders them in Telugu. Raw WER includes this mismatch.",
+        "duration_s": 10.852438,
+        "hypothesis": "పరికరాన్ని గాల్లో మూవ్ చేయడం ద్వారా వీడియో గేమ్స్లో యాక్షన్స్ మరియు మూవ్మెంట్స్ను కంట్రోల్ చేయడానికి ఇది ప్లేయర్స్కు వీలు కల్పిస్తుంది",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 8,
+            "substitutions": 8,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 16,
+            "error_rate": 0.5
+          },
+          "cer": {
+            "errors": 54,
+            "substitutions": 44,
+            "deletions": 1,
+            "insertions": 9,
+            "reference_units": 126,
+            "error_rate": 0.42857142857142855
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 7,
+            "substitutions": 7,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 16,
+            "error_rate": 0.4375
+          },
+          "cer": {
+            "errors": 53,
+            "substitutions": 44,
+            "deletions": 0,
+            "insertions": 9,
+            "reference_units": 125,
+            "error_rate": 0.424
+          }
+        }
+      },
+      {
+        "label": "cs-te-16",
+        "language": "te",
+        "reference": "ఉపగ్రహాన్ని rocket ద్వారా అంతరిక్షంలోకి పంపారు. Scientists అంతరిక్షంలో టెలిస్కోపులను ఉపయోగిస్తున్నారు because Earth’s atmosphere మన కాంతి, viewను వక్రీకరిస్తుంది.",
+        "source": "byan/cs-fleurs",
+        "source_revision": "0cdbf166c5517ae4b6eb1c54248522eedec53017",
+        "split": "read/test",
+        "row_id": "tel_1714_VSL",
+        "row_index": 16,
+        "speaker": "VSL",
+        "fluency": "0",
+        "license": "cc-by-nc-4.0",
+        "reference_script_note": "English spans in Latin; Core renders them in Telugu. Raw WER includes this mismatch.",
+        "duration_s": 14.071313,
+        "hypothesis": "ఉపగ్రహాన్ని రాకెట్ ద్వారా అంతరిక్షంలోకి పంపారు సైంటిస్ట్స్ అంతరిక్షంలో టెలిస్కోప్లను ఉపయోగిస్తున్నారు బికాస్ ఎర్త్స్ అట్మాస్పియర్ మన కాంతి వ్యూను వక్రీకరిస్తుంది",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 10,
+            "substitutions": 10,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 16,
+            "error_rate": 0.625
+          },
+          "cer": {
+            "errors": 51,
+            "substitutions": 46,
+            "deletions": 3,
+            "insertions": 2,
+            "reference_units": 162,
+            "error_rate": 0.3148148148148148
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 7,
+            "substitutions": 7,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 16,
+            "error_rate": 0.4375
+          },
+          "cer": {
+            "errors": 48,
+            "substitutions": 45,
+            "deletions": 0,
+            "insertions": 3,
+            "reference_units": 158,
+            "error_rate": 0.3037974683544304
+          }
+        }
+      },
+      {
+        "label": "cs-te-17",
+        "language": "te",
+        "reference": "ఎమ్ఎస్ ఒక వ్యాధి, అది కేంద్ర నాడీ systemపై ప్రభావం చూపిస్తుంది, which మెదడు, వెన్నముక మరియు ఆప్టిక్ nerveతో తయారవుతుంది.",
+        "source": "byan/cs-fleurs",
+        "source_revision": "0cdbf166c5517ae4b6eb1c54248522eedec53017",
+        "split": "read/test",
+        "row_id": "tel_1955_VSL",
+        "row_index": 17,
+        "speaker": "VSL",
+        "fluency": "0",
+        "license": "cc-by-nc-4.0",
+        "reference_script_note": "English spans in Latin; Core renders them in Telugu. Raw WER includes this mismatch.",
+        "duration_s": 12.370438,
+        "hypothesis": "ఎంఎస్ ఒక వ్యాధి అది కేంద్ర నాడీ సిస్టమ్పై ప్రభావం చూపిస్తుంది విచ్ మెదడు వెన్నుముక్క మరియు ఆప్టిక్ నర్వ్తో తయారవుతుంది",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 9,
+            "substitutions": 9,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 16,
+            "error_rate": 0.5625
+          },
+          "cer": {
+            "errors": 26,
+            "substitutions": 16,
+            "deletions": 6,
+            "insertions": 4,
+            "reference_units": 120,
+            "error_rate": 0.21666666666666667
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 5,
+            "substitutions": 5,
+            "deletions": 0,
+            "insertions": 0,
+            "reference_units": 16,
+            "error_rate": 0.3125
+          },
+          "cer": {
+            "errors": 22,
+            "substitutions": 16,
+            "deletions": 2,
+            "insertions": 4,
+            "reference_units": 116,
+            "error_rate": 0.1896551724137931
+          }
+        }
+      },
+      {
+        "label": "cs-te-18",
+        "language": "te",
+        "reference": "రాత్రి 150 నుంచి 200 copies తయారు చేయబడ్డాయి, now \"Dunlap broadsides\" అని పిలవబడింది.",
+        "source": "byan/cs-fleurs",
+        "source_revision": "0cdbf166c5517ae4b6eb1c54248522eedec53017",
+        "split": "read/test",
+        "row_id": "tel_1776_VSL",
+        "row_index": 18,
+        "speaker": "VSL",
+        "fluency": "0",
+        "license": "cc-by-nc-4.0",
+        "reference_script_note": "English spans in Latin; Core renders them in Telugu. Raw WER includes this mismatch.",
+        "duration_s": 9.447625,
+        "hypothesis": "రాత్రి నూట యాభై నుంచి రెండు వందల కాపీలు తయారు చేయబడ్డాయి నౌ డన్లప్ బ్రాడ్సైడ్స్ అని పిలువబడింది",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 10,
+            "substitutions": 8,
+            "deletions": 0,
+            "insertions": 2,
+            "reference_units": 12,
+            "error_rate": 0.8333333333333334
+          },
+          "cer": {
+            "errors": 49,
+            "substitutions": 33,
+            "deletions": 3,
+            "insertions": 13,
+            "reference_units": 85,
+            "error_rate": 0.5764705882352941
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 9,
+            "substitutions": 7,
+            "deletions": 0,
+            "insertions": 2,
+            "reference_units": 12,
+            "error_rate": 0.75
+          },
+          "cer": {
+            "errors": 46,
+            "substitutions": 30,
+            "deletions": 1,
+            "insertions": 15,
+            "reference_units": 81,
+            "error_rate": 0.5679012345679012
+          }
+        }
+      },
+      {
+        "label": "cs-te-19",
+        "language": "te",
+        "reference": "ఉదాహరణకు, ప్రపంచంలో అత్యంత common still image photography format 35mm, ఇది analog film era ముగింపులో dominant film size.",
+        "source": "byan/cs-fleurs",
+        "source_revision": "0cdbf166c5517ae4b6eb1c54248522eedec53017",
+        "split": "read/test",
+        "row_id": "tel_1685_VSL",
+        "row_index": 19,
+        "speaker": "VSL",
+        "fluency": "1",
+        "license": "cc-by-nc-4.0",
+        "reference_script_note": "English spans in Latin; Core renders them in Telugu. Raw WER includes this mismatch.",
+        "duration_s": 11.450375,
+        "hypothesis": "ఉదాహరణకు ప్రపంచంలో అత్యంత కామన్ స్కిల్ ఇమేజ్ ఫోటోగ్రఫీ ఫార్మాట్ థర్టీ ఫైవ్ ఎంఎం ఇది ఎనలాగ్ ఫిలిం ఎరా ముగింపులో డామినెంట్ ఫిలిం సైజ్",
+        "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+        "quality": {
+          "status": "unreviewed",
+          "flags": []
+        },
+        "raw": {
+          "wer": {
+            "errors": 15,
+            "substitutions": 13,
+            "deletions": 0,
+            "insertions": 2,
+            "reference_units": 17,
+            "error_rate": 0.8823529411764706
+          },
+          "cer": {
+            "errors": 84,
+            "substitutions": 71,
+            "deletions": 1,
+            "insertions": 12,
+            "reference_units": 120,
+            "error_rate": 0.7
+          }
+        },
+        "normalized": {
+          "wer": {
+            "errors": 14,
+            "substitutions": 12,
+            "deletions": 0,
+            "insertions": 2,
+            "reference_units": 17,
+            "error_rate": 0.8235294117647058
+          },
+          "cer": {
+            "errors": 81,
+            "substitutions": 67,
+            "deletions": 0,
+            "insertions": 14,
+            "reference_units": 117,
+            "error_rate": 0.6923076923076923
+          }
+        }
+      }
+    ]
+  },
+  "benchmark_jobs": [
+    {
+      "label": "en-0",
+      "source_audio_sha256": "33aca50159ec2e3cbcc894eb26faa916d6badb1b49fb75994973561540a7f012",
+      "id": "job_c788909c40244240",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794240772.6864743,
+      "started": 1794240772.7167556,
+      "finished": 1794240777.372646,
+      "run_s": 4.6548919677734375,
+      "attempts": 1
+    },
+    {
+      "label": "en-1",
+      "source_audio_sha256": "7603cae3294309ef70d234180cefccc3b13865ee525262228a636069b9b62841",
+      "id": "job_4cf6090e03b9471d",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794240772.6877174,
+      "started": 1794240777.378856,
+      "finished": 1794240778.2200842,
+      "run_s": 0.8410999774932861,
+      "attempts": 1
+    },
+    {
+      "label": "en-2",
+      "source_audio_sha256": "260bdd1a15e1d35bcc5d91667516ca3bc659285e10f94872182715bcd7880398",
+      "id": "job_200a977c85344b39",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794240772.688902,
+      "started": 1794240778.2217138,
+      "finished": 1794240779.4612777,
+      "run_s": 1.238194465637207,
+      "attempts": 1
+    },
+    {
+      "label": "en-3",
+      "source_audio_sha256": "b174be7730f0aab6a26762130b66f2125392b50550645727bd057d8479fb6219",
+      "id": "job_c01b8ca0ccfb408e",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794240772.6898513,
+      "started": 1794240779.4692736,
+      "finished": 1794240780.1978357,
+      "run_s": 0.7283976078033447,
+      "attempts": 1
+    },
+    {
+      "label": "en-4",
+      "source_audio_sha256": "bfa2f3fb72a05cbcb7c0000a460435f2d0eedca7c5cc90f01aacc89127df7f63",
+      "id": "job_c9a0f66893544342",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794240772.6911275,
+      "started": 1794240780.2008815,
+      "finished": 1794240780.940694,
+      "run_s": 0.7381291389465332,
+      "attempts": 1
+    },
+    {
+      "label": "en-5",
+      "source_audio_sha256": "3802ffc3e69c66e0d2e66652015bff0c6b1b8498bfb8670623eb4e34bc9e008d",
+      "id": "job_489f85480a4e4fa2",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.0965202,
+      "started": 1794241010.163778,
+      "finished": 1794241011.193835,
+      "run_s": 1.029695749282837,
+      "attempts": 1
+    },
+    {
+      "label": "en-6",
+      "source_audio_sha256": "6b3081a29a5bb6fc6434e8525690edc26b23844841e119c916183f4ba1863372",
+      "id": "job_2f6a765f13f741c9",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.101418,
+      "started": 1794241011.197546,
+      "finished": 1794241012.0192318,
+      "run_s": 0.8214325904846191,
+      "attempts": 1
+    },
+    {
+      "label": "en-7",
+      "source_audio_sha256": "14c9f40d7087ed487823917a9bc1838a037d78d315a694f7ace632651c612a61",
+      "id": "job_a60874fc9eac44ce",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1040297,
+      "started": 1794241012.0214858,
+      "finished": 1794241012.7442045,
+      "run_s": 0.7223472595214844,
+      "attempts": 1
+    },
+    {
+      "label": "en-8",
+      "source_audio_sha256": "8152d901627ad1bb88fee68b1f3adb706e33d2292bca02ef4d92465e2db4c84f",
+      "id": "job_7014e09c69584284",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1053088,
+      "started": 1794241012.7479112,
+      "finished": 1794241013.67687,
+      "run_s": 0.9286694526672363,
+      "attempts": 1
+    },
+    {
+      "label": "en-9",
+      "source_audio_sha256": "9514bffb9e0bd3397f2cf90041eff51b87e68293335f7ff904515a19f8d416e3",
+      "id": "job_fd228997bba64adf",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1057467,
+      "started": 1794241013.6807053,
+      "finished": 1794241014.8217506,
+      "run_s": 1.1404805183410645,
+      "attempts": 1
+    },
+    {
+      "label": "en-10",
+      "source_audio_sha256": "0471eb4c8306e143524c09a45c2b4137204ac2a19fc7ed896ed8391ac864347c",
+      "id": "job_87c72f00a8134377",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1061075,
+      "started": 1794241014.8285441,
+      "finished": 1794241015.5514202,
+      "run_s": 0.7225492000579834,
+      "attempts": 1
+    },
+    {
+      "label": "en-11",
+      "source_audio_sha256": "76e349546fc73bf40326c0ac33d62b87ffe7b5455afd825f431494e2f7690a8c",
+      "id": "job_cffafd822a8d4416",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.106527,
+      "started": 1794241015.556633,
+      "finished": 1794241017.0012622,
+      "run_s": 1.444335699081421,
+      "attempts": 1
+    },
+    {
+      "label": "en-12",
+      "source_audio_sha256": "cd878b528dca67fdf3754d07a5d43c64dc3577e2105966ba529267d35dc5968b",
+      "id": "job_37e8fb4a419346fa",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1069202,
+      "started": 1794241017.0062642,
+      "finished": 1794241018.142935,
+      "run_s": 1.1360254287719727,
+      "attempts": 1
+    },
+    {
+      "label": "en-13",
+      "source_audio_sha256": "f93693f080704373d85c2761a4fe12c2a2a4a6ea721576c5c3bf4226dfefa44c",
+      "id": "job_890f84aabd1640d2",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1073148,
+      "started": 1794241018.1467018,
+      "finished": 1794241019.0812047,
+      "run_s": 0.934161901473999,
+      "attempts": 1
+    },
+    {
+      "label": "en-14",
+      "source_audio_sha256": "80c74220cd80f918367c517e5ddff1ea9b2d366b7711b83a276a828564cfcc49",
+      "id": "job_5bfb1544bbd3405d",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1076887,
+      "started": 1794241019.08672,
+      "finished": 1794241019.7093616,
+      "run_s": 0.6223089694976807,
+      "attempts": 1
+    },
+    {
+      "label": "en-15",
+      "source_audio_sha256": "8c5d2b4634bab071370c4d03aca8134cdc25dc256f7409fe872dc82803d3b4c7",
+      "id": "job_c81f0f4eba58445f",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1081219,
+      "started": 1794241019.7146287,
+      "finished": 1794241020.956,
+      "run_s": 1.2408645153045654,
+      "attempts": 1
+    },
+    {
+      "label": "en-16",
+      "source_audio_sha256": "b32ac05d6df3e023930ff5687e27634e5ca78a44474437e634a794158654a4de",
+      "id": "job_595da31d7ac7462f",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1085715,
+      "started": 1794241020.9592621,
+      "finished": 1794241022.1983309,
+      "run_s": 1.2386894226074219,
+      "attempts": 1
+    },
+    {
+      "label": "en-17",
+      "source_audio_sha256": "32bafaf58802bef28cbde443d173e51c0afe7c58c8260cb0f5776e2c60a2a3a5",
+      "id": "job_34fc4abddf4c4e8b",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1089668,
+      "started": 1794241022.2027235,
+      "finished": 1794241023.1374114,
+      "run_s": 0.9342660903930664,
+      "attempts": 1
+    },
+    {
+      "label": "en-18",
+      "source_audio_sha256": "5a56cbc0ec373f9873b762d79e8b6874c889ba07e2bd195c40098e84bd170f5e",
+      "id": "job_583ab974824d46f3",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1093457,
+      "started": 1794241023.1425915,
+      "finished": 1794241023.77844,
+      "run_s": 0.6327390670776367,
+      "attempts": 1
+    },
+    {
+      "label": "en-19",
+      "source_audio_sha256": "6ba50cd176389e65cafd4172d0f6b9849dd12ee2962ee3b0f224bbf55e4a2365",
+      "id": "job_8c683c8ff8064516",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.109746,
+      "started": 1794241023.78857,
+      "finished": 1794241024.6211743,
+      "run_s": 0.8312900066375732,
+      "attempts": 1
+    },
+    {
+      "label": "en-20",
+      "source_audio_sha256": "ed78d88661c8f76d7b8951665a3c2e9adea23828fe3e70fd9df95465cb8f8ede",
+      "id": "job_de69a8df01ec4289",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1101356,
+      "started": 1794241024.6281912,
+      "finished": 1794241025.351329,
+      "run_s": 0.7230284214019775,
+      "attempts": 1
+    },
+    {
+      "label": "en-21",
+      "source_audio_sha256": "3f498f6216c60544714c9b334c4cfe4811b60b2dadbc710e68d127371a5ffdfd",
+      "id": "job_966aef587e5f429c",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1105433,
+      "started": 1794241025.3545713,
+      "finished": 1794241026.2872853,
+      "run_s": 0.9306807518005371,
+      "attempts": 1
+    },
+    {
+      "label": "en-22",
+      "source_audio_sha256": "efd479bbb60aebde59283b7cbb6ba748113d16799427a052c43fa02da5e68f8a",
+      "id": "job_d6f9c92e4cbe4ade",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1110144,
+      "started": 1794241026.296932,
+      "finished": 1794241027.133695,
+      "run_s": 0.8353805541992188,
+      "attempts": 1
+    },
+    {
+      "label": "en-23",
+      "source_audio_sha256": "62a8881cf2a0aaec9fa70155b452ce23e5a46738490fe764011b927b24842ef1",
+      "id": "job_5ba4e32d79ad4fd7",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.111473,
+      "started": 1794241027.140761,
+      "finished": 1794241028.2760794,
+      "run_s": 1.1348154544830322,
+      "attempts": 1
+    },
+    {
+      "label": "en-24",
+      "source_audio_sha256": "3b008cd258b15a8c0ed5bdcaf26b3139b3fcfc8709509f0b2a279dc1bede4f7e",
+      "id": "job_a05627cd49f24030",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1119206,
+      "started": 1794241028.2790375,
+      "finished": 1794241029.1134381,
+      "run_s": 0.833751916885376,
+      "attempts": 1
+    },
+    {
+      "label": "te-0",
+      "source_audio_sha256": "bd35d16f1293f8d8133436d9b387ddad2a8ff31abbb272ab58513af291561f84",
+      "id": "job_0df6f6e1e5ef4eef",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794240772.6919134,
+      "started": 1794240780.9426339,
+      "finished": 1794240781.46457,
+      "run_s": 0.52152419090271,
+      "attempts": 1
+    },
+    {
+      "label": "te-1",
+      "source_audio_sha256": "7dc8baa363ec436333b2c1f4545bb62b4f445f708bcce141fa618134a80332c3",
+      "id": "job_d2473665432347df",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794240772.692418,
+      "started": 1794240781.4685426,
+      "finished": 1794240781.8837464,
+      "run_s": 0.4149632453918457,
+      "attempts": 1
+    },
+    {
+      "label": "te-2",
+      "source_audio_sha256": "7012022d111ae03810895fad4b092784056686370f70bf57ab98dc3e2dcb7464",
+      "id": "job_a501973e1baa407e",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794240772.6929338,
+      "started": 1794240781.8859177,
+      "finished": 1794240782.4052975,
+      "run_s": 0.5190854072570801,
+      "attempts": 1
+    },
+    {
+      "label": "te-3",
+      "source_audio_sha256": "344c01a277d2ee12b2fbf73cfc5c4ebab6c80226de3924af9abe9ad1a518a7e6",
+      "id": "job_6a39641e88cd4551",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794240772.6934044,
+      "started": 1794240782.4080505,
+      "finished": 1794240782.8211017,
+      "run_s": 0.4129178524017334,
+      "attempts": 1
+    },
+    {
+      "label": "te-4",
+      "source_audio_sha256": "89bca5318ba1737af78071c5fbaa796b50a69a5d8e56634bb1ece573eb8fc80d",
+      "id": "job_79ee4f96dcbd45e2",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794240772.693931,
+      "started": 1794240782.822614,
+      "finished": 1794240783.3446376,
+      "run_s": 0.5216665267944336,
+      "attempts": 1
+    },
+    {
+      "label": "te-5",
+      "source_audio_sha256": "80efc5f76696588ff1c0fc958de4e2a4c3644f8650ef635c0e87758504de71c5",
+      "id": "job_dfb25f2805de40e0",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1126876,
+      "started": 1794241029.1169033,
+      "finished": 1794241029.5311441,
+      "run_s": 0.4141809940338135,
+      "attempts": 1
+    },
+    {
+      "label": "te-6",
+      "source_audio_sha256": "147140e829c0b009a1133bae6eccbfa066df8001e51b8b2eb254079dbd63502a",
+      "id": "job_4a236c5bd85f4158",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1130946,
+      "started": 1794241029.5331783,
+      "finished": 1794241029.945311,
+      "run_s": 0.4117758274078369,
+      "attempts": 1
+    },
+    {
+      "label": "te-7",
+      "source_audio_sha256": "623540daeaf9d41d9ac61cd85478272841e683b624f1fb8abe7ffaceda30e04c",
+      "id": "job_99eb019d86984570",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1135519,
+      "started": 1794241029.9505377,
+      "finished": 1794241030.7777774,
+      "run_s": 0.8264262676239014,
+      "attempts": 1
+    },
+    {
+      "label": "te-8",
+      "source_audio_sha256": "47a4a74a101829c9279d42c09befa0bd3756b66b0942bab80f3e78804ca6af2b",
+      "id": "job_ceafe4c8722e4e17",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1140263,
+      "started": 1794241030.7810295,
+      "finished": 1794241031.6045525,
+      "run_s": 0.8233823776245117,
+      "attempts": 1
+    },
+    {
+      "label": "te-9",
+      "source_audio_sha256": "3730aec4a3d761de4f64274437e755df8a2f4dc0802b5cb0a4b0a2d67b4b84cc",
+      "id": "job_7d685d92aba34f1a",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1144948,
+      "started": 1794241031.6069999,
+      "finished": 1794241032.5383053,
+      "run_s": 0.9303786754608154,
+      "attempts": 1
+    },
+    {
+      "label": "te-10",
+      "source_audio_sha256": "5d861132abff2743c0e16c1622e263ce383bcbfda41827e73649daeb5311dab2",
+      "id": "job_627e88bef6634274",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1149483,
+      "started": 1794241032.5437427,
+      "finished": 1794241033.0677128,
+      "run_s": 0.5232739448547363,
+      "attempts": 1
+    },
+    {
+      "label": "te-11",
+      "source_audio_sha256": "34858cf86adccf4a885c144cb157b0d698abbf6bf1ba39e1027e8a78ff3f80d5",
+      "id": "job_1e08d7ca3bf84e9d",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1153924,
+      "started": 1794241033.0713952,
+      "finished": 1794241033.7958539,
+      "run_s": 0.7241768836975098,
+      "attempts": 1
+    },
+    {
+      "label": "te-12",
+      "source_audio_sha256": "5d5095e47f6a2ac549b8e20374b120650a1f43b66fb441a13e537606139ecf6d",
+      "id": "job_33b7e90967d544b3",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.125563,
+      "started": 1794241033.7991328,
+      "finished": 1794241034.6271331,
+      "run_s": 0.8276886940002441,
+      "attempts": 1
+    },
+    {
+      "label": "te-13",
+      "source_audio_sha256": "18b31c47eb223e333f726799cfb821836d5ff3762fdb9688b1d3f4c6f82c1da6",
+      "id": "job_6ef8650cbf2c4d70",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1261096,
+      "started": 1794241034.630901,
+      "finished": 1794241035.5593538,
+      "run_s": 0.9278771877288818,
+      "attempts": 1
+    },
+    {
+      "label": "te-14",
+      "source_audio_sha256": "a402b20a7d434750e5c840c419889e9609a689dfa18cec3d1449b77c9e62d6a8",
+      "id": "job_e30021944e1b4b17",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.126602,
+      "started": 1794241035.5626738,
+      "finished": 1794241036.2948358,
+      "run_s": 0.7312085628509521,
+      "attempts": 1
+    },
+    {
+      "label": "te-15",
+      "source_audio_sha256": "905f53b72afbb090fbcdd27208d4d1da281381eec074a6459e4936945dedb90b",
+      "id": "job_9b95753250994007",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1271048,
+      "started": 1794241036.3001523,
+      "finished": 1794241036.9266052,
+      "run_s": 0.624243974685669,
+      "attempts": 1
+    },
+    {
+      "label": "te-16",
+      "source_audio_sha256": "fac0b3c035929a6848f47a5f499d31c00e3bb00ac20e88544c236e3e5b5af452",
+      "id": "job_ee57ccccd4624cce",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1276107,
+      "started": 1794241036.9325752,
+      "finished": 1794241037.5549555,
+      "run_s": 0.6219465732574463,
+      "attempts": 1
+    },
+    {
+      "label": "te-17",
+      "source_audio_sha256": "09d4ebcfdaf19797a0fbc630e70bcfce9e46d66d7351829dbd369d024ef3566b",
+      "id": "job_38dab7a9f01645e5",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.128072,
+      "started": 1794241037.5594192,
+      "finished": 1794241037.986201,
+      "run_s": 0.42439913749694824,
+      "attempts": 1
+    },
+    {
+      "label": "te-18",
+      "source_audio_sha256": "d4bde50b18a919833bf492c9be0f2ae783fbe2bad44983c8de8c7a7d0d6e3369",
+      "id": "job_2ae2d58b061b4abd",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1286066,
+      "started": 1794241037.9912195,
+      "finished": 1794241038.92095,
+      "run_s": 0.9294676780700684,
+      "attempts": 1
+    },
+    {
+      "label": "te-19",
+      "source_audio_sha256": "d9743203dc40e547c45b91bc4928348457379794e0597137a1c265b1f1cf88e5",
+      "id": "job_6703d8b529944095",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1290946,
+      "started": 1794241038.9249864,
+      "finished": 1794241039.4460459,
+      "run_s": 0.519629716873169,
+      "attempts": 1
+    },
+    {
+      "label": "te-20",
+      "source_audio_sha256": "a7c43bcb13b71196081cf7bc8607b3005f31981bdd49f5c59dd05ef4eefe4374",
+      "id": "job_524d5f7524ef450b",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1296003,
+      "started": 1794241039.450927,
+      "finished": 1794241040.1804059,
+      "run_s": 0.7275598049163818,
+      "attempts": 1
+    },
+    {
+      "label": "te-21",
+      "source_audio_sha256": "e18d1ccafd217fa1da81855700addbbaeeb2f1e3fc7811f9937b3186dca8513b",
+      "id": "job_dbcc0888f618487f",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.130068,
+      "started": 1794241040.1866074,
+      "finished": 1794241040.6094248,
+      "run_s": 0.42254042625427246,
+      "attempts": 1
+    },
+    {
+      "label": "te-22",
+      "source_audio_sha256": "fb9cbcb74498223a742859d0e1949faa4b5a929abd47dbd2461b3560a3dfddf2",
+      "id": "job_cf6d6f8b9f684a17",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.130556,
+      "started": 1794241040.6124694,
+      "finished": 1794241041.2312274,
+      "run_s": 0.6176967620849609,
+      "attempts": 1
+    },
+    {
+      "label": "te-23",
+      "source_audio_sha256": "4f1cec94805c46937cb7429328032202796dbe658b306dd64339a9b075067a3e",
+      "id": "job_175beb852ebc4316",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1310382,
+      "started": 1794241041.2342865,
+      "finished": 1794241041.6511319,
+      "run_s": 0.41630053520202637,
+      "attempts": 1
+    },
+    {
+      "label": "te-24",
+      "source_audio_sha256": "a27d6d225446558f0927095d4997f5b1c6482813147f7bdc99054c709650a0cc",
+      "id": "job_562540c2f4314ba5",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1314964,
+      "started": 1794241041.653259,
+      "finished": 1794241042.068116,
+      "run_s": 0.41478562355041504,
+      "attempts": 1
+    },
+    {
+      "label": "cs-te-0",
+      "source_audio_sha256": "ed331d058901c43e1d6a747c1177965ba9ef3a44028d08f77fba86eb05e8b2f0",
+      "id": "job_9eecd374665148b3",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1319866,
+      "started": 1794241042.069794,
+      "finished": 1794241042.7920635,
+      "run_s": 0.7216978073120117,
+      "attempts": 1
+    },
+    {
+      "label": "cs-te-1",
+      "source_audio_sha256": "5f4e0499fc65012715bfb191715d8c89fc178e209adb4e3ee03202820df95072",
+      "id": "job_a3b53f1c04b34208",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.132474,
+      "started": 1794241042.795241,
+      "finished": 1794241043.6235292,
+      "run_s": 0.8277924060821533,
+      "attempts": 1
+    },
+    {
+      "label": "cs-te-2",
+      "source_audio_sha256": "4adefcd895e0666a481b51c1481ebddc7ae217138bf01b2058029e40e442bceb",
+      "id": "job_87d07f1b13fe4f19",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1329157,
+      "started": 1794241043.6284218,
+      "finished": 1794241044.1465,
+      "run_s": 0.5179593563079834,
+      "attempts": 1
+    },
+    {
+      "label": "cs-te-3",
+      "source_audio_sha256": "764755293d1e14fee7d6486962a14487ee770bbf0e725e97858fd4af50bca634",
+      "id": "job_b2e8ee7478944f35",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.13341,
+      "started": 1794241044.149997,
+      "finished": 1794241044.7735023,
+      "run_s": 0.6233901977539062,
+      "attempts": 1
+    },
+    {
+      "label": "cs-te-4",
+      "source_audio_sha256": "a2b17b0eee5969e16f52bd554b127912e20585f3615ce46d5b8ea807a793828b",
+      "id": "job_c6bcb22289c945aa",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1339347,
+      "started": 1794241044.776329,
+      "finished": 1794241045.4001293,
+      "run_s": 0.6231274604797363,
+      "attempts": 1
+    },
+    {
+      "label": "cs-te-5",
+      "source_audio_sha256": "6eafd72d9985102a6615f7facf2158c50d26fa941beb25381ab80b14a3ff4f6a",
+      "id": "job_3783eed44a504af9",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1344197,
+      "started": 1794241045.4040248,
+      "finished": 1794241045.930399,
+      "run_s": 0.5262496471405029,
+      "attempts": 1
+    },
+    {
+      "label": "cs-te-6",
+      "source_audio_sha256": "9d3bca0671f91e04d0fbfb6d0def903120c74a7dee1547b51c19ae1e581645f2",
+      "id": "job_b99cfa8bb5fe4cdb",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.134888,
+      "started": 1794241045.9349089,
+      "finished": 1794241046.4572325,
+      "run_s": 0.5213422775268555,
+      "attempts": 1
+    },
+    {
+      "label": "cs-te-7",
+      "source_audio_sha256": "9ba818faf67cb7eed72d8202b7b94f8514df463d105ca326c08ccd61d950187b",
+      "id": "job_f6b21f06f5d54202",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1352973,
+      "started": 1794241046.4604845,
+      "finished": 1794241047.0755174,
+      "run_s": 0.6149609088897705,
+      "attempts": 1
+    },
+    {
+      "label": "cs-te-8",
+      "source_audio_sha256": "bfd73b3f318d18a41381282a01d5b3bf34e11163ed6b75798d71f647ab489cb6",
+      "id": "job_3f77683fd3d54cab",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1357,
+      "started": 1794241047.0770297,
+      "finished": 1794241047.8002052,
+      "run_s": 0.7227928638458252,
+      "attempts": 1
+    },
+    {
+      "label": "cs-te-9",
+      "source_audio_sha256": "471cf2b8a9a33f75cbb63b25439556b8dfc72442eb8af1da27cd3079a0d76876",
+      "id": "job_4a82a536e388415e",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.136192,
+      "started": 1794241047.8035717,
+      "finished": 1794241049.2492743,
+      "run_s": 1.4443156719207764,
+      "attempts": 1
+    },
+    {
+      "label": "cs-te-10",
+      "source_audio_sha256": "3f891da8e9a21a03247d8d81d784372dde70f463db31ed2ad9db1bb3895e59b5",
+      "id": "job_291e04e7506c45b9",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1366231,
+      "started": 1794241049.2555664,
+      "finished": 1794241050.08917,
+      "run_s": 0.8310999870300293,
+      "attempts": 1
+    },
+    {
+      "label": "cs-te-11",
+      "source_audio_sha256": "97936c02bd6c459e90a6faaa1af75ac02ac8446d8a990244ea647e1d2115ed17",
+      "id": "job_0eaf31c84cdf485a",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1378617,
+      "started": 1794241050.0910566,
+      "finished": 1794241050.9249992,
+      "run_s": 0.8309860229492188,
+      "attempts": 1
+    },
+    {
+      "label": "cs-te-12",
+      "source_audio_sha256": "50f0c6a8dafcece38640f8580712e8eda1bb50519464b35ecbc84cff16b7aada",
+      "id": "job_c66cc5d1d7ee4c90",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1393502,
+      "started": 1794241050.9276533,
+      "finished": 1794241051.7560084,
+      "run_s": 0.8278770446777344,
+      "attempts": 1
+    },
+    {
+      "label": "cs-te-13",
+      "source_audio_sha256": "74f574dd4fa4e3813fb411b9fecf9c6e00bc5469cb931059c4dd6011df346ea3",
+      "id": "job_f2ef993fc1284df9",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.140468,
+      "started": 1794241051.7598062,
+      "finished": 1794241052.3813381,
+      "run_s": 0.6213841438293457,
+      "attempts": 1
+    },
+    {
+      "label": "cs-te-14",
+      "source_audio_sha256": "9d4fc5e249078e2318220acd3bdc09fc3bdb19d3a026866bb8deea470a0b4237",
+      "id": "job_e31478ef739f4969",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.141115,
+      "started": 1794241052.3831742,
+      "finished": 1794241052.9012103,
+      "run_s": 0.5177507400512695,
+      "attempts": 1
+    },
+    {
+      "label": "cs-te-15",
+      "source_audio_sha256": "e49c553003641092341390d623033e61fc606096a807f8b189ce307d46386577",
+      "id": "job_25a499bd23694c16",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1415403,
+      "started": 1794241052.9050221,
+      "finished": 1794241053.431627,
+      "run_s": 0.523817777633667,
+      "attempts": 1
+    },
+    {
+      "label": "cs-te-16",
+      "source_audio_sha256": "85ff9e22cf47d771520df0ac1daeb892fa4b6aa5855c74799e4e5959b67721af",
+      "id": "job_4d9e3ae6efe448aa",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.141985,
+      "started": 1794241053.4359195,
+      "finished": 1794241054.1657164,
+      "run_s": 0.7290346622467041,
+      "attempts": 1
+    },
+    {
+      "label": "cs-te-17",
+      "source_audio_sha256": "5168d3ecc1b2740a528feb5a85cad34dadf14c3fc81d1e57c6dc6a76099a5d17",
+      "id": "job_d9603db71ab243fd",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1423898,
+      "started": 1794241054.1725478,
+      "finished": 1794241054.695523,
+      "run_s": 0.5226156711578369,
+      "attempts": 1
+    },
+    {
+      "label": "cs-te-18",
+      "source_audio_sha256": "fd15db63f56ec93a350b7040ce9de0aa4b2ea49f96608ed8369af02f3ac6d877",
+      "id": "job_18df407d8fa14eeb",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1427798,
+      "started": 1794241054.699356,
+      "finished": 1794241055.2163334,
+      "run_s": 0.5168349742889404,
+      "attempts": 1
+    },
+    {
+      "label": "cs-te-19",
+      "source_audio_sha256": "f3e99763578fe1f84155dbe2901a7a4758d2bf4dbae1f9dff9a29671fd30c6b9",
+      "id": "job_d0899f65a0fc4703",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "created": 1794241010.1431825,
+      "started": 1794241055.2188036,
+      "finished": 1794241055.9478385,
+      "run_s": 0.7285757064819336,
+      "attempts": 1
+    }
+  ],
+  "lifecycle": {
+    "pause-resume": {
+      "id": "job_c3f47631b1c9494f",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "priority": 0,
+      "priority_req": 0,
+      "project": "karthik-coding",
+      "created": 1794241423.5033486,
+      "started": 1794241423.5068688,
+      "finished": 1794241436.7398312,
+      "run_s": 12.372415542602539,
+      "progress": {
+        "stage": "transcription",
+        "step": 11,
+        "total": 11
+      },
+      "outputs": [
+        {
+          "file_id": "file_a39777e8d58041e2",
+          "name": "transcript.txt",
+          "mime": "text/plain",
+          "size": 9219,
+          "url": "/v1/files/file_a39777e8d58041e2/content"
+        },
+        {
+          "file_id": "file_a33a56e3c81a4325",
+          "name": "transcript.json",
+          "mime": "application/json",
+          "size": 21320,
+          "url": "/v1/files/file_a33a56e3c81a4325/content"
+        }
+      ],
+      "error": null,
+      "preemptions": 0,
+      "paused_by": null,
+      "attempts": 2,
+      "object": "job",
+      "params": {
+        "language": "te",
+        "model": "indic-transcribe-core",
+        "seed": 400041541
+      },
+      "eta_s": null,
+      "waiting_for": null,
+      "required_mode": null,
+      "engine": null,
+      "family": null
+    },
+    "paused": {
+      "id": "job_c3f47631b1c9494f",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "paused",
+      "priority": 0,
+      "priority_req": 0,
+      "project": "karthik-coding",
+      "created": 1794241423.5033486,
+      "started": 1794241423.5068688,
+      "finished": null,
+      "run_s": 2.261225461959839,
+      "progress": {
+        "stage": "transcription",
+        "step": 2,
+        "total": 11
+      },
+      "outputs": null,
+      "error": null,
+      "preemptions": 0,
+      "paused_by": "user",
+      "attempts": 1,
+      "object": "job",
+      "params": {
+        "language": "te",
+        "model": "indic-transcribe-core",
+        "seed": 400041541
+      },
+      "eta_s": null,
+      "waiting_for": {
+        "code": "user",
+        "message": "waiting for resume"
+      },
+      "required_mode": null,
+      "engine": null,
+      "family": null
+    },
+    "cancel": {
+      "id": "job_890cf5b618f14a68",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "cancelled",
+      "priority": 0,
+      "priority_req": 0,
+      "project": "karthik-coding",
+      "created": 1794241437.7057705,
+      "started": 1794241437.710052,
+      "finished": 1794241439.969167,
+      "run_s": 2.258678913116455,
+      "progress": {
+        "stage": "transcription",
+        "step": 2,
+        "total": 11
+      },
+      "outputs": null,
+      "error": null,
+      "preemptions": 0,
+      "paused_by": null,
+      "attempts": 1,
+      "object": "job",
+      "params": {
+        "language": "te",
+        "model": "indic-transcribe-core",
+        "seed": 248135803
+      },
+      "eta_s": null,
+      "waiting_for": null,
+      "required_mode": null,
+      "engine": null,
+      "family": null
+    },
+    "invalid": {
+      "id": "job_82e7244522a549c6",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "failed",
+      "priority": 0,
+      "priority_req": 0,
+      "project": "karthik-coding",
+      "created": 1794241440.8719804,
+      "started": 1794241440.8753152,
+      "finished": 1794241440.982771,
+      "run_s": 0.10637760162353516,
+      "progress": null,
+      "outputs": null,
+      "error": {
+        "message": "ValueError: invalid or empty transcription audio"
+      },
+      "preemptions": 0,
+      "paused_by": null,
+      "attempts": 1,
+      "object": "job",
+      "params": {
+        "language": "te",
+        "model": "indic-transcribe-core",
+        "seed": 1791476558
+      },
+      "eta_s": null,
+      "waiting_for": null,
+      "required_mode": null,
+      "engine": null,
+      "family": null
+    },
+    "video-handoff": {
+      "id": "job_3797ba4a182c47d5",
+      "kind": "video",
+      "model": "ltx-2.5",
+      "state": "succeeded",
+      "priority": 0,
+      "priority_req": 0,
+      "project": "karthik-coding",
+      "created": 1794241441.6915965,
+      "started": 1794241441.6938257,
+      "finished": 1794241490.354916,
+      "run_s": 48.65998554229736,
+      "progress": {
+        "stage": "ltx-s2.0",
+        "step": 3,
+        "total": 3,
+        "t": 1794241485.627566
+      },
+      "outputs": [
+        {
+          "file_id": "file_952d217d54744e5e",
+          "name": "video_00001_.mp4",
+          "mime": "video/mp4",
+          "size": 192966,
+          "url": "/v1/files/file_952d217d54744e5e/content"
+        }
+      ],
+      "error": null,
+      "preemptions": 0,
+      "paused_by": null,
+      "attempts": 1,
+      "object": "job",
+      "params": {
+        "model": "ltx-2.5",
+        "prompt": "A quiet garden at dawn, static camera.",
+        "size": "512x384",
+        "duration": 2,
+        "fps": 24,
+        "seed": 41
+      },
+      "eta_s": null,
+      "waiting_for": null,
+      "required_mode": null,
+      "engine": null,
+      "family": null
+    },
+    "fish-handoff": {
+      "id": "job_f338cd049c8b466d",
+      "kind": "speech",
+      "model": "fish-drama-3",
+      "state": "succeeded",
+      "priority": 0,
+      "priority_req": 0,
+      "project": "karthik-coding",
+      "created": 1794241491.1309419,
+      "started": 1794241491.137151,
+      "finished": 1794241510.2358494,
+      "run_s": 19.097877740859985,
+      "progress": null,
+      "outputs": [
+        {
+          "file_id": "file_8c682eb3b2e345c6",
+          "name": "speech.wav",
+          "mime": "audio/x-wav",
+          "size": 352300,
+          "url": "/v1/files/file_8c682eb3b2e345c6/content"
+        }
+      ],
+      "error": null,
+      "preemptions": 0,
+      "paused_by": null,
+      "attempts": 1,
+      "object": "job",
+      "params": {
+        "model": "fish-drama-3",
+        "text": "The transcription service shares the content queue.",
+        "voice_text": "However, due to the slow communication channels, styles in the west could lag behind by 25 to 30 year.",
+        "seed": 42
+      },
+      "eta_s": null,
+      "waiting_for": null,
+      "required_mode": null,
+      "engine": null,
+      "family": null
+    },
+    "asr-after-fish": {
+      "id": "job_b3f8ce407db84c65",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "priority": 0,
+      "priority_req": 0,
+      "project": "karthik-coding",
+      "created": 1794241510.7038085,
+      "started": 1794241510.7125046,
+      "finished": 1794241517.7761302,
+      "run_s": 7.063170671463013,
+      "progress": {
+        "stage": "transcription",
+        "step": 1,
+        "total": 1
+      },
+      "outputs": [
+        {
+          "file_id": "file_52e5b7bac6e14db2",
+          "name": "transcript.txt",
+          "mime": "text/plain",
+          "size": 114,
+          "url": "/v1/files/file_52e5b7bac6e14db2/content"
+        },
+        {
+          "file_id": "file_021444b4a0d0438f",
+          "name": "transcript.json",
+          "mime": "application/json",
+          "size": 939,
+          "url": "/v1/files/file_021444b4a0d0438f/content"
+        }
+      ],
+      "error": null,
+      "preemptions": 0,
+      "paused_by": null,
+      "attempts": 1,
+      "object": "job",
+      "params": {
+        "language": "en",
+        "model": "indic-transcribe-core",
+        "seed": 627458667
+      },
+      "eta_s": null,
+      "waiting_for": null,
+      "required_mode": null,
+      "engine": null,
+      "family": null
+    },
+    "checkpoint_preserved": {
+      "saved_before_resume": {
+        "chunk_00001.json": "3ba035960465c07879145812ab616463499d6b2126999467e92ef02bf03820ae",
+        "chunk_00000.json": "17f174199b286bd4634b313c10a831b2254a524cae4472097f880d4e82a3e25c"
+      },
+      "chunks_after": 11,
+      "samples": 4410240,
+      "duration_s": 275.64
+    },
+    "checkpoint_before_resume": {
+      "chunk_00001.json": "3ba035960465c07879145812ab616463499d6b2126999467e92ef02bf03820ae",
+      "chunk_00000.json": "17f174199b286bd4634b313c10a831b2254a524cae4472097f880d4e82a3e25c"
+    },
+    "checkpoint_during_resume": {
+      "chunk_00001.json": "3ba035960465c07879145812ab616463499d6b2126999467e92ef02bf03820ae",
+      "chunk_00000.json": "17f174199b286bd4634b313c10a831b2254a524cae4472097f880d4e82a3e25c"
+    }
+  },
+  "live_sdk": {
+    "sdk": {
+      "id": "job_8ddbe6cae063409e",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "priority": 1,
+      "priority_req": null,
+      "project": "karthik-coding",
+      "created": 1794241605.8878996,
+      "started": 1794241605.9047012,
+      "finished": 1794241606.756498,
+      "run_s": 0.8511807918548584,
+      "progress": {
+        "stage": "transcription",
+        "step": 1,
+        "total": 1
+      },
+      "outputs": [
+        {
+          "file_id": "file_23bab7f15a944a08",
+          "name": "transcript.txt",
+          "mime": "text/plain",
+          "size": 114,
+          "url": "/v1/files/file_23bab7f15a944a08/content"
+        },
+        {
+          "file_id": "file_3093b5400e7042a6",
+          "name": "transcript.json",
+          "mime": "application/json",
+          "size": 939,
+          "url": "/v1/files/file_3093b5400e7042a6/content"
+        }
+      ],
+      "error": null,
+      "preemptions": 0,
+      "paused_by": null,
+      "attempts": 1,
+      "object": "job",
+      "params": {
+        "language": "en",
+        "model": "indic-transcribe-core",
+        "seed": 2097950309
+      },
+      "eta_s": null,
+      "waiting_for": null,
+      "required_mode": null,
+      "engine": null,
+      "family": null
+    },
+    "transcript": {
+      "schema_version": 1,
+      "model": "indic-transcribe-core",
+      "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+      "language": "en",
+      "output_script": "Latin",
+      "sample_rate": 16000,
+      "duration_s": 10.56,
+      "text": "HOWEVER DUE TO THE SLOW COMMUNICATION CHANNELS STYLES IN THE WEST COULD LAG BEHIND BY TWENTY FIVE TO THIRTY YEARS",
+      "chunks": [
+        {
+          "start_sample": 0,
+          "end_sample": 168960,
+          "hard_cut_after": false,
+          "index": 0,
+          "start_s": 0.0,
+          "end_s": 10.56,
+          "raw_text": "HOWEVER DUE TO THE SLOW COMMUNICATION CHANNELS STYLES IN THE WEST COULD LAG BEHIND BY TWENTY FIVE TO THIRTY YEARS",
+          "quality_flags": []
+        }
+      ],
+      "quality": {
+        "status": "unreviewed",
+        "flags": []
+      },
+      "preprocessing": "Float32 mono; upstream torchaudio sinc_interp_hann resampling; no PCM requantization.",
+      "timing": "Source chunk windows only; not word alignment or edit boundaries."
+    }
+  },
+  "live_mcp": {
+    "id": "job_1e24804ecb694bb3",
+    "kind": "transcription",
+    "model": "indic-transcribe-core",
+    "state": "succeeded",
+    "priority": 1,
+    "priority_req": null,
+    "project": "karthik-coding",
+    "created": 1794241607.7109814,
+    "started": 1794241607.724854,
+    "finished": 1794241608.5881457,
+    "run_s": 0.8612592220306396,
+    "progress": {
+      "stage": "transcription",
+      "step": 1,
+      "total": 1
+    },
+    "outputs": [
+      {
+        "file_id": "file_1bf39e00f46d46de",
+        "name": "transcript.txt",
+        "mime": "text/plain",
+        "size": 517,
+        "url": "/v1/files/file_1bf39e00f46d46de/content"
+      },
+      {
+        "file_id": "file_34e4e4ad3aec4a7f",
+        "name": "transcript.json",
+        "mime": "application/json",
+        "size": 1756,
+        "url": "/v1/files/file_34e4e4ad3aec4a7f/content"
+      }
+    ],
+    "error": null,
+    "preemptions": 0,
+    "paused_by": null,
+    "attempts": 1,
+    "object": "job",
+    "params": {
+      "language": "te",
+      "model": "indic-transcribe-core",
+      "seed": 1391241460
+    },
+    "eta_s": null,
+    "waiting_for": null,
+    "required_mode": null,
+    "engine": null,
+    "family": null,
+    "transcription": {
+      "text": "బార్సిలోనా అధికారిక లాంగ్వేజెస్ క్యాటలాన్ మరియు స్పానిష్ దాదాపు సగం మంది క్యాటలాన్ మాట్లాడడానికి ఇష్టపడతారు అధిక సంఖ్యాకులు దానిని అర్థం చేసుకుంటారు దాదాపు ప్రతి ఒక్కరికి స్పానిష్ తెలుసు",
+      "language": "te",
+      "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+      "duration_s": 17.6878125,
+      "quality": {
+        "status": "unreviewed",
+        "flags": []
+      },
+      "timing": "Source chunk windows only; not word alignment or edit boundaries."
+    }
+  },
+  "live_indextts": {
+    "id": "job_4ea6113aa8544232",
+    "kind": "speech",
+    "model": "indextts-2.5",
+    "state": "succeeded",
+    "priority": 0,
+    "priority_req": 0,
+    "project": "karthik-coding",
+    "created": 1794241880.4225166,
+    "started": 1794241880.4366379,
+    "finished": 1794241921.7936733,
+    "run_s": 41.355730295181274,
+    "progress": {
+      "stage": "speech",
+      "step": 1,
+      "total": 1
+    },
+    "outputs": [
+      {
+        "file_id": "file_c365140891a14919",
+        "name": "speech.wav",
+        "mime": "audio/x-wav",
+        "size": 181292,
+        "url": "/v1/files/file_c365140891a14919/content"
+      }
+    ],
+    "error": null,
+    "preemptions": 0,
+    "paused_by": null,
+    "attempts": 1,
+    "object": "job",
+    "params": {
+      "text": "The transcription tools are ready for testing.",
+      "model": "indextts-2.5",
+      "seed": 42,
+      "voice": "narrator-male"
+    },
+    "eta_s": null,
+    "waiting_for": null,
+    "required_mode": null,
+    "engine": null,
+    "family": null
+  },
+  "measurement": {
+    "scope": "whole box, including other processes; from independent 1-second /proc/meminfo and thermal-zone sampler",
+    "sample_count": 1711,
+    "started": 1794240656.864511,
+    "ended": 1794242369.6368387,
+    "peak_used_gib": 96.02416229248047,
+    "hottest_acpi_c": 67.8,
+    "caveats": [
+      "sampling can miss short peaks",
+      "one-hour admission cap and hours of sustained load not exercised"
+    ]
+  },
+  "normal_deployment": {
+    "checked_at": 1794242264.443784,
+    "before": {
+      "/ks-comfyui-comfy": [
+        "166091ba1cb78f6136a570aa48b6f31d8d791d3652f819554913a047b40b35bf",
+        "2026-11-09T16:11:45.256351942Z"
+      ],
+      "/ks-fish-drama-3-speech": [
+        "bc93f98f1919503de85a711ccf84be1ef41fdeefa3c3c36054ffc7f6041d9c4d",
+        "2026-11-09T11:36:26.308583332Z"
+      ],
+      "/karspark-core": [
+        "f8a73a410ecd9de7c92f117e6cbd9465f8253db6618f26d6d2c71214208f0b43",
+        "2026-11-09T16:11:42.421381304Z"
+      ]
+    },
+    "after": {
+      "/ks-comfyui-comfy": [
+        "166091ba1cb78f6136a570aa48b6f31d8d791d3652f819554913a047b40b35bf",
+        "2026-11-09T16:11:45.256351942Z"
+      ],
+      "/ks-fish-drama-3-speech": [
+        "bc93f98f1919503de85a711ccf84be1ef41fdeefa3c3c36054ffc7f6041d9c4d",
+        "2026-11-09T11:36:26.308583332Z"
+      ],
+      "/karspark-core": [
+        "685b12056ab22d071dc400d1337237348b6e979d9bfbfb10f95a2f0196b24dcf",
+        "2026-11-09T16:35:48.383136827Z"
+      ]
+    },
+    "engines_adopted": true,
+    "core_restarted": true
+  },
+  "final_health": {
+    "checked_at": 1794242272.2998838,
+    "post_deployment_job": {
+      "id": "job_56fd29a705584001",
+      "kind": "transcription",
+      "model": "indic-transcribe-core",
+      "state": "succeeded",
+      "priority": 0,
+      "priority_req": 0,
+      "project": "karthik-coding",
+      "created": 1794242265.072356,
+      "started": 1794242265.0804145,
+      "finished": 1794242269.719173,
+      "run_s": 4.638401031494141,
+      "progress": {
+        "stage": "transcription",
+        "step": 1,
+        "total": 1
+      },
+      "outputs": [
+        {
+          "file_id": "file_18fbe7efbed844d6",
+          "name": "transcript.txt",
+          "mime": "text/plain",
+          "size": 114,
+          "url": "/v1/files/file_18fbe7efbed844d6/content"
+        },
+        {
+          "file_id": "file_1d2b5b037c9a418e",
+          "name": "transcript.json",
+          "mime": "application/json",
+          "size": 939,
+          "url": "/v1/files/file_1d2b5b037c9a418e/content"
+        }
+      ],
+      "error": null,
+      "preemptions": 0,
+      "paused_by": null,
+      "attempts": 1,
+      "object": "job",
+      "params": {
+        "language": "en",
+        "model": "indic-transcribe-core",
+        "seed": 1844762941
+      },
+      "eta_s": null,
+      "waiting_for": null,
+      "required_mode": null,
+      "engine": null,
+      "family": null
+    },
+    "transcript": {
+      "schema_version": 1,
+      "model": "indic-transcribe-core",
+      "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537",
+      "language": "en",
+      "output_script": "Latin",
+      "sample_rate": 16000,
+      "duration_s": 10.56,
+      "text": "HOWEVER DUE TO THE SLOW COMMUNICATION CHANNELS STYLES IN THE WEST COULD LAG BEHIND BY TWENTY FIVE TO THIRTY YEARS",
+      "chunks": [
+        {
+          "start_sample": 0,
+          "end_sample": 168960,
+          "hard_cut_after": false,
+          "index": 0,
+          "start_s": 0.0,
+          "end_s": 10.56,
+          "raw_text": "HOWEVER DUE TO THE SLOW COMMUNICATION CHANNELS STYLES IN THE WEST COULD LAG BEHIND BY TWENTY FIVE TO THIRTY YEARS",
+          "quality_flags": []
+        }
+      ],
+      "quality": {
+        "status": "unreviewed",
+        "flags": []
+      },
+      "preprocessing": "Float32 mono; upstream torchaudio sinc_interp_hann resampling; no PCM requantization.",
+      "timing": "Source chunk windows only; not word alignment or edit boundaries."
+    },
+    "status": {
+      "mode": {
+        "current": "content",
+        "since": 1794240713.5425675,
+        "switching": null,
+        "switch_reason": null,
+        "hold": null,
+        "pending": null,
+        "default": "content",
+        "text_model": null,
+        "switch_costs_s": {
+          "coding": 268.1,
+          "creative": 285.2,
+          "coldcall": 153.3,
+          "production-media": 13.5,
+          "listening": 151.1,
+          "audio-production": 9.8,
+          "fish-speech": 373.0,
+          "audio-audit": 164.8,
+          "content": 376.8,
+          "text": 329.7
+        },
+        "thermal_hold": null,
+        "text_grace": null,
+        "family_settle_remaining_s": 0,
+        "gpu_blocked_engines": [],
+        "switch_error": null,
+        "idle_return_in_s": null
+      },
+      "engines": [
+        {
+          "recipe": "audio-compare:compare",
+          "state": "stopped",
+          "since": 1794242149.0109487,
+          "error": null,
+          "load_s": null,
+          "models": [
+            "w2vbert-take-compare"
+          ],
+          "loaded_model": null,
+          "port": 10052,
+          "memory_gib": 8
+        },
+        {
+          "recipe": "comfyui:comfy",
+          "state": "ready",
+          "since": 1794242149.104554,
+          "error": null,
+          "load_s": null,
+          "models": [
+            "flux2-dev",
+            "flux3-klein",
+            "qwen-image-layered",
+            "ltx-2.5",
+            "seedvr2-7b",
+            "seedvr2-7b-sharp",
+            "seedvr2-3b",
+            "flux2-refine",
+            "esrgan-anime",
+            "esrgan-animevideo",
+            "indextts-2.5",
+            "birefnet",
+            "da3-mono-large",
+            "lama",
+            "indic-transcribe-core"
+          ],
+          "loaded_model": "indic-transcribe-core",
+          "port": 10020,
+          "memory_gib": 50
+        },
+        {
+          "recipe": "fish-drama-3:speech",
+          "state": "ready",
+          "since": 1794242149.1184702,
+          "error": null,
+          "load_s": null,
+          "models": [
+            "fish-drama-3"
+          ],
+          "loaded_model": null,
+          "port": 10054,
+          "memory_gib": 60
+        },
+        {
+          "recipe": "gemma4-listener:listener",
+          "state": "stopped",
+          "since": 1794242149.0109503,
+          "error": null,
+          "load_s": null,
+          "models": [
+            "gemma4-12b-listener"
+          ],
+          "loaded_model": null,
+          "port": 10050,
+          "memory_gib": 40
+        },
+        {
+          "recipe": "muse-glimmer-30b:vllm-dflash",
+          "state": "stopped",
+          "since": 1794242149.0109506,
+          "error": null,
+          "load_s": null,
+          "models": [
+            "muse-glimmer-30b"
+          ],
+          "loaded_model": null,
+          "port": 10031,
+          "memory_gib": 36
+        },
+        {
+          "recipe": "qwen3-0.6b:vllm",
+          "state": "stopped",
+          "since": 1794242149.0109508,
+          "error": null,
+          "load_s": null,
+          "models": [
+            "qwen3-0.6b"
+          ],
+          "loaded_model": null,
+          "port": 10002,
+          "memory_gib": 12
+        },
+        {
+          "recipe": "qwen3.8-27b:vllm",
+          "state": "stopped",
+          "since": 1794242149.0109515,
+          "error": null,
+          "load_s": null,
+          "models": [
+            "qwen3.8-27b"
+          ],
+          "loaded_model": null,
+          "port": 10030,
+          "memory_gib": 38
+        },
+        {
+          "recipe": "qwen3.8-flash:vllm-salient",
+          "state": "stopped",
+          "since": 1794242149.0109518,
+          "error": null,
+          "load_s": null,
+          "models": [
+            "qwen3.8-flash"
+          ],
+          "loaded_model": null,
+          "port": 10011,
+          "memory_gib": 100
+        },
+        {
+          "recipe": "voice:voice",
+          "state": "stopped",
+          "since": 1794242149.010952,
+          "error": null,
+          "load_s": null,
+          "models": [
+            "parakeet-tdt-0.6b-v2",
+            "kokoro"
+          ],
+          "loaded_model": null,
+          "port": 10040,
+          "memory_gib": 12
+        },
+        {
+          "recipe": "whisper-audit:audit",
+          "state": "stopped",
+          "since": 1794242149.0109522,
+          "error": null,
+          "load_s": null,
+          "models": [
+            "whisper-telugu-audit"
+          ],
+          "loaded_model": null,
+          "port": 10051,
+          "memory_gib": 8
+        },
+        {
+          "recipe": "whisper-te-small:audit",
+          "state": "stopped",
+          "since": 1794242149.0109525,
+          "error": null,
+          "load_s": null,
+          "models": [
+            "whisper-te-small-audit"
+          ],
+          "loaded_model": null,
+          "port": 10053,
+          "memory_gib": 4
+        }
+      ],
+      "resources": {
+        "mem_total_gib": 121.7,
+        "mem_avail_gib": 56.6,
+        "mem_used_gib": 65.1,
+        "gpu_util": 86.0,
+        "gpu_temp": 48.0,
+        "gpu_power_w": 13.28,
+        "therm_c": 52.9,
+        "t": 1794242270.1063728
+      },
+      "running_jobs": [],
+      "text_streams": [],
+      "queued": {
+        "total": 0,
+        "by_engine_priority": {},
+        "mine": 0
+      },
+      "paused": 0,
+      "you": {
+        "project": "karthik-coding",
+        "tier": "owner",
+        "max_priority": "P0"
+      }
+    },
+    "model": {
+      "id": "indic-transcribe-core",
+      "object": "model",
+      "owned_by": "karspark",
+      "capability": [
+        "transcription"
+      ],
+      "modes": [
+        "content"
+      ],
+      "loaded": true,
+      "validation_only": false,
+      "default_for": [
+        "transcription"
+      ]
+    },
+    "runtime": "/ks-comfyui-comfy karspark/comfyui:0.42.4-r17 oom=false restarts=0 ports={\"8000/tcp\":[{\"HostIp\":\"127.0.0.1\",\"HostPort\":\"10020\"}]}\n/ks-fish-drama-3-speech karspark/fish-drama-3:3.0.0-r13 oom=false restarts=0 ports={\"8000/tcp\":[{\"HostIp\":\"127.0.0.1\",\"HostPort\":\"10054\"}]}\n/karspark-core karspark/core:0.1.0-r33 oom=false restarts=0 ports={}\nactive\n{\"ok\":true,\"mode\":\"content\",\"switching\":null}"
+  },
+  "limitations": [
+    "fixed first-row subsets, not full benchmarks or proof of generalization",
+    "mixed-script references are not directly comparable with native Telugu rendering; raw string errors retained",
+    "mixed read sample has one speaker VSL",
+    "recognition errors remain in names, word forms and phrases; anomaly flags are not calibrated confidence",
+    "individual transcripts remain unreviewed",
+    "no word alignment, diarization, translation or overlapping-speaker validation",
+    "owner requested public industry samples and will review during use"
+  ]
+}

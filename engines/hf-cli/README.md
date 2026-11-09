@@ -6,3 +6,8 @@ uid 1000 with `~/models` mounted, so nothing gets installed on the host.
 
 Always download with a pinned revision. Xet runs in high-performance mode. Hugging Face refuses plain-HTTP
 downloads of very large files (Flash-Next's 53.7 GB PLE table), so Xet can't simply be switched off.
+
+Gated downloads read `HF_TOKEN` from `~/core/env`, with the retained legacy token file as a read-only
+fallback. The token is passed by environment name, without an extra secret file or literal argument.
+Successful pinned downloads write `HF_REVISION` beside the model; gated access must be approved by
+the owner before downloading. No host packages are installed.

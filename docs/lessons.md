@@ -4,6 +4,18 @@ Everything here was learned the hard way on this box before the 2026-10-22 wipe.
 re-adding a model. The full pre-wipe audit (unit files, launch scripts, the prefix-cache patch) is in git
 history at commit `f64547d`.
 
+## Transcription integration (2026-11-09)
+
+- Match the pinned recognizer's preprocessing. Indic-Transcribe requires torchaudio's
+  `sinc_interp_hann` resampling/rounding; a generic FFmpeg resample and PCM16 intermediate introduce
+  an avoidable difference. CPU tests compare samples and long-form boundaries against upstream.
+- The upstream long-form convenience path can collapse repeated phrases. Retakes/repetitions matter
+  to editing pipelines: preserve raw chunks and flag loops instead. Inspect EOS before accepting a
+  text-only decode, so token-cap termination cannot masquerade as a complete transcript.
+- Native-script code-mixed output and Latin English references are different scoring contracts.
+  Keep raw WER visible and explain the mismatch; do not transliterate references after seeing model
+  output to improve its score. A completed job or empty anomaly list is not verified recognition.
+
 ## Hardware facts (GB10)
 
 - **121 GiB unified memory**: CPU and GPU share it, so "VRAM" and RAM are the same pool. One big tenant at a

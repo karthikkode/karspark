@@ -69,7 +69,7 @@ async def test_tools_status_text_and_image(served):
         assert {"generate_text", "generate_image", "generate_speech", "split_layers", "upscale_image", "generate_video", "upscale_video",
                 "get_job", "wait_job", "pause_job", "resume_job", "cancel_job", "set_priority", "status", "list_jobs",
                 "queue", "job_events", "list_models", "usage", "recent_requests", "request_mode", "upload_file",
-                "remove_background", "estimate_depth", "inpaint_image", "submit_batch"} <= names
+                "remove_background", "estimate_depth", "inpaint_image", "submit_batch", "transcribe_audio"} <= names
         st = await s.call_tool("status", {})
         data = json.loads(st.content[0].text)
         assert data["mode"]["current"] == "content" and data["you"]["tier"] == "owner"
@@ -116,6 +116,28 @@ async def test_tools_status_text_and_image(served):
     await k.log.flush()
     tools = [r["tool"] for r in await k.log.requests(path="/mcp", limit=200)]
     assert "generate_image" in tools and "status" in tools
+
+
+async def test_transcription_tool_returns_native_text_and_unreviewed_quality(served):
+    app, _ = served
+    async with client(app, OWNER) as http, streamable_http_client("http://karspark/mcp", http_client=http) as (rd, wr), \
+            ClientSession(rd, wr) as s:
+        await s.initialize()
+        upload = await s.call_tool("upload_file", {"name": "speech.wav", "data_base64": "UklGRiQAAABXQVZFZm10IA=="})
+        fid = json.loads(upload.content[0].text)["file_id"]
+        jobs = []
+        for language in ("en", "te"):
+            reply = await s.call_tool("transcribe_audio", {"audio": fid, "language": language, "wait_s": 5,
+                                                         "idempotency_key": "mcp-asr-" + language})
+            assert not reply.is_error
+            job = json.loads(reply.content[0].text)
+            assert job["state"] == "succeeded" and job["kind"] == "transcription"
+            transcript = job["transcription"]
+            assert transcript["language"] == language
+            assert transcript["text"] == ("Hello, world." if language == "en" else "హలో వరల్డ్.")
+            assert transcript["quality"]["status"] == "unreviewed"
+            jobs.append(job)
+        assert jobs[0]["id"] != jobs[1]["id"]
 
 
 def test_inline_previews_stay_small():

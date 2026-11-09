@@ -73,6 +73,13 @@ SPEECH_CASES = [   # (label, params, inputs, should be rejected)
     ("speech no text", {"text": " "}, {}, True),
     ("speech unknown voice", {"text": "Hi.", "voice": "nobody"}, {}, True),
 ]
+TRANSCRIPTION_CASES = [
+    ("ASR English", {"language": "en"}, {"audio": "j1/in/audio.wav"}, False),
+    ("ASR Telugu/mixed", {"language": "te"}, {"audio": "j1/in/audio.wav"}, False),
+    ("ASR no language", {}, {"audio": "j1/in/audio.wav"}, True),
+    ("ASR no audio", {"language": "te"}, {}, True),
+    ("ASR unknown language", {"language": "auto"}, {"audio": "j1/in/audio.wav"}, True),
+]
 CTX = {"job_dir": "/tmp/jobs/j1", "run_id": "check", "out": "j1/out"}
 
 
@@ -96,6 +103,14 @@ async def main():
         try:
             spec = workflows.build("speech", {**params, "seed": 1}, inputs, CTX)
             ok = not want_error and spec["speech"] and spec["text"] and spec["voice"].endswith(".wav")
+        except workflows.WorkflowError:
+            ok = want_error
+        print(f"{'OK  ' if ok else 'FAIL'} {label:<24} spec")
+        bad += not ok
+    for label, params, inputs, want_error in TRANSCRIPTION_CASES:
+        try:
+            spec = workflows.build("transcription", params, inputs, CTX)
+            ok = not want_error and spec["transcription"] and spec["language"] in ("en", "te")
         except workflows.WorkflowError:
             ok = want_error
         print(f"{'OK  ' if ok else 'FAIL'} {label:<24} spec")

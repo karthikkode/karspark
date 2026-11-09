@@ -47,6 +47,8 @@ JOBS = Path(os.environ.get("JOBS_DIR", "/jobs"))
 VIDEO_EXT = (".mp4", ".webm", ".mov", ".mkv")
 TTS_CMD = ["/opt/tts/venv/bin/python", "/opt/tts/worker.py"]
 TTS_ENV = {**os.environ, "PYTHONPATH": "/opt/indextts", "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1"}
+ASR_CMD = ["/opt/asr/venv/bin/python", "/opt/asr/worker.py"]
+ASR_ENV = {**os.environ, "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1"}
 
 
 def start_comfy():
@@ -82,26 +84,27 @@ def job_dir(job_id):
 
 # ---------------------------------------------------------------- speech worker
 class Speech:
-    """The IndexTTS worker process: one request at a time over stdin/stdout JSON lines."""
+    """One on-demand worker process; one request at a time over stdin/stdout JSON lines."""
 
-    def __init__(self):
+    def __init__(self, cmd=TTS_CMD, env=TTS_ENV, cwd="/opt/indextts", name="IndexTTS", action="synth"):
         self.proc = None
         self.lock = asyncio.Lock()
+        self.cmd, self.env, self.cwd, self.name, self.action = cmd, env, cwd, name, action
 
     async def synth(self, spec):
         async with self.lock:
             if self.proc is None or self.proc.returncode is not None:
-                print("[adapter] starting the IndexTTS worker", flush=True)
+                print(f"[adapter] starting the {self.name} worker", flush=True)
                 self.proc = await asyncio.create_subprocess_exec(
-                    *TTS_CMD, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, env=TTS_ENV,
-                    cwd="/opt/indextts", limit=1 << 20)
-            self.proc.stdin.write((json.dumps({"cmd": "synth", **spec}) + "\n").encode())
+                    *self.cmd, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, env=self.env,
+                    cwd=self.cwd, limit=1 << 20)
+            self.proc.stdin.write((json.dumps({"cmd": self.action, **spec}) + "\n").encode())
             await self.proc.stdin.drain()
             line = await self.proc.stdout.readline()
             if not line:
                 code = await self.proc.wait()
                 self.proc = None
-                return {"state": "failed", "error": {"message": f"IndexTTS worker exited ({code}); see the engine log"}}
+                return {"state": "failed", "error": {"message": f"{self.name} worker exited ({code}); see the engine log"}}
             out = json.loads(line)
             if out.get("state") == "failed" and isinstance(out.get("error"), str):
                 out["error"] = {"message": out["error"]}
@@ -114,18 +117,27 @@ class Speech:
                 await asyncio.wait_for(self.proc.wait(), 30)
             except asyncio.TimeoutError:
                 self.proc.kill()
+                await asyncio.wait_for(self.proc.wait(), 10)
         self.proc = None
 
 
 SPEECH = Speech()
+TRANSCRIPTION = Speech(ASR_CMD, ASR_ENV, "/opt/asr", "Indic-Transcribe", "transcribe")
 
 
-async def _run_speech(job_id, spec):
+async def _run_speech(job_id, spec, worker=SPEECH):
     cur = RUNS[job_id]
     try:
-        out = await SPEECH.synth(spec)
+        out = await worker.synth(spec)
     except Exception as e:       # never leave the job "running" forever
-        out = {"state": "failed", "error": {"message": f"speech: {type(e).__name__}: {e}"}}
+        # A protocol/connection error does not prove the child has stopped using the GPU.
+        # Wait for its exit before publishing a terminal state to core.
+        try:
+            await worker.stop()
+        except Exception as stop_error:
+            out = {"state": "lost", "error": {"message": f"{worker.name}: cannot confirm worker stop: {stop_error}"}}
+        else:
+            out = {"state": "failed", "error": {"message": f"{worker.name}: {type(e).__name__}: {e}"}}
     if out.get("state") == "paused" and cur["cancel"]:
         out = {"state": "cancelled"}
     elif out.get("state") == "succeeded" and cur["cancel"]:
@@ -158,9 +170,9 @@ async def run(request):
         graph = workflows.build(kind, body.get("params") or {}, inputs, ctx)
     except workflows.WorkflowError as e:
         return err(str(e))
-    if kind == "speech":
+    if kind in ("speech", "transcription"):
         RUNS[job_id] = {"prompt_id": None, "run_id": run_id, "cancel": False, "final": None, "speech": True}
-        asyncio.ensure_future(_run_speech(job_id, graph))
+        asyncio.ensure_future(_run_speech(job_id, graph, TRANSCRIPTION if kind == "transcription" else SPEECH))
         return web.json_response({"prompt_id": None, "run_id": run_id}, status=202)
     session = request.app["session"]
     async with session.post(f"{COMFY}/prompt", json={"prompt": graph, "client_id": "karspark"}) as r:
@@ -265,8 +277,10 @@ async def cancel(request):
 
 
 async def free(request):
-    if not any(r.get("speech") and r["final"] is None for r in RUNS.values()):
-        await SPEECH.stop()          # its process exit frees all of its memory
+    if any(r["final"] is None for r in RUNS.values()):
+        return err("cannot free models while a job is running", 409)
+    await SPEECH.stop()              # process exit frees all worker memory before acknowledging
+    await TRANSCRIPTION.stop()
     async with request.app["session"].post(f"{COMFY}/free", json={"unload_models": True, "free_memory": True}) as r:
         return web.json_response({"ok": r.status == 200})
 
@@ -325,6 +339,7 @@ async def on_startup(app):
 
 async def on_cleanup(app):
     await SPEECH.stop()
+    await TRANSCRIPTION.stop()
     await app["session"].close()
     app["proc"].terminate()
 

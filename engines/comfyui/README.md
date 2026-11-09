@@ -1,6 +1,6 @@
 # Engine: comfyui
 
-Image `karspark/comfyui:0.42.4-r16`, built by `scripts/build-images.sh` from the [Dockerfile](Dockerfile):
+Image `karspark/comfyui:0.42.4-r17`, built by `scripts/build-images.sh` from the [Dockerfile](Dockerfile):
 
 - `python:3.12-slim` (pinned digest) + torch **2.13.0+cu130**, torchvision 0.28.0, torchaudio 2.11.0,
   comfy-kitchen 0.2.39 (built 2026-10-22, 6.9 GB; full set in `/opt/pip-freeze.txt` inside the image)
@@ -42,6 +42,13 @@ Image `karspark/comfyui:0.42.4-r16`, built by `scripts/build-images.sh` from the
   it on `/v1/free`, so its memory is released like any model-family swap
 - `tools/validate_graphs.py`: ComfyUI's own validator over every graph, on CPU with no weights loaded.
   Run it with `scripts/validate-comfy-graphs.sh`, which is safe while another model owns the GPU
+- `asr/worker.py`: on-demand Indic-Transcribe Core at pinned source revision `e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537`.
+  A dedicated venv adds soundfile 0.14.0. Source/tokenizer licences are copied into `/opt/asr/upstream`;
+  weights stay under `/models/audio/indic-transcribe-core`. It retains upstream float32 audio preprocessing
+  and silence cuts, checks EOS, preserves raw repetitions, and fsyncs completed source chunks. `/v1/free`
+  stops and awaits both ASR and TTS workers before acknowledging; it refuses active work.
+  `scripts/validate-transcription.sh` checks lifecycle, exact resampling and chunk-boundary parity on CPU.
+  See [transcription.md](../../docs/transcription.md) for the public contract and validation limits.
 
 **Changing `adapter/` or `extra_model_paths.yaml` means a new image:** bump the `-rN` suffix in
 `scripts/build-images.sh` and `recipes/comfyui/comfy.yaml`, since the build skips tags that already exist.
