@@ -1,5 +1,41 @@
 # Registry: what is on the Spark
 
+## English voice cloning evaluation (2026-11-04)
+
+Fish Audio Drama 3: official FP8 checkpoint
+`fishaudio/drama-3@78e5ab79e49aa9a25abe8799eff2c4d73a1c3216` is downloaded to
+`~/models/audio/fish-drama-3`. All 25 files passed upstream checksum verification.
+Native ARM64 runtime `karspark/fish-drama-3:3.0.0-r4` passed the GB10 FP8 kernel smoke test.
+The dedicated `fish-speech` mode and `fish-drama-3:speech` recipe are deployed in core r29 with runtime r10 and a 75 GiB budget. Full startup and warm-up took about 4 minutes. The first reference-conditioned speech job succeeded in 40 s and reported 41.3 GiB peak GPU memory. Accent fidelity needs listening review. Runtime r6 is deployed with an FP32 waveform decoder and passed two fresh narration jobs at 46.0 GiB peak GPU allocation. IndexTTS-2.5 is the
+existing baseline. See the [model record](../recipes/fish-drama-3/README.md).
+
+## Telugu narration experiment (2026-11-03)
+
+Planned: gemma4-listener:listener / gemma4-12b-listener in dedicated listening mode.
+google/gemma-4-12B-it @ 43c9d014b231474fa7212dbb48a762566c2b255d,
+~/models/audio/gemma-4-12b-it, 40 GiB recipe budget, port 10050 (loopback only).
+Image karspark/audio-listener:1.0.0-r2 inherits ComfyUI r15's tested ARM64 torch runtime
+and explicitly installs its pinned audio/HTTP dependencies (r1 lacked these).
+Native audio proposals only, not synthesis; Telugu edit quality unverified.
+
+production-media mode loads ComfyUI alone, without the Qwen text planner.
+Existing creative and coding modes are unchanged.
+
+Planned source-content check: whisper-audit:audit, public model whisper-telugu-audit,
+8 GiB, local Whisper large-v3-turbo at 41f01f3fe87f28c78e2fbf8b568835947dd65ed9.
+audio-audit mode retains Gemma listener and adds this engine (48 GiB total).
+This ASR is for caption/label auditing, not the primary cleanup decision system.
+
+Planned audio-first take matcher: audio-compare:compare / w2vbert-take-compare,
+port 10052, 8 GiB, existing w2v-BERT weights. audio-production mode combines it
+with Whisper audit (16 GiB). Gemma free-form timestamp proposals failed the
+initial Telugu benchmark; never apply them as cuts. Acoustic similarity is
+experimental and requires validation, not a semantic correctness guarantee.
+
+Planned Telugu-specific caption comparison: whisper-te-small:audit, 4 GiB, port
+10053, vasista22/whisper-telugu-small @ 717212f9c4c16a78a86ddcb98f93c7f73ef8a5cc,
+safe-converted to model.safetensors. audio-production budget becomes 20 GiB.
+
 One endpoint: **`http://100.101.249.74:8080`** (Tailscale). Text (OpenAI `/v1/...`, Anthropic `/v1/messages`),
 jobs, files, `/mcp`, `/ui`. Auth: a project key (`Authorization: Bearer <key>`).
 
@@ -99,3 +135,9 @@ box (cleaned 2026-10-25); delete an image when the recipe or core moves past it.
 
 DGX OS 7.6.0 (Ubuntu 24.04 base), NVIDIA driver 580.178.04, CUDA 13.0, Docker + NVIDIA runtime, Tailscale.
 LAN IP `192.168.29.130` (DHCP, Wi-Fi). Kept in `~`: `.ssh`, default dotfiles, `.local/share/keyrings`.
+
+Whisper audit engine r2: supports legacy Telugu fine-tune generation metadata, derived from its own tokenizer. Used for authorized transcript-based retake editing as well as caption audits.
+
+2026-11-03 audio update: whisper-te-small-audit supports transcript-based retake editing and optional audio_word_timestamps. Experimental word timing requires acoustic validation. Core r27 startup retains the saved full mode when a stale engine remains, rather than adopting a healthy subset as a different mode.
+
+Whisper engine r4 handles Transformers 5 timestamp-generation dictionaries as well as the standard token tensor result.

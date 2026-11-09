@@ -110,6 +110,16 @@ def default_model(kind):
 
 def validate_media(kind, params, inputs):
     """Builds the graph with dummy file names; WorkflowError -> 400."""
+    if kind == "speech" and params.get("model") == "fish-drama-3":
+        text = params.get("text")
+        voice_text = params.get("voice_text")
+        if not isinstance(text, str) or not text.strip() or len(text) > 700:
+            raise JobError("Fish Drama 3 requires 1–700 characters of text per job")
+        if not inputs.get("voice") or not isinstance(voice_text, str) or not voice_text.strip() or len(voice_text) > 4000:
+            raise JobError("Fish Drama 3 requires a voice file and its transcript in voice_text")
+        if not isinstance(params.get("seed"), int) or not 0 <= params["seed"] < 2**32:
+            raise JobError("Fish Drama 3 seed must be an unsigned 32-bit integer")
+        return
     wf = workflows()
     dummy = {k: ([f"x{i}.png" for i, _ in enumerate(v)] if isinstance(v, list) else "x.png") for k, v in inputs.items()}
     try:

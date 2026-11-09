@@ -5,6 +5,19 @@ coding_hold_s: 1800         # coding stays this long after the last coding reque
 idle_return_s: 3600
 stream_grace_s: 60          # text streams get this long to finish before a switch stops their engine
 modes:
+  audio-production:
+    engines: ["audio-compare:compare", "whisper-audit:audit", "whisper-te-small:audit"]
+    text: w2vbert-take-compare
+  audio-audit:
+    engines: ["gemma4-listener:listener", "whisper-audit:audit"]
+    text: gemma4-12b-listener
+  listening:
+    engines: ["gemma4-listener:listener"]
+    text: gemma4-12b-listener
+  fish-speech:
+    engines: ["fish-drama-3:speech"]
+  production-media:
+    engines: ["comfyui:comfy"]
   coding:
     coding: true            # P0, owner keys only; entering it pauses media jobs (no progress lost)
     engines: ["qwen3.8-flash:vllm-salient"]

@@ -1,0 +1,14 @@
+kind: text
+capabilities: [text]
+models: [whisper-te-small-audit]
+served_name: whisper-te-small-audit
+port: 10053
+memory_gib: 4
+slots: 1
+load_timeout_s: 600
+run: |
+  --gpus all --ipc host --shm-size 2g --memory 12g --memory-swap 12g
+  -p 127.0.0.1:${PORT}:8000
+  -v ${models}/audio/whisper-telugu-small:/model:ro
+  -e HF_HUB_OFFLINE=1
+  karspark/whisper-audit:1.0.0-r4

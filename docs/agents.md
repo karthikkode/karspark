@@ -1,5 +1,10 @@
 # Using karspark from an agent
 
+Native audio experiment (2026-11-03): gemma4-12b-listener accepts native input_audio
+parts at /v1/chat/completions with a project key, in listening mode. No text-only
+calls; external drivers do ordinary text work. Maximum combined input 29.5 seconds.
+Treat edit suggestions/timestamps as unverified until evaluated against the recording.
+
 For LLM agents (Claude Code, opencode, the creative-mode planner, scripts written by agents) in **other
 projects** that call karspark. It covers how to get results quickly without wasting the box. The contract
 itself is [integrating.md](integrating.md); exact routes are in [api.md](api.md); MCP setup is in
@@ -203,3 +208,5 @@ character with a trained LoRA, pass it in `loras` as well.
   then wait_job each. Group work by model (images → layers → video → upscale). Draft small, upscale finals.
 - Always pass idempotency_key. Report eta_s to the user instead of retrying. Videos are silent; sfx only.
 ```
+
+2026-11-03 audio update: whisper-te-small-audit supports transcript-based retake editing and optional audio_word_timestamps. Experimental word timing requires acoustic validation. Core r27 startup retains the saved full mode when a stale engine remains, rather than adopting a healthy subset as a different mode.

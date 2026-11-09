@@ -92,11 +92,14 @@ class Scheduler:
         if adopt:
             await self.engines.adopt()
         running = {rid for rid, e in self.engines.engines.items() if e.state == READY}
-        match = next((m for m in self.cfg.modes.values() if running and set(m.engines) == running), None)
+        # A healthy subset may itself be another mode (e.g. Comfy-only media).
+        # Do not adopt that subset when stale engines from the saved mode remain.
+        alive = [rid for rid, e in self.engines.engines.items() if await self.engines.runner.running(e.recipe)]
+        match = next((m for m in self.cfg.modes.values()
+                      if running and set(m.engines) == running == set(alive)), None)
         if match:
             self.state.current = match.name
         else:
-            alive = [rid for rid, e in self.engines.engines.items() if await self.engines.runner.running(e.recipe)]
             if not alive and self.state.current != self.cfg.sched.default_mode:
                 # a cold boot (no engine survived): start in the default mode, not wherever we were
                 self.log.scheduler_event("cold_start", saved=self.state.current, mode=self.cfg.sched.default_mode)

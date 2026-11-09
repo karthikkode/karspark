@@ -11,3 +11,6 @@ __pycache__/
 .dl/
 .venv/
 .pytest_cache/
+
+# Pinned Fish Speech build sources
+/engines/fish-drama-3/upstream/

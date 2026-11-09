@@ -59,6 +59,11 @@ interactive version is at `/docs`.
 Returns `201` with the job (`200` with the existing job for a repeated idempotency key). Parameters are
 checked against the real graph builder at submit time, so mistakes are a `400` now, not a failed job later.
 
+For local Drama 3 cloning, submit a `speech` job with `model: "fish-drama-3"`,
+`text` (1–700 characters), `voice` (the uploaded recording's file ID) and
+`voice_text` (its transcript, up to 4,000 characters). Use one job per chunk.
+IndexTTS-2.5 remains the default speech model.
+
 ### The job object
 
 ```jsonc
@@ -149,3 +154,12 @@ request log (method `WS`).
 | `GET /admin/logs/scheduler?since=` | mode switches, preemptions, rate limits, key changes |
 | `POST /admin/engines/{recipe}/restart` | restart an engine of the current mode |
 | `GET /metrics` | Prometheus text |
+# Local audio analysis experiments (2026-11-03)
+
+Explicit native-audio models use /v1/chat/completions input_audio parts under the
+same project credential. gemma4-12b-listener proposes edits (timestamps unverified);
+whisper-telugu-audit transcribes 16kHz Telugu clips <=30 s for content/caption checking.
+audio-audit mode loads both; general text planning remains external. See recipe READMEs.
+
+
+2026-11-03 audio update: whisper-te-small-audit supports transcript-based retake editing and optional audio_word_timestamps. Experimental word timing requires acoustic validation. Core r27 startup retains the saved full mode when a stale engine remains, rather than adopting a healthy subset as a different mode.

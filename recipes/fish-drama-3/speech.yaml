@@ -1,0 +1,14 @@
+kind: media
+capabilities: [speech]
+models: [fish-drama-3]
+port: 10054
+memory_gib: 75
+slots: 1
+load_timeout_s: 1200
+run: |
+  --gpus all --ipc host --shm-size 4g --memory 92g --memory-swap 92g
+  -p 127.0.0.1:${PORT}:8000
+  -v ${models}/audio/fish-drama-3:/model:ro
+  -v ${data}/jobs:/jobs
+  -e HF_HUB_OFFLINE=1
+  karspark/fish-drama-3:3.0.0-r10 python job_server.py

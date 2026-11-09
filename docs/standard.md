@@ -76,6 +76,10 @@ and every mode under 115 GiB.
 
 ## Adding a model: checklist
 
+For tensor-only Hugging Face speech state dicts, convert-weights.sh supports
+check hf_speech: torch.load(weights_only=True), safetensors with PT metadata,
+then an offline AutoModelForSpeechSeq2Seq load before removing the original.
+
 1. **Registry row** in `docs/registry.md` with status `planned` (what, why, expected memory).
 2. **Weights:** `scripts/fetch-model.sh <hf-repo> <40-char-sha> <kind>/<name>`. Always pin the revision.
    A small `.pth` that is not on Hugging Face (e.g. an ESRGAN from a GitHub release): `scripts/fetch-pth.sh

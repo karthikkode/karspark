@@ -33,12 +33,31 @@ prefetch_indextts() {
   [ "$top" = "index-tts-$sha/" ] || { echo "index-tts tarball is not commit $sha" >&2; exit 1; }
 }
 
+prefetch_fish_drama3() {
+  local dir="$ROOT/engines/fish-drama-3" sha=0f8a12e8a651062fdee9c33a894bdccd3a8513f1
+  local archive="$dir/.dl/fish-speech-$sha.tar.gz"
+  mkdir -p "$dir/.dl" "$dir/upstream"
+  if [ ! -s "$archive" ]; then
+    curl --retry 2 -fsSL -o "$archive.part" "https://codeload.github.com/fishaudio/fish-speech/tar.gz/$sha"
+    mv "$archive.part" "$archive"
+  fi
+  local top
+  top="$(tar -tzf "$archive" | sed -n '1p')"
+  [ "$top" = "fish-speech-$sha/" ] || { echo "unexpected Fish Speech source revision" >&2; exit 1; }
+  tar -xzf "$archive" -C "$dir/upstream" --strip-components=1 \
+    "$top"pyproject.toml "$top"uv.lock "$top"README.md "$top"fish_speech "$top"tools
+}
+
 # tag | build context | prefetch fn | build args
 IMAGES=(
   "karspark/hf-cli:2.2.0-xet1.7.0|engines/hf-cli||"
-  "karspark/core:0.1.0-r26|core|prefetch_core|"
+  "karspark/core:0.1.0-r29|core|prefetch_core|"
   "karspark/bench:4|bench||"
   "karspark/comfyui:0.42.4-r15|engines/comfyui|prefetch_indextts|"
+  "karspark/fish-drama-3:3.0.0-r10|engines/fish-drama-3|prefetch_fish_drama3|"
+  "karspark/audio-listener:1.0.0-r2|engines/audio-listener||"
+  "karspark/whisper-audit:1.0.0-r4|engines/whisper-audit||"
+  "karspark/audio-compare:1.0.0-r1|engines/audio-compare||"
   "karspark/voice:1.0.0-r4|engines/voice||"
   "karspark/vllm-salient:2026-10-14-77154ca6|engines/vllm-salient/upstream||BASE=vllm/vllm-openai@sha256:a7deff2c216def98c193352aca50fb03a2ee29231355b3033dc3789009f6d23e"
 )

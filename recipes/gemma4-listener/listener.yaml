@@ -1,0 +1,16 @@
+kind: text
+capabilities: [text]
+models: [gemma4-12b-listener]
+served_name: gemma4-12b-listener
+port: 10050
+memory_gib: 40
+slots: 1
+load_timeout_s: 1200
+stop_timeout_s: 60
+run: |
+  --gpus all --ipc host --shm-size 4g --memory 48g --memory-swap 48g
+  -p 127.0.0.1:${PORT}:8000
+  -v ${models}/audio/gemma-4-12b-it:/model:ro
+  -e HF_HUB_OFFLINE=1
+  -e AUDIO_MODEL_NAME=gemma4-12b-listener
+  karspark/audio-listener:1.0.0-r2

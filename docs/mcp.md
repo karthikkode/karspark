@@ -1,5 +1,11 @@
 # The `karspark` MCP server
 
+Native audio listening (2026-11-03 experiment): the explicit model
+gemma4-12b-listener accepts OpenAI input_audio content via /v1/chat/completions,
+in dedicated listening mode. It is not a generate_text MCP capability and rejects
+text-only work. Audio is limited to 29.5 seconds combined per call. Model timestamps
+are provisional edit suggestions; caller validates boundaries. See recipes/gemma4-listener.
+
 Streamable HTTP at **`http://100.101.249.74:8080/mcp`**, with the same keys as the HTTP API. Your key sets
 your tier, so the same priorities, limits and ownership apply. Every tool call appears in the request log
 with its tool name. The server sends usage guidance on connect; the full playbook is
@@ -87,3 +93,5 @@ and when the status changes (coalesced to at most one a second).
    image (or `split_layers` for Qwen-Image-Layered's RGBA layers); `upscale_image(..., model="flux2-refine")` for finals.
 4. `generate_video(prompt, first_frame=<start>, last_frame=<end>)`, which returns a job, then `wait_job` until done.
 5. Need the GPU for something urgent? `pause_job` the video, and `resume_job` later. Nothing is lost.
+
+2026-11-03 audio update: whisper-te-small-audit supports transcript-based retake editing and optional audio_word_timestamps. Experimental word timing requires acoustic validation. Core r27 startup retains the saved full mode when a stale engine remains, rather than adopting a healthy subset as a different mode.

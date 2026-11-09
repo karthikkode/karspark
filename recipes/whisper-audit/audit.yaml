@@ -1,0 +1,14 @@
+kind: text
+capabilities: [text]
+models: [whisper-telugu-audit]
+served_name: whisper-telugu-audit
+port: 10051
+memory_gib: 8
+slots: 1
+load_timeout_s: 600
+run: |
+  --gpus all --ipc host --shm-size 2g --memory 12g --memory-swap 12g
+  -p 127.0.0.1:${PORT}:8000
+  -v ${models}/audio/whisper-large-v3-turbo:/model:ro
+  -e HF_HUB_OFFLINE=1
+  karspark/whisper-audit:1.0.0-r4
