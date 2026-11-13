@@ -29,6 +29,13 @@ final = ks.upscale_image(img.outputs[0]["url"], model="flux2-refine").wait()
 vid = ks.video("slow push-in, waves crash below", first_frame="start.png", last_frame="end.png", duration=6)
 print(vid)                                               # <Job job_... video queued P2>
 vid.wait().save("clip.mp4")
+
+# talking video (LTX-2.5 + a speech file): the face follows the audio, and the MP4 carries it.
+# Length = the audio (<= 20 s). Name the speaker: one track drives the whole shot.
+talk = ks.talking_video("close-up, he answers softly", "line.wav", image="keyframe.png",
+                        speaker="the bearded man", size="576x1024")
+talk.wait().save("talk.mp4")
+# re-sync an existing clip instead: ks.talking_video(prompt, "line.wav", video="clip.mp4")
 ```
 
 ## Job control

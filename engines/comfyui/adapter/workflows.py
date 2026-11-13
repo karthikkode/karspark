@@ -7,6 +7,8 @@ image), flattened (no subgraphs, switches or math nodes; Python does that) and p
   flux3-klein         BFL flux3_klein_int8_mi2i.json       the same, 5.6B distilled (16 steps), NVFP4
   qwen-image-layered  image_qwen_image_layered.json        image -> RGBA layers (or text -> layers)
   ltx-2.5             video_ltx2_5_{t2v,i2v,flf2v}.json    text / first frame / first + last frame -> video
+  ltx-2.5 (talking)   video_ltx2_3_ia2v.json               image + speech -> video whose face follows the audio
+                                                           (the audio latent is frozen); also re-syncs a clip
   seedvr2-*           utility_seedvr2_*_upscale_*.json     one-step upscaling, images and video
   flux2-refine, esrgan-anime                               anime-safe and instant image upscaling
   birefnet            utility_birefnet_remove_background   image -> foreground mask + RGBA cut-out
@@ -22,8 +24,9 @@ BasicScheduler, KSamplerSelect, RandomNoise) for that reason; the maths is ident
 build(kind, params, inputs, ctx):
   params  the job's parameters, including "seed"
   inputs  logical name -> file name in ComfyUI's input folder: "image", "reference_images" (list),
-          "first_frame", "last_frame", "video", "mask"
+          "first_frame", "last_frame", "video", "mask", "audio"
   ctx     {"job_dir": "/jobs/<id>", "run_id": "<per attempt>", "out": "<id>/out"} (output folder = /jobs)
+          talking_video also gets "talk": talking_plan() of the probed audio/video (the adapter fills it in)
 
 Check graphs offline with scripts/validate-comfy-graphs.sh (ComfyUI's own validator, no GPU).
 """
@@ -99,6 +102,7 @@ MODELS = {
     "image": ["flux2-dev", "flux3-klein"],
     "layers": ["qwen-image-layered"],
     "video": ["ltx-2.5"],
+    "talking_video": ["ltx-2.5"],
     "upscale_image": ["seedvr2-7b", "seedvr2-7b-sharp", "seedvr2-3b", "flux2-refine", "esrgan-anime", "esrgan-animevideo"],
     "upscale_video": ["seedvr2-3b", "seedvr2-7b", "seedvr2-7b-sharp", "esrgan-anime", "esrgan-animevideo"],
     "speech": ["indextts-2.5"],
@@ -141,6 +145,7 @@ class Graph:
 
 def build(kind, params, inputs, ctx):
     builders = {"image": build_image, "layers": build_layers, "video": build_video,
+                "talking_video": build_talking_video,
                 "upscale_image": build_upscale_image, "upscale_video": build_upscale_video,
                 "speech": build_speech, "remove_background": build_remove_background, "depth": build_depth,
                 "inpaint": build_inpaint, "transcription": build_transcription}
@@ -373,12 +378,13 @@ def build_video(params, inputs, ctx):
     return g.nodes
 
 
-def _ltx_two_stage(g, inputs, unet, vae, cond, audio, w, h, frames, params):
-    """video_ltx2_5_t2v / i2v. Returns (video latent link, audio latent link)."""
+def _ltx_two_stage(g, inputs, unet, vae, cond, audio, w, h, frames, params, sampler="euler_ancestral"):
+    """video_ltx2_5_t2v / i2v. Returns (video latent link, audio latent link). The talking graph (ia2v
+    template) samples with plain euler: ancestral noise fights the frozen soundtrack."""
     ups = g.add("LatentUpscaleModelLoader", model_name=LTX25["upscaler"])
     guider = g.add("LTXVDualCFGGuider", model=g.out(unet), positive=g.out(cond, 0), negative=g.out(cond, 1),
                    video_cfg=1.0, audio_cfg=1.0)
-    sampler = g.add("KSamplerSelect", sampler_name="euler_ancestral")
+    sampler = g.add("KSamplerSelect", sampler_name=sampler)
     first = None
     if inputs.get("first_frame"):
         first = g.add("LoadImage", image=inputs["first_frame"])
@@ -405,11 +411,12 @@ def _ltx_two_stage(g, inputs, unet, vae, cond, audio, w, h, frames, params):
     return g.out(sep, 0), g.out(sep, 1)
 
 
-def _ltx_first_last(g, inputs, unet, vae, cond, audio, w, h, frames, params):
-    """video_ltx2_5_flf2v: one stage at full size. Returns (video latent link, audio latent link)."""
+def _ltx_first_last(g, inputs, unet, vae, cond, audio, w, h, frames, params, sampler=None):
+    """video_ltx2_5_flf2v: one stage at full size. Returns (video latent link, audio latent link).
+    inputs["first_frame"/"last_frame"] is a file name, or a link to an IMAGE already in the graph."""
     def frame(name):
-        img = g.add("LoadImage", image=inputs[name])
-        img = g.add("ImageScale", image=g.out(img), upscale_method="nearest-exact", width=w, height=h, crop="center")
+        img = inputs[name] if isinstance(inputs[name], list) else g.out(g.add("LoadImage", image=inputs[name]))
+        img = g.add("ImageScale", image=img, upscale_method="nearest-exact", width=w, height=h, crop="center")
         return g.add("LTXVPreprocess", image=g.out(img), img_compression=18)
 
     first, last = frame("first_frame"), frame("last_frame")
@@ -422,11 +429,136 @@ def _ltx_first_last(g, inputs, unet, vae, cond, audio, w, h, frames, params):
                    video_cfg=1.0, audio_cfg=1.0)
     av = g.add("LTXVConcatAVLatent", video_latent=g.out(b, 2), audio_latent=g.out(audio))
     s = g.sample(g.add("RandomNoise", noise_seed=_seed(params)), guider,
+                 g.add("KSamplerSelect", sampler_name=sampler) if sampler else
                  g.add("SamplerEulerAncestral", eta=0.0, s_noise=1.0),
                  g.out(g.add("ManualSigmas", sigmas=LTX_SIGMAS_STAGE1)), g.out(av), "ltx-flf")
     sep = g.add("LTXVSeparateAVLatent", av_latent=g.out(s))
     crop = g.add("LTXVCropGuides", positive=g.out(b, 0), negative=g.out(b, 1), latent=g.out(sep, 0))
     return g.out(crop, 2), g.out(sep, 1)
+
+
+# ---------------------------------------------------------------- talking video (audio-driven)
+TALK_MAX_S = 20.0
+TALK_DEFAULT_SIZE = "576x1024"      # 9:16; the size the Us & Mischief shorts render at
+
+
+def talking_plan(params, media=None):
+    """Frame count and timing for a talking_video job, from the probed media:
+      media = {"audio_s": seconds of the uploaded audio, "video_frames": n, "video_fps": f (re-sync only)}
+    Without media (submit-time validation in core) it assumes a 5 s clip. Returns
+      {"fps", "frames" (8k+1), "seconds" (= (frames-1)/fps, the length the audio is cut or padded to),
+       "audio_start", "resync" (bool)}."""
+    media = media or {}
+    resync = bool(params.get("_resync"))
+    try:
+        audio_start = float(params.get("audio_start", 0))
+    except (TypeError, ValueError):
+        raise WorkflowError("audio_start must be a number of seconds")
+    if audio_start < 0:
+        raise WorkflowError("audio_start must be >= 0")
+    if resync and media.get("video_fps"):
+        fps = float(media["video_fps"])
+    else:
+        fps = float(params.get("fps", 24))
+    if not 8 <= fps <= 60:
+        raise WorkflowError("fps must be 8..60")
+    if params.get("duration") is not None:
+        try:
+            seconds = float(params["duration"])
+        except (TypeError, ValueError):
+            raise WorkflowError("duration must be a number of seconds")
+    elif media.get("audio_s") is not None:
+        seconds = float(media["audio_s"]) - audio_start
+    else:
+        seconds = 5.0
+    if seconds <= 0.2:
+        raise WorkflowError("the audio after audio_start is too short (needs more than 0.2 s)")
+    if seconds > TALK_MAX_S:
+        raise WorkflowError(f"talking_video is at most {TALK_MAX_S:.0f} s; split the line or set duration")
+    frames = -(-int(round(seconds * fps * 1000)) // 8000) * 8 + 1    # round up to 8k+1, covering the audio
+    if resync and media.get("video_frames"):
+        have = int(media["video_frames"])
+        if have < 9:
+            raise WorkflowError("the video is too short to re-sync (needs at least 9 frames)")
+        frames = min(frames, (have - 1) // 8 * 8 + 1)               # never past the end of the clip
+    return {"fps": fps, "frames": frames, "seconds": (frames - 1) / fps, "audio_start": audio_start,
+            "resync": resync}
+
+
+def build_talking_video(params, inputs, ctx):
+    """LTX-2.5 image + speech -> a clip whose mouth, jaw, face and small head moves follow the audio
+    (laughs, gasps and sighs too). The official image-audio-to-video template (video_ltx2_3_ia2v): the audio
+    is encoded by LTX's audio VAE and given a zero noise mask, so the joint audio/video model only generates
+    the picture, conditioned on that soundtrack. The output MP4 carries the uploaded audio itself (cut or
+    padded with silence to the clip), not a VAE round trip.
+
+      image (+ last_frame)  keyframe-driven: the i2v two-stage graph (half size, 2x upscale, refine), or one
+                            stage at full size with guides at frames 0 and -1 when last_frame is given
+      video                 re-sync an existing clip: the shot is re-rendered between the clip's own first frame
+                            and its frame at the end of the audio (the first + last frame graph), so framing,
+                            start and end match and the motion in between follows the audio. (Re-noising
+                            the clip's own frames, at 0.6, 0.9 or 1.0, with or without a lower-face mask, kept
+                            the old mouth motion and never re-synced, so there is no strength/mask option.)
+    params: prompt (required; say who speaks and how, e.g. laughing), speaker (optional: who speaks, added
+    to the prompt as a direction), size (multiple of 64, default 576x1024; a re-sync defaults to the clip's
+    size), fps (24), audio_start (s), duration (s, default = the audio after audio_start, max 20), seed,
+    frame_strength (first+last frame guides, 0.7)."""
+    if not params.get("prompt"):
+        raise WorkflowError("prompt is required (describe the shot and who is speaking)")
+    if not inputs.get("audio"):
+        raise WorkflowError("audio is required (the speech or sound the face should follow)")
+    if inputs.get("video") and (inputs.get("image") or inputs.get("last_frame")):
+        raise WorkflowError("give either video (re-sync a clip) or image (+ last_frame), not both")
+    if not inputs.get("video") and not inputs.get("image"):
+        raise WorkflowError("image (the keyframe) or video (a clip to re-sync) is required")
+    if inputs.get("mask") or params.get("mask") or params.get("strength") is not None:
+        raise WorkflowError("talking_video takes no mask or strength: re-noising a clip keeps its old mouth motion, "
+                            "so a video is re-rendered between its first and last frames instead")
+    resync = bool(inputs.get("video"))
+    plan = ctx.get("talk") or talking_plan({**params, "_resync": resync})
+    fps, frames = plan["fps"], plan["frames"]
+    speaker = params.get("speaker")
+    if speaker is not None and (not isinstance(speaker, str) or not speaker.strip() or len(speaker) > 200):
+        raise WorkflowError("speaker must be 1..200 characters, e.g. 'the bearded man on the right'")
+    prompt = str(params["prompt"]).strip()
+    if speaker:
+        prompt += (f"\n\nOnly {speaker.strip()} speaks, lips and jaw moving in time with the voice; "
+                   "anyone else in the shot listens with their mouth closed.")
+    if resync and not params.get("size") and ctx.get("talk_size"):
+        w, h = ctx["talk_size"]          # the clip's own size, rounded down to a multiple of 64
+    else:
+        w, h = _size(params, TALK_DEFAULT_SIZE, 64)
+    g = Graph(ctx)
+    unet = g.add("UNETLoader", unet_name=LTX25["unet"], weight_dtype="default")
+    clip = g.add("CLIPLoader", clip_name=LTX25["clip"], type="ltxv", device="default")
+    vae = g.add("VAELoader", vae_name=LTX25["vae"])
+    avae = g.add("VAELoader", vae_name=LTX25["audio_vae"])
+    pos = g.add("CLIPTextEncode", text=prompt, clip=g.out(clip))
+    neg = g.add("CLIPTextEncode", text=params.get("negative_prompt", LTX_NEGATIVE), clip=g.out(clip))
+    cond = g.add("LTXVConditioning", positive=g.out(pos), negative=g.out(neg), frame_rate=float(fps))
+    # The speech: cut to the clip (the adapter has already padded it with silence), encoded and frozen.
+    speech = g.add("TrimAudioDuration", audio=g.out(g.add("LoadAudio", audio=inputs["audio"])),
+                   start_index=float(plan["audio_start"]), duration=float(plan["seconds"]))
+    alat = g.add("LTXVAudioVAEEncode", audio=g.out(speech), audio_vae=g.out(avae))
+    frozen = g.add("SetLatentNoiseMask", samples=g.out(alat),
+                   mask=g.out(g.add("SolidMask", value=0.0, width=w, height=h)))
+    if resync:
+        clip_frames = g.add("GetVideoComponents", video=g.out(g.add("LoadVideo", file=inputs["video"])))
+        ends = {"first_frame": g.out(g.add("ImageFromBatch", image=g.out(clip_frames, 0), batch_index=0, length=1)),
+                "last_frame": g.out(g.add("ImageFromBatch", image=g.out(clip_frames, 0), batch_index=frames - 1,
+                                          length=1))}
+        video_lat, _ = _ltx_first_last(g, ends, unet, vae, cond, frozen, w, h, frames, params, sampler="euler")
+    elif inputs.get("last_frame"):
+        video_lat, _ = _ltx_first_last(g, {"first_frame": inputs["image"], "last_frame": inputs["last_frame"]},
+                                       unet, vae, cond, frozen, w, h, frames, params, sampler="euler")
+    else:
+        video_lat, _ = _ltx_two_stage(g, {"first_frame": inputs["image"]}, unet, vae, cond, frozen, w, h, frames,
+                                      params, sampler="euler")
+    imgs = g.add("VAEDecodeTiled", samples=video_lat, vae=g.out(vae), tile_size=512, overlap=64,
+                 temporal_size=64, temporal_overlap=16)
+    video = g.add("CreateVideo", images=g.out(imgs), fps=float(fps), bit_depth=8, audio=g.out(speech))
+    g.add("SaveVideo", video=g.out(video), filename_prefix=g.prefix("talk"), format="auto", **{"format.codec": "auto"})
+    return g.nodes
 
 
 # ---------------------------------------------------------------- upscaling

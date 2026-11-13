@@ -69,7 +69,7 @@ async def test_tools_status_text_and_image(served):
         assert {"generate_text", "generate_image", "generate_speech", "split_layers", "upscale_image", "generate_video", "upscale_video",
                 "get_job", "wait_job", "pause_job", "resume_job", "cancel_job", "set_priority", "status", "list_jobs",
                 "queue", "job_events", "list_models", "usage", "recent_requests", "request_mode", "upload_file",
-                "remove_background", "estimate_depth", "inpaint_image", "submit_batch", "transcribe_audio"} <= names
+                "remove_background", "estimate_depth", "inpaint_image", "submit_batch", "transcribe_audio", "generate_talking_video"} <= names
         st = await s.call_tool("status", {})
         data = json.loads(st.content[0].text)
         assert data["mode"]["current"] == "content" and data["you"]["tier"] == "owner"
@@ -144,6 +144,24 @@ async def test_transcription_tool_returns_native_text_and_unreviewed_quality(ser
             assert transcript["quality"]["status"] == "unreviewed"
             jobs.append(job)
         assert jobs[0]["id"] != jobs[1]["id"]
+
+
+async def test_talking_video_tool_submits_keyframe_and_audio(served):
+    app, _ = served
+    async with client(app, OWNER) as http, streamable_http_client("http://karspark/mcp", http_client=http) as (rd, wr), \
+            ClientSession(rd, wr) as s:
+        await s.initialize()
+        ids = []
+        for name, data in (("line.wav", "UklGRiQAAABXQVZFZm10IA=="), ("key.png", "iVBORw0KGgoAAAAAAAAAAAAA")):
+            up = await s.call_tool("upload_file", {"name": name, "data_base64": data})
+            ids.append(json.loads(up.content[0].text)["file_id"])
+        reply = await s.call_tool("generate_talking_video", {"prompt": "she laughs", "audio": ids[0], "image": ids[1],
+                                                            "speaker": "the woman on the left", "wait_s": 0})
+        assert not reply.is_error, reply.content[0].text
+        job = json.loads(reply.content[0].text)
+        assert job["kind"] == "talking_video" and job["model"] == "ltx-2.5"
+        bad = await s.call_tool("generate_talking_video", {"prompt": "x", "audio": ids[0], "wait_s": 0})
+        assert bad.is_error           # no keyframe or clip: rejected before anything is queued
 
 
 def test_inline_previews_stay_small():

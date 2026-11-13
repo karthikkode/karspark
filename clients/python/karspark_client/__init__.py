@@ -126,7 +126,7 @@ class Karspark:
         for k in ("image", "video", "first_frame", "last_frame", "mask"):
             if k in body:
                 body[k] = self._input(body[k])
-        if type == "transcription" and "audio" in body:
+        if type in ("transcription", "talking_video") and "audio" in body:
             body["audio"] = self._input(body["audio"])
         for k in ("reference_images", "images"):
             if k in body:
@@ -153,7 +153,7 @@ class Karspark:
             for key in ("image", "video", "first_frame", "last_frame", "mask"):
                 if key in body:
                     body[key] = self._input(body[key])
-            if (body.get("type") or body.get("kind")) == "transcription" and "audio" in body:
+            if (body.get("type") or body.get("kind")) in ("transcription", "talking_video") and "audio" in body:
                 body["audio"] = self._input(body["audio"])
             if "voice" in body and body["voice"] not in ("narrator-male", "narrator-female"):
                 body["voice"] = self._input(body["voice"])
@@ -185,6 +185,16 @@ class Karspark:
         audio="sfx" adds sound effects only (never music or voices)."""
         return self.submit("video", prompt=prompt, first_frame=first_frame, last_frame=last_frame,
                            duration=duration, size=size, audio=audio, **kw)
+
+    def talking_video(self, prompt: str, audio: Input, *, image: Input | None = None,
+                      last_frame: Input | None = None, video: Input | None = None,
+                      speaker: str | None = None, size: str | None = None, **kw) -> "Job":
+        """LTX-2.5 driven by a speech file: the face follows the audio (laughs too) and the MP4 carries it.
+        image (+ last_frame) generates from a keyframe; video re-syncs an existing clip
+        (re-rendered between its first frame and its frame at the end of the audio).
+        Length = the audio from audio_start (or duration), at most 20 s. speaker says who talks."""
+        return self.submit("talking_video", prompt=prompt, audio=audio, image=image, last_frame=last_frame,
+                           video=video, speaker=speaker, size=size, **kw)
 
     def upscale_image(self, image: Input, *, model: str | None = None, scale: float = 2, **kw) -> "Job":
         return self.submit("upscale_image", image=image, model=model, scale=scale, **kw)

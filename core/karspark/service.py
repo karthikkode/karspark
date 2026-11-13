@@ -318,6 +318,7 @@ class Service:
                 "loaded": cur == text_mode and all(k.engines.ready(rid) for rid in k.cfg.modes[text_mode].engines),
                 "note": "Flash-Next; coding permission required; waits for the five-minute grace in content mode"}]
         defaults = {"image": default_model("image"), "layers": default_model("layers"), "video": default_model("video"),
+                    "talking_video": default_model("talking_video"),
                     "upscale_image": default_model("upscale_image"), "upscale_video": default_model("upscale_video"),
                     "remove_background": default_model("remove_background"), "depth": default_model("depth"),
                     "inpaint": default_model("inpaint"), "transcription": default_model("transcription")}

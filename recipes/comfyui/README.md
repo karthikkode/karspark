@@ -1,6 +1,6 @@
 # comfyui (images, layers, video, speech, transcription)
 
-One container, `karspark/comfyui:0.42.4-r17` ([engine](../../engines/comfyui/README.md)), serves every
+One container, `karspark/comfyui:0.42.4-r20` ([engine](../../engines/comfyui/README.md)), serves every
 diffusion model. Weights are read-only from `~/models` via `extra_model_paths.yaml`. The graphs live in
 [workflows.py](../../engines/comfyui/adapter/workflows.py). Each one is the official ComfyUI template
 for that model, flattened, and checked with `scripts/validate-comfy-graphs.sh`.
@@ -88,6 +88,17 @@ loaded next to the diffusion models, so they never cost a family swap.
 // The text is split into chunks of whole sentences; a pause keeps finished chunks and resume continues.
 ```
 
+**Talking video** (`talking_video`): an MP4 whose face follows a speech file, carrying that audio. LTX-2.5's
+image+audio-to-video path (template `video_ltx2_3_ia2v`): no new weights, the same 22B model, audio VAE and
+upscaler as `video`.
+
+```jsonc
+{"image": "<keyframe>", "audio": "<speech wav>", "prompt": "...", "speaker": "the bearded man", "size": "576x1024"}
+{"image": "<start>", "last_frame": "<end>", "audio": "<wav>", "prompt": "..."}       // one stage, guides at 0 and -1
+{"video": "<clip.mp4>", "audio": "<wav>", "prompt": "..."}   // re-render between the clip's first and end-of-audio frames
+// length = the audio after audio_start (or duration), rounded up to 8k+1 frames, <= 20 s
+```
+
 `upscale_video`: an MP4 that keeps the source's frame rate (and audio track, if any).
 
 ```jsonc
@@ -114,6 +125,16 @@ loaded next to the diffusion models, so they never cost a family swap.
   effect, so the direction has to go in the prompt.
   The optional prompt enhancer (gemma4 e2b) is not downloaded, so prompts go in as written; write them
   like the template examples (camera, motion, sound).
+
+- **Talking video**: the uploaded audio is cut from `audio_start` and padded with silence to exactly the
+  clip (the adapter probes it with PyAV and writes `in/talk_audio.wav`), encoded by `LTXVAudioVAEEncode`
+  and given a zero `SetLatentNoiseMask`, so the sampler keeps it and generates only the video, exactly as
+  the template does. Plain `euler` in both stages (the template's choice; ancestral noise fights the fixed
+  soundtrack). The MP4 muxes the cut WAV, not a decoded round trip. A re-sync takes the clip's frame 0
+  and its frame at the end of the audio and runs the first + last frame graph with the frozen audio, at
+  the clip's size and fps. Re-noising the clip's own frames (0.6, 0.9, 1.0, with and without a lower-face
+  mask) kept the old mouth motion every time, so that path was removed. LTX does not bind the audio to one
+  face: the prompt (and `speaker`) names who talks; two-shots need 704x1280.
 
 - **Upscalers**: SeedVR2 settings come from the official templates (one euler step at denoise 1, tiled
   VAE), except colour correction is `lab` rather than `none`, to keep colours true to the source. SeedVR2

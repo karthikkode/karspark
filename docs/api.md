@@ -45,8 +45,8 @@ interactive version is at `/docs`.
 
 ```jsonc
 {
-  "type": "image",                    // image | layers | video | upscale_image | upscale_video | speech |
-                                      // transcription | remove_background | depth | inpaint | text
+  "type": "image",                    // image | layers | video | talking_video | upscale_image | upscale_video |
+                                      // speech | transcription | remove_background | depth | inpaint | text
   "model": "flux2-dev",               // optional: the type's default
   "priority": 2,                      // optional: your tier's default; capped at its ceiling
   "webhook": "https://...",           // optional: POSTed on succeeded/failed/cancelled/paused
@@ -72,6 +72,40 @@ as the voice's reference, and clone later lines from it with `voice` + `voice_te
 `[whisper]`, `[laughs]` or `[sighs]` in `text` direct delivery in both modes. Sending `voice_description`
 with a reference, `voice_text` without one, or a built-in IndexTTS voice name is a `400`.
 IndexTTS-2.5 remains the default speech model. Fish runs in content mode alongside ComfyUI.
+
+#### Talking video (`talking_video`, model `ltx-2.5`)
+
+Generates a clip from a speech file. The mouth, jaw, face and small head movements follow the audio,
+including laughs, gasps and sighs. It uses LTX-2.5's own image+audio-to-video path: the uploaded audio is
+encoded by LTX's audio VAE and frozen (a zero noise mask), so the model generates only the picture,
+conditioned on that soundtrack. The MP4 carries the uploaded audio itself, cut from `audio_start` and
+padded with silence to the clip. Videos from `video` jobs are still silent; this is the one job that
+puts speech on a clip.
+
+```jsonc
+// keyframe + speech (+ optional last_frame: one stage with guides at frames 0 and -1)
+{"type": "talking_video", "image": "<file_id>", "audio": "<file_id of the WAV>",
+ "prompt": "Close-up of Ethan on the couch at night, he speaks softly to her, small nods",
+ "speaker": "the bearded man", "size": "576x1024", "seed": 7}
+// re-sync an existing clip (e.g. a silent LTX shot) to new audio: re-rendered between the clip's
+// first frame and its frame at the end of the audio
+{"type": "talking_video", "video": "<file_id of the MP4>", "audio": "<file_id>", "prompt": "..."}
+```
+
+| field | |
+|---|---|
+| `audio` (required) | the speech/sound file (WAV, MP3, …). Length = the audio after `audio_start` (or `duration`), rounded up to 8k+1 frames; at most 20 s |
+| `image` or `video` (one required) | `image` is the keyframe (`last_frame` optional); `video` re-syncs that clip: the shot is re-rendered between its first frame and its frame at the end of the audio |
+| `prompt` (required) | the shot, who speaks and how (laughing, whispering). LTX does not bind the audio to one face: say who talks |
+| `speaker` | optional, ≤200 chars: appended as "Only <speaker> speaks …; anyone else listens with their mouth closed" |
+| `size` | multiple of 64, default `576x1024` (9:16). A re-sync defaults to the clip's size rounded down to 64 |
+| `fps` | 24 (a re-sync uses the clip's fps) |
+| `audio_start`, `duration` | seconds; cut a longer recording without re-uploading |
+| `frame_strength` | first + last frame guides (0.7) |
+
+There is no `strength` or `mask`: re-noising a clip's own frames (0.6 to 1.0, with or without a lower-face
+mask) kept its old mouth motion, so they are rejected. For a two-shot use `704x1280`; at `576x1024` the
+named speaker barely articulated. The prompt sets the size of a laugh; the audio only times it.
 
 ### The job object
 

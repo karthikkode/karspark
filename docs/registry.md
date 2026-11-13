@@ -4,7 +4,7 @@ Endpoint: **http://100.101.249.74:8080**. Core is the only public service; engin
 
 ## Release state (2026-11-09)
 
-Core **r34**, Fish **r14** and ComfyUI **r17** implement the content-first service with English/Telugu ASR. The active modes
+Core **r37**, Fish **r14** and ComfyUI **r20** implement the content-first service with English/Telugu ASR. The active modes
 are `content` (default) and owner-authorised `text`. The co-resident memory gate is enabled from the
 corrected live measurements below. The real 30-minute text hold, deployment adoption and automatic
 return passed: core began returning at 17:06:23.636 IST and content was ready at 17:12:40.389 IST.
@@ -21,6 +21,25 @@ These are admission budgets with matching media container RAM limits, not measur
 Every media workload shares one GPU reservation. Core frees the idle ComfyUI family before fresh Fish
 inference and waits for 60 GiB available whole-box memory; Fish releases transient allocations between
 chunks. A failed eviction or uncertain backend stop blocks further media execution.
+
+## Talking video addition (2026-11-13)
+
+`talking_video` (core r37, ComfyUI r20) drives LTX-2.5 with an uploaded speech file: LTX's own
+image+audio-to-video path (`video_ltx2_3_ia2v` template, audio latent frozen). No new weights or memory;
+it is the `ltx-2.5` family. ComfyUI r20 / core r37 removed the re-noise `strength`/`mask` re-sync, which
+never re-synced. Tests on the Us & Mischief keyframes (2026-11-13, outputs in that project's
+`05-clips/talking/`):
+
+| case | result |
+|---|---|
+| S20 speech, keyframe, locked camera | best: mouth opens 2 frames after onset, closes in gaps; openness/audio correlation +0.53 |
+| S20 re-sync of a silent LTX clip (first/last frame) | seed 2007 good (framing kept, correlation +0.46); seed 2009 (r20 smoke) ~0.9 s late and moving in the pause: re-roll seeds |
+| S20 re-noise 0.6/0.9/1.0 ± mask | fail: old mouth motion kept (removed) |
+| S21 laugh | laugh times to the audio within ~3 frames; its size follows the prompt, not the audio |
+| S24 two-shot, 576x1024 | fail: speaker barely articulates |
+| S24 two-shot, 704x1280 | only the named speaker's mouth moves; articulation coarse |
+
+35–60 s per clip warm, 100–115 s with a cold LTX load.
 
 ## Transcription addition (2026-11-09)
 
@@ -40,7 +59,7 @@ See [usage](transcription.md), [results and limits](transcription-validation.md)
 |---|---|---|---|---|
 | qwen3.8-flash:vllm-salient | qwen3.8-flash, alias text | 10011 | karspark/vllm-salient:2026-10-14-77154ca6 | 100 GiB budget; historical ~265 s load; owner/coding access |
 | fish-drama-3:speech | fish-drama-3 | 10054 | karspark/fish-drama-3:3.0.0-r14 | finish-only chunks, disabled reference cache, durable WAV/results, scratch cleanup; 1–700 text characters and reference ≤180 s, or no reference with an optional `voice_description` (r14) |
-| comfyui:comfy | FLUX.2, FLUX 3 Klein, Qwen layers, LTX-2.5, SeedVR2, ESRGAN, IndexTTS-2.5, BiRefNet, DA3, LaMa, Indic-Transcribe Core | 10020 | karspark/comfyui:0.42.4-r17 | 50 GiB budget; one family; on-demand ASR/TTS workers stop on eviction |
+| comfyui:comfy | FLUX.2, FLUX 3 Klein, Qwen layers, LTX-2.5, SeedVR2, ESRGAN, IndexTTS-2.5, BiRefNet, DA3, LaMa, Indic-Transcribe Core | 10020 | karspark/comfyui:0.42.4-r20 | 50 GiB budget; one family; on-demand ASR/TTS workers stop on eviction |
 
 Corrected r32/r13 co-resident measurements: LTX 1280×704, 5 s/24 fps with sound effects took 125.95 s
 with 98.12 GiB whole-box peak; Fish with a 176.03-second FP32 reference and 700 characters took 103.35 s
@@ -105,8 +124,8 @@ no claim is made that only the current image tags remain on the box.
 
 ## Images and build sources
 
-Core r34 comes from `core/Dockerfile`; Fish r14 from `engines/fish-drama-3/Dockerfile` (pinned
-upstream source). ComfyUI r17 comes from `engines/comfyui/Dockerfile`; Flash-Next keeps its existing
+Core r37 comes from `core/Dockerfile`; Fish r14 from `engines/fish-drama-3/Dockerfile` (pinned
+upstream source; its Triton comes from the retained ComfyUI r17 image). ComfyUI r20 comes from `engines/comfyui/Dockerfile`; Flash-Next keeps its existing
 vllm-salient image. `scripts/build-images.sh` records exact active build tags. Archived audio/voice
 images remain historical artifacts and are not built as part of this deployment. Nothing is installed
 on the host. See the recipe/engine READMEs for revisions and upstream sources.

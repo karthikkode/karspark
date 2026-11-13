@@ -9,6 +9,7 @@ job_timeout_s:                            # running time limit per job (paused t
   image: 900
   layers: 900
   video: 3600
+  talking_video: 3600
   upscale_image: 900
   upscale_video: 3600
   speech: 3600

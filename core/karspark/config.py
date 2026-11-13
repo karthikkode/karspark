@@ -18,9 +18,9 @@ from pathlib import Path
 import yaml
 
 MEMORY_LIMIT_GIB = 115  # of 121 GiB unified; the OS and desktop need the rest
-CAPABILITIES = ("text", "image", "layers", "video", "upscale_image", "upscale_video", "speech", "asr", "transcription",
+CAPABILITIES = ("text", "image", "layers", "video", "talking_video", "upscale_image", "upscale_video", "speech", "asr", "transcription",
                 "remove_background", "depth", "inpaint")
-JOB_KINDS = ("text", "image", "layers", "video", "upscale_image", "upscale_video", "remove_background", "depth",
+JOB_KINDS = ("text", "image", "layers", "video", "talking_video", "upscale_image", "upscale_video", "remove_background", "depth",
              "inpaint", "transcription")
 
 

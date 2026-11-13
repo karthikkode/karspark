@@ -4,6 +4,34 @@ Everything here was learned the hard way on this box before the 2026-10-22 wipe.
 re-adding a model. The full pre-wipe audit (unit files, launch scripts, the prefix-cache patch) is in git
 history at commit `f64547d`.
 
+## Talking video (2026-11-13)
+
+- **Generate the mouth from the audio; don't place audio on a silent clip.** LTX's mouth motion on a
+  silent clip is random short bursts, so lines measured onto it drifted onto the listener and laughs didn't
+  match. `talking_video` freezes the speech in LTX-2.5's audio latent (template `video_ltx2_3_ia2v`) and
+  generates only the picture. No new weights, ~33–60 s a clip once LTX is loaded (114 s cold).
+- **Camera words move the framing.** "Very slow push in" plus a mention of "his girlfriend beside him"
+  pulled back and brought her into a close-up. "Locked camera: the framing stays exactly as in the first
+  frame" held it. Talking clips still drift more than silent i2v; prefer `last_frame` when framing matters.
+- **Re-noising a clip does not re-sync it.** At strength 0.6 and 0.9 (with and without a lower-face mask)
+  the old mouth motion survived: the lips stayed shut through the first sentence exactly where the silent
+  clip had them shut. Re-rendering between the clip's own first and last frames with the frozen audio did
+  sync. Strength 1.0 with the mouth mask (the whole lower face fully re-noised) failed the same way:
+  lips shut for frames 0–54 under speech, opening only where the old clip opened, openness correlation
+  −0.09. The VAE-encoded frames carry the motion even at full noise inside the mask. So `strength`/`mask`
+  were removed (ComfyUI r20); a `video` re-sync is always the first/last-frame re-render (correlation
+  +0.46, mouth opens with the first word and closes in the gap). It is seed-dependent: the r20 smoke run
+  (seed 2009, same clip and line) kept the lips shut for the first 0.9 s of speech, opened late into the
+  gap and moved through the silent pause. Render two or three seeds and pick by eye.
+- **Small faces don't articulate.** In the 576×1024 wide two-shot (mouths ~25 px), Ethan smirked
+  through his line and only opened his mouth after it. At 704×1280 with "is talking … his mouth opening
+  and closing with every syllable" and "she is not talking … lips together", only Ethan's mouth moved,
+  though coarsely (an overacted "O"). Render two-shots at 704×1280+ and name the listener as silent.
+- **The prompt sets a laugh's size; the audio only times it.** "She laughs … shoulders bounce" gave a big
+  head-back laugh held open through the quiet gaps of a soft laugh track. "A small, soft, breathy giggle"
+  gave a closed-lip smile with no visible beats. Describe the size you want and check it by eye.
+- Talking clips also gave occasional one-eye winks, as silent LTX does; re-roll the seed.
+
 ## Transcription integration (2026-11-09)
 
 - Match the pinned recognizer's preprocessing. Indic-Transcribe requires torchaudio's

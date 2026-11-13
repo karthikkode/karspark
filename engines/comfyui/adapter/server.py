@@ -146,6 +146,66 @@ async def _run_speech(job_id, spec, worker=SPEECH):
     cur["final"] = out
 
 
+# ---------------------------------------------------------------- talking video: probe and fit the audio
+def prepare_talk(d, params, inputs, ctx):
+    """talking_video: measure the audio (and the clip, when re-syncing), pick the frame count, and write the
+    audio cut from audio_start and padded with silence to exactly the clip's length as in/talk_audio.wav
+    (16-bit PCM). Sets ctx["talk"] (and ctx["talk_size"] for a re-sync); returns the inputs pointing at it."""
+    import wave
+
+    import av
+    import numpy as np
+
+    def decode_audio(path):
+        try:
+            with av.open(str(path)) as c:
+                stream = next(s for s in c.streams if s.type == "audio")
+                rate, chunks = stream.rate, []
+                for frame in c.decode(stream):
+                    a = frame.to_ndarray()
+                    if a.dtype.kind == "i":
+                        a = a.astype(np.float32) / np.iinfo(a.dtype).max
+                    if not frame.format.is_planar:       # packed: (1, samples*channels)
+                        a = a.reshape(-1, len(frame.layout.channels)).T
+                    chunks.append(a.astype(np.float32))
+        except (StopIteration, av.error.FFmpegError, OSError) as e:
+            raise workflows.WorkflowError(f"audio can't be read: {e}")
+        if not chunks:
+            raise workflows.WorkflowError("audio is empty")
+        return np.concatenate(chunks, axis=1), rate
+
+    samples, rate = decode_audio(JOBS / inputs["audio"])
+    media = {"audio_s": samples.shape[1] / rate}
+    resync = bool(inputs.get("video"))
+    if resync:
+        try:
+            with av.open(str(JOBS / inputs["video"])) as c:
+                vs = c.streams.video[0]
+                fps = float(vs.average_rate or vs.guessed_rate or 24)
+                n = sum(1 for _ in c.decode(vs))
+                ctx["talk_size"] = (vs.width // 64 * 64, vs.height // 64 * 64)
+        except (IndexError, av.error.FFmpegError, OSError) as e:
+            raise workflows.WorkflowError(f"video can't be read: {e}")
+        if min(ctx["talk_size"]) < 256:
+            raise workflows.WorkflowError("the video must be at least 256 px on each side")
+        media.update(video_frames=n, video_fps=fps)
+    plan = workflows.talking_plan({**params, "_resync": resync}, media)
+    start = int(round(plan["audio_start"] * rate))
+    want = int(round(plan["seconds"] * rate))
+    cut = samples[:, start:start + want]
+    if cut.shape[1] < want:
+        cut = np.pad(cut, ((0, 0), (0, want - cut.shape[1])))
+    pcm = (np.clip(cut, -1, 1) * 32767).astype("<i2").T.copy()
+    out = d / "in" / "talk_audio.wav"
+    with wave.open(str(out), "wb") as w:
+        w.setnchannels(pcm.shape[1])
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(pcm.tobytes())
+    ctx["talk"] = {**plan, "audio_start": 0.0, "audio_s": media["audio_s"]}
+    return {**inputs, "audio": f"{d.name}/in/talk_audio.wav"}
+
+
 # ---------------------------------------------------------------- jobs
 # job_id -> {"prompt_id", "run_id", "cancel": bool, "final": dict | None}. Lost on restart, which also
 # restarts ComfyUI; core then sees 404 and runs the job again from its checkpoints.
@@ -167,6 +227,8 @@ async def run(request):
     inputs = {k: (f"{job_id}/in/{v}" if isinstance(v, str) else [f"{job_id}/in/{x}" for x in v])
               for k, v in (body.get("inputs") or {}).items()}
     try:
+        if kind == "talking_video":
+            inputs = await asyncio.to_thread(prepare_talk, d, body.get("params") or {}, inputs, ctx)
         graph = workflows.build(kind, body.get("params") or {}, inputs, ctx)
     except workflows.WorkflowError as e:
         return err(str(e))

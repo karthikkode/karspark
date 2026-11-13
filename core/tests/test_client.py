@@ -72,6 +72,11 @@ async def test_sdk_image_layers_text_and_control(served, tmp_path):
         assert pair[0].wait(timeout=10).text == "Hello, world."
         env.clock.advance(61)
         assert pair[1].wait(timeout=10).state == "succeeded"  # video's audio enum was not treated as a file
+        env.clock.advance(61)
+        talk = ks.talking_video("he says hi", voice, image=b"\x89PNG\r\n\x1a\n" + b"0" * 64, speaker="the man")
+        assert talk.wait(timeout=10).kind == "talking_video"     # audio and image were uploaded as files
+        sent = env.comfy.jobs[talk.id]["body"]
+        assert set(sent["inputs"]) == {"image", "audio"}
         return ks
 
     ks = await asyncio.to_thread(flow)

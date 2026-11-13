@@ -40,7 +40,10 @@ for name in ("ref1.png", "ref2.png"):
 subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc=s=640x360:d=1:r=24", "-f", "lavfi",
                 "-i", "sine=d=1", "-shortest", f"{IN}/clip.mp4"], check=True)
 
-R1, R2, CLIP = "j1/in/ref1.png", "j1/in/ref2.png", "j1/in/clip.mp4"
+subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "sine=d=2.3:r=44100", "-ac", "1",
+                f"{IN}/speech.wav"], check=True)
+
+R1, R2, CLIP, SPEECH = "j1/in/ref1.png", "j1/in/ref2.png", "j1/in/clip.mp4", "j1/in/speech.wav"
 CASES = [
     ("flux2 text-to-image", "image", {"prompt": "a cat", "size": "1024x1536"}, {}),
     ("flux2 2 refs (turbo)", "image", {"prompt": "the girl from image 1 in the outfit from image 2"},
@@ -54,6 +57,11 @@ CASES = [
     ("ltx t2v (silent)", "video", {"prompt": "a train crossing a bridge at dusk", "size": "1280x704"}, {}),
     ("ltx i2v (sfx)", "video", {"prompt": "she turns and smiles", "audio": "sfx"}, {"first_frame": R1}),
     ("ltx first+last frame", "video", {"prompt": "she walks to the door"}, {"first_frame": R1, "last_frame": R2}),
+    ("talking keyframe", "talking_video", {"prompt": "she says hi", "size": "576x1024"},
+     {"image": R1, "audio": SPEECH}),
+    ("talking first+last", "talking_video", {"prompt": "he laughs", "speaker": "the man"},
+     {"image": R1, "last_frame": R2, "audio": SPEECH}),
+    ("talking re-sync endpoints", "talking_video", {"prompt": "she talks"}, {"video": CLIP, "audio": SPEECH}),
     ("upscale seedvr2-7b", "upscale_image", {"scale": 4}, {"image": R1}),
     ("upscale seedvr2-7b-sharp", "upscale_image", {"model": "seedvr2-7b-sharp"}, {"image": R1}),
     ("upscale flux2-refine", "upscale_image", {"model": "flux2-refine", "prompt": "anime girl"}, {"image": R1}),
@@ -115,7 +123,39 @@ async def main():
             ok = want_error
         print(f"{'OK  ' if ok else 'FAIL'} {label:<24} spec")
         bad += not ok
+    bad += check_prepare_talk()
     sys.exit(1 if bad else 0)
+
+
+def check_prepare_talk():
+    """The adapter's audio fitting: frame count, cut and padding, on the files made above (CPU only)."""
+    import importlib.util
+    import wave
+    from pathlib import Path
+    spec = importlib.util.spec_from_file_location("adapter_server", os.path.join(
+        os.environ.get("ADAPTER_DIR", "/opt/adapter"), "server.py"))
+    srv = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(srv)
+    srv.JOBS = Path("/tmp/jobs")
+    bad = 0
+    for label, params, inputs, want in [
+            ("talk audio 2.3 s @24", {}, {"audio": SPEECH}, (57, 2.3333)),
+            ("talk audio from 1 s", {"audio_start": 1.0}, {"audio": SPEECH}, (33, 1.3333)),
+            ("talk re-sync 1 s clip", {}, {"video": CLIP, "audio": SPEECH}, (17, 0.6667))]:
+        ctx = dict(CTX)
+        out = srv.prepare_talk(Path("/tmp/jobs/j1"), params, inputs, ctx)
+        with wave.open(f"/tmp/jobs/{out['audio']}") as w:
+            secs = w.getnframes() / w.getframerate()
+        ok = ctx["talk"]["frames"] == want[0] and abs(secs - want[1]) < 1e-3 and ctx["talk"]["audio_start"] == 0
+        print(f"{'OK  ' if ok else 'FAIL'} {label:<24} {ctx['talk']['frames']} frames, {secs:.4f} s audio")
+        bad += not ok
+    try:
+        srv.prepare_talk(Path("/tmp/jobs/j1"), {"audio_start": 3}, {"audio": SPEECH}, dict(CTX))
+        print("FAIL talk start past the end   accepted")
+        bad += 1
+    except workflows.WorkflowError:
+        print("OK   talk start past the end   rejected")
+    return bad
 
 
 asyncio.run(main())

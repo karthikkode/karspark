@@ -45,6 +45,7 @@ the owner's text session takes precedence. One project cannot hold an endless fa
 | narration | `generate_speech`: `indextts-2.5` default; explicitly `fish-drama-3` for Drama 3 cloning or described voices |
 | transcription | `transcribe_audio`: `indic-transcribe-core`, required `language=en` or `te` (Telugu/mixed English) |
 | video | `generate_video`: `ltx-2.5`; no frames = t2v, first frame = i2v, first + last = transition |
+| talking video | `generate_talking_video`: `ltx-2.5` with an uploaded speech file; keyframe (+ last frame) or an existing clip to re-sync; the face follows the audio and the MP4 carries it |
 | layers | `split_layers`: `qwen-image-layered` |
 | upscale | `upscale_image`, `upscale_video`: SeedVR2, ESRGAN or FLUX refine where supported |
 | helpers | `remove_background` (BiRefNet), `estimate_depth` (DA3), `inpaint_image` (LaMa) |
@@ -58,6 +59,18 @@ tags such as `[whisper]` or `[laughs]` work in either mode. Seed and sampling co
 finishes each chunk before yielding; there is no mid-chunk pause guarantee. IndexTTS retains its built-in
 `narrator-male` voice and existing cloning parameters. Videos are silent by default; `audio="sfx"` adds
 sound effects, never a narrator. Mix narration externally.
+
+For dialogue on screen, render the line first (Fish/IndexTTS), then `generate_talking_video` with the
+keyframe and that WAV: the mouth is generated from the audio, so don't place lines on a silent clip by
+measuring mouth motion. The clip is as long as the audio (≤20 s; cut with `audio_start`/`duration`), and
+its MP4 carries the uploaded audio. One audio track drives the whole shot and LTX does not bind it to one
+face, so name the speaker in `prompt` and `speaker` ("the bearded man on the right") and check that the
+listener's mouth stays shut. A two-shot needs 704x1280: at 576x1024 the named speaker barely moved. The
+prompt sets how big a laugh is; the audio only times it. To put a line on an existing silent clip, pass
+`video` + audio: the shot is re-rendered between the clip's first frame and its frame at the end of the
+audio, so framing and endpoints match while the mouth follows the new audio. Sync varies by seed, so
+render two or three and pick. A clip takes 35-60 s warm
+(about 2 min with a model load).
 
 Transcription returns raw text plus `transcript.json` with quality flags and source windows. English
 requests produce Latin-script English; Telugu/mixed requests may render English words in Telugu.

@@ -458,3 +458,104 @@ async def test_fish_reference_rejects_description_and_missing_transcript(env):
     del body['voice_text']
     r = await env.c.post('/v1/jobs', json=body, headers=env.owner)
     assert r.status_code == 400 and 'exact transcript in voice_text' in r.text
+
+
+async def talk_files(env):
+    png = b"\x89PNG\r\n\x1a\n" + b"0" * 64
+    wav = b"RIFF\x24\x00\x00\x00WAVEfmt " + b"\0" * 64
+    mp4 = b"\0\0\0\x18ftypmp42" + b"\0" * 64
+    ids = {}
+    for name, data, ctype in (("key.png", png, "image/png"), ("line.wav", wav, "audio/wav"),
+                              ("clip.mp4", mp4, "video/mp4")):
+        r = await env.c.post('/v1/files', files={'file': (name, data, ctype)}, headers=env.owner)
+        ids[name] = r.json()['file_id']
+    return ids
+
+
+async def test_talking_video_sends_keyframe_and_audio_to_comfy(env):
+    f = await talk_files(env)
+    body = {'type': 'talking_video', 'prompt': 'Ethan says it was raining', 'image': f['key.png'],
+            'audio': f['line.wav'], 'speaker': 'the bearded man', 'size': '576x1024'}
+    job = (await env.c.post('/v1/jobs', json=body, headers=env.owner)).json()
+    assert job['model'] == 'ltx-2.5' and job['kind'] == 'talking_video'
+    await env.until(lambda: _state(env, job['id'], 'succeeded'))
+    sent = env.comfy.jobs[job['id']]['body']
+    assert sent['kind'] == 'talking_video' and set(sent['inputs']) == {'image', 'audio'}
+    assert sent['params']['speaker'] == 'the bearded man' and isinstance(sent['params']['seed'], int)
+    resync = {'type': 'talking_video', 'prompt': 'she talks', 'video': f['clip.mp4'], 'audio': f['line.wav']}
+    job = (await env.c.post('/v1/jobs', json=resync, headers=env.owner)).json()
+    await env.until(lambda: _state(env, job['id'], 'succeeded'))
+    assert set(env.comfy.jobs[job['id']]['body']['inputs']) == {'video', 'audio'}
+    models = (await env.c.get('/v1/models', headers=env.owner)).json()['data']
+    ltx = next(m for m in models if m['id'] == 'ltx-2.5')
+    assert 'talking_video' in ltx['capability'] and 'talking_video' in ltx['default_for']
+
+
+@pytest.mark.parametrize('change, drop, message', [
+    ({}, 'audio', 'audio is required'),
+    ({}, 'image', 'image (the keyframe) or video'),
+    ({'video': 'clip.mp4'}, None, 'not both'),
+    ({'video': 'clip.mp4', 'strength': 0.6}, 'image', 'no mask or strength'),
+    ({'video': 'clip.mp4', 'mask': 'key.png'}, 'image', 'no mask or strength'),
+    ({'duration': 21}, None, 'at most 20 s'),
+    ({'audio_start': -1}, None, 'audio_start must be >= 0'),
+    ({'speaker': 'x' * 201}, None, 'speaker must be'),
+    ({'prompt': ''}, None, 'prompt is required'),
+    ({'size': '500x1000'}, None, None),     # rounded down to a multiple of 64, accepted
+    ({'model': 'flux2-dev'}, None, "can't do talking_video"),
+])
+async def test_talking_video_validation(env, change, drop, message):
+    f = await talk_files(env)
+    body = {'type': 'talking_video', 'prompt': 'she laughs', 'image': f['key.png'], 'audio': f['line.wav']}
+    body.update({k: f.get(v, v) for k, v in change.items()})
+    body.pop(drop, None)
+    r = await env.c.post('/v1/jobs', json=body, headers=env.owner)
+    if message is None:
+        assert r.status_code == 201
+        return
+    assert r.status_code == 400 and message in r.text, r.text
+    assert not await env.k.jobs.waiting()
+
+
+def test_talking_plan_covers_audio_and_respects_clip_length():
+    from karspark.api_common import workflows
+    plan = workflows().talking_plan
+    p = plan({}, {"audio_s": 4.14})                       # S20's line: 99.4 frames -> 105 (8k+1)
+    assert p["frames"] == 105 and p["seconds"] == 104 / 24 and p["seconds"] >= 4.14
+    assert plan({"audio_start": 1.0}, {"audio_s": 2.0})["frames"] == 25
+    assert plan({"duration": 2}, {"audio_s": 9.0})["frames"] == 49
+    r = plan({"_resync": True}, {"audio_s": 9.0, "video_frames": 121, "video_fps": 24})
+    assert r["frames"] == 121 and r["resync"]               # never past the end of the clip
+    assert plan({"_resync": True}, {"audio_s": 1.0, "video_frames": 121, "video_fps": 25})["fps"] == 25
+    with pytest.raises(workflows().WorkflowError):
+        plan({}, {"audio_s": 20.5})
+    with pytest.raises(workflows().WorkflowError):
+        plan({"audio_start": 3}, {"audio_s": 3.1})
+
+
+def test_talking_graph_freezes_audio_and_muxes_the_uploaded_track():
+    from karspark.api_common import workflows
+    ctx = {"job_dir": "/jobs/j", "run_id": "r", "out": "j/out"}
+    g = workflows().build("talking_video", {"prompt": "hi", "seed": 3}, {"image": "j/in/i.png", "audio": "j/in/a.wav"}, ctx)
+    by = {}
+    for nid, n in g.items():
+        by.setdefault(n["class_type"], []).append((nid, n["inputs"]))
+    (mask_id, mask), = by["SolidMask"]
+    assert mask["value"] == 0.0
+    (_, noise), = by["SetLatentNoiseMask"]
+    assert noise["mask"] == [mask_id, 0] and g[noise["samples"][0]]["class_type"] == "LTXVAudioVAEEncode"
+    assert all(s["sampler_name"] == "euler" for _, s in by["KSamplerSelect"])
+    (_, create), = by["CreateVideo"]
+    assert g[create["audio"][0]]["class_type"] == "TrimAudioDuration"
+    assert "LTXVEmptyLatentAudio" not in by and "LTXVAudioVAEDecode" not in by
+    assert len(by["KarsparkSampler"]) == 2
+    # a video re-sync: re-render between the clip's own first frame and its frame at the end of the audio
+    ge = workflows().build("talking_video", {"prompt": "hi", "seed": 3}, {"video": "j/in/v.mp4", "audio": "j/in/a.wav"},
+                           {**ctx, "talk": {"fps": 24.0, "frames": 105, "seconds": 104 / 24, "audio_start": 0.0}})
+    picks = sorted(n["inputs"]["batch_index"] for n in ge.values() if n["class_type"] == "ImageFromBatch")
+    assert picks == [0, 104] and sum(n["class_type"] == "LTXVAddGuide" for n in ge.values()) == 2
+    assert "VAEEncode" not in {n["class_type"] for n in ge.values()}
+    ge = workflows().build("talking_video", {"prompt": "hi", "seed": 3}, {"video": "j/in/v.mp4", "audio": "j/in/a.wav"},
+                           {**ctx, "talk_size": (576, 1024)})
+    assert {(n["inputs"]["width"], n["inputs"]["height"]) for n in ge.values()
+            if n["class_type"] == "ImageScale"} == {(576, 1024)}

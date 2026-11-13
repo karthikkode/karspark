@@ -20,6 +20,8 @@ INPUTS = {  # job kind -> input name -> (media type, list?)
     "image": {"reference_images": ("image", True)},
     "layers": {"image": ("image", False)},
     "video": {"first_frame": ("image", False), "last_frame": ("image", False)},
+    "talking_video": {"image": ("image", False), "last_frame": ("image", False), "video": ("video", False),
+                      "audio": ("audio", False)},
     "upscale_image": {"image": ("image", False)},
     "upscale_video": {"video": ("video", False)},
     "speech": {"voice": ("audio", False)},

@@ -38,7 +38,9 @@ workflow graph: collect dependencies first, then submit the next ready stage. Up
 Pass idempotency_key on submits; batch retries must have the same payload. Never duplicate slow jobs.
 Collect with wait_job, webhooks or events. Read waiting_for and eta_s; unknown estimates are null, not zero.
 Tools: generate_image (flux2-dev default, flux3-klein faster); split_layers; generate_video (LTX-2.5);
-upscale_image/upscale_video; remove_background; estimate_depth; inpaint_image. Videos are silent unless
+generate_talking_video (LTX-2.5 driven by an uploaded speech file: keyframe image + audio, optional
+last_frame, or video to re-sync an existing clip; the face follows the audio incl. laughs; the MP4 carries
+that audio; say who speaks in prompt/speaker, since LTX does not bind a track to one face); upscale_image/upscale_video; remove_background; estimate_depth; inpaint_image. Videos are silent unless
 audio=sfx, which adds effects, never narration. Generate speech separately and mix externally.
 generate_speech defaults to IndexTTS-2.5 (built-in narrator-male or a reference). Explicit fish-drama-3
 takes 1..700 text characters per chunk and either an uploaded voice with its exact voice_text (up to 4000
@@ -175,6 +177,28 @@ def build_mcp(k) -> MCPServer:
         return await media(ctx, {"type": "video", "prompt": prompt, "first_frame": first_frame, "last_frame": last_frame,
                                  "duration": duration, "size": size, "fps": fps, "audio": audio, "seed": seed,
                                  "priority": priority, "idempotency_key": idempotency_key}, wait_s)
+
+    @mcp.tool(description="Talking video with LTX-2.5: the mouth, jaw, face and small head moves follow an uploaded "
+                          "audio file (speech, laughs, gasps). Give image (keyframe file_id) + audio, optionally "
+                          "last_frame; or video (an existing clip) + audio to re-sync it: the shot is re-rendered between "
+                          "the clip's first frame and its frame at the end of the audio. Length follows "
+                          "the audio (from audio_start, or duration), at most 20 s. Say in prompt who speaks and how; "
+                          "speaker names that person (e.g. 'the bearded man on the right'): one audio drives the "
+                          "whole shot, it is not bound to one face. size multiple of 64, default 576x1024. The MP4 "
+                          "carries the uploaded audio.")
+    async def generate_talking_video(ctx: Context, prompt: str, audio: str, image: str | None = None,
+                                     last_frame: str | None = None, video: str | None = None,
+                                     speaker: str | None = None,
+                                     size: str | None = None, fps: int | None = None,
+                                     audio_start: float | None = None, duration: float | None = None,
+                                     seed: int | None = None,
+                                     priority: int | None = None, idempotency_key: str | None = None,
+                                     wait_s: float = 50):
+        return await media(ctx, {"type": "talking_video", "prompt": prompt, "audio": audio, "image": image,
+                                 "last_frame": last_frame, "video": video, "speaker": speaker,
+                                 "size": size, "fps": fps, "audio_start": audio_start, "duration": duration,
+                                 "seed": seed, "priority": priority,
+                                 "idempotency_key": idempotency_key}, wait_s)
 
     @mcp.tool(description="Upscale a video, keeping fps. model: seedvr2-3b (default), seedvr2-7b (hero shots), "
                           "esrgan-anime (anime: clean lines; scale 3 takes 720p to 4K; clips under ~8 s), "
