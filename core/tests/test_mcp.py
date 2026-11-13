@@ -109,6 +109,12 @@ async def test_tools_status_text_and_image(served):
         speech = await s.call_tool("generate_speech", {"model": "fish-drama-3", "text": "Hello", "voice": uploaded["file_id"],
                                                         "voice_text": "Reference", "wait_s": 5})
         assert json.loads(speech.content[-1].text)["model"] == "fish-drama-3"
+        designed = json.loads((await s.call_tool("generate_speech", {
+            "model": "fish-drama-3", "text": "Hello", "voice_description": "young woman, warm", "wait_s": 5})).content[-1].text)
+        assert designed["model"] == "fish-drama-3" and designed["params"]["voice_description"] == "young woman, warm"
+        assert "voice" not in designed["params"]
+        default = json.loads((await s.call_tool("generate_speech", {"text": "Hello", "wait_s": 5})).content[-1].text)
+        assert default["model"] == "indextts-2.5"
         ev = json.loads((await s.call_tool("job_events", {"job_id": job["id"]})).content[0].text)
         assert [e["state"] for e in ev["events"]][-1] == "succeeded"
         res = await s.read_resource("karspark://status")

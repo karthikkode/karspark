@@ -109,8 +109,10 @@ that reference them. Single submits remain supported; core, not agents, chooses 
 ### Fish Drama 3
 
 The default speech model remains IndexTTS-2.5 for compatibility. Explicit `model="fish-drama-3"` requires
-`text` (1..700 characters), `voice` (uploaded audio file ID) and exact `voice_text` (1..4000 characters).
-Submit one short chunk per job. Optional `temperature`, `top_p`, `top_k`, `epsilon_cutoff`, `fp32_encoder`
+`text` (1..700 characters) and either `voice` (uploaded audio file ID) with its exact `voice_text`
+(1..4000 characters) to clone, or neither: then optional `voice_description` (1..500 characters, e.g.
+"young American woman, mid-20s, warm, playful") designs a new voice. A designed voice varies with seed and
+wording; keep one 20–30 s clip per character and clone later lines from it. Submit one short chunk per job. Optional `temperature`, `top_p`, `top_k`, `epsilon_cutoff`, `fp32_encoder`
 and a fixed unsigned 32-bit `seed` are forwarded to Fish. Temperature/top-p must be 0.1..1, top-k a
 nonnegative integer, epsilon cutoff 0..1 exclusive of 1, and fp32_encoder boolean; bad values reject at
 submission, including inside an atomic batch. Fish finishes the current chunk before yielding;

@@ -4,7 +4,7 @@ Endpoint: **http://100.101.249.74:8080**. Core is the only public service; engin
 
 ## Release state (2026-11-09)
 
-Core **r33**, Fish **r13** and ComfyUI **r17** implement the content-first service with English/Telugu ASR. The active modes
+Core **r34**, Fish **r14** and ComfyUI **r17** implement the content-first service with English/Telugu ASR. The active modes
 are `content` (default) and owner-authorised `text`. The co-resident memory gate is enabled from the
 corrected live measurements below. The real 30-minute text hold, deployment adoption and automatic
 return passed: core began returning at 17:06:23.636 IST and content was ready at 17:12:40.389 IST.
@@ -39,7 +39,7 @@ See [usage](transcription.md), [results and limits](transcription-validation.md)
 | recipe | models | port | runtime | measurements / behavior |
 |---|---|---|---|---|
 | qwen3.8-flash:vllm-salient | qwen3.8-flash, alias text | 10011 | karspark/vllm-salient:2026-10-14-77154ca6 | 100 GiB budget; historical ~265 s load; owner/coding access |
-| fish-drama-3:speech | fish-drama-3 | 10054 | karspark/fish-drama-3:3.0.0-r13 | finish-only chunks, disabled reference cache, durable WAV/results, scratch cleanup; 1–700 text characters and reference ≤180 s |
+| fish-drama-3:speech | fish-drama-3 | 10054 | karspark/fish-drama-3:3.0.0-r14 | finish-only chunks, disabled reference cache, durable WAV/results, scratch cleanup; 1–700 text characters and reference ≤180 s, or no reference with an optional `voice_description` (r14) |
 | comfyui:comfy | FLUX.2, FLUX 3 Klein, Qwen layers, LTX-2.5, SeedVR2, ESRGAN, IndexTTS-2.5, BiRefNet, DA3, LaMa, Indic-Transcribe Core | 10020 | karspark/comfyui:0.42.4-r17 | 50 GiB budget; one family; on-demand ASR/TTS workers stop on eviction |
 
 Corrected r32/r13 co-resident measurements: LTX 1280×704, 5 s/24 fps with sound effects took 125.95 s
@@ -105,7 +105,7 @@ no claim is made that only the current image tags remain on the box.
 
 ## Images and build sources
 
-Core r33 comes from `core/Dockerfile`; Fish r13 from `engines/fish-drama-3/Dockerfile` (pinned
+Core r34 comes from `core/Dockerfile`; Fish r14 from `engines/fish-drama-3/Dockerfile` (pinned
 upstream source). ComfyUI r17 comes from `engines/comfyui/Dockerfile`; Flash-Next keeps its existing
 vllm-salient image. `scripts/build-images.sh` records exact active build tags. Archived audio/voice
 images remain historical artifacts and are not built as part of this deployment. Nothing is installed

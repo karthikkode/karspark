@@ -168,10 +168,12 @@ class Karspark:
     def layers(self, image: Input, *, layers: int = 4, prompt: str | None = None, **kw) -> "Job":
         return self.submit("layers", image=image, layers=layers, prompt=prompt, **kw)
 
-    def speech(self, text: str, *, model: str | None = None, voice: Input = "narrator-male",
-               voice_text: str | None = None, **kw) -> "Job":
-        """IndexTTS by default; Fish needs model='fish-drama-3', reference voice and exact voice_text."""
-        return self.submit("speech", text=text, model=model, voice=voice, voice_text=voice_text, **kw)
+    def speech(self, text: str, *, model: str | None = None, voice: Input | None = None,
+               voice_text: str | None = None, voice_description: str | None = None, **kw) -> "Job":
+        """IndexTTS by default (narrator-male unless voice is given). Fish (model='fish-drama-3') clones a
+        reference voice given its exact voice_text, or without voice designs one from voice_description."""
+        return self.submit("speech", text=text, model=model, voice=voice, voice_text=voice_text,
+                           voice_description=voice_description, **kw)
 
     def transcribe(self, audio: Input, *, language: str, **kw) -> "Job":
         """English (en) or Telugu/mixed English (te); native-script transcript.txt and transcript.json."""

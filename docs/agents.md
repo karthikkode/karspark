@@ -42,15 +42,19 @@ the owner's text session takes precedence. One project cannot hold an endless fa
 | work | MCP tool / model |
 |---|---|
 | images | `generate_image`: `flux2-dev` default; `flux3-klein` is faster for iterations |
-| narration | `generate_speech`: `indextts-2.5` default; explicitly `fish-drama-3` for Drama 3 cloning |
+| narration | `generate_speech`: `indextts-2.5` default; explicitly `fish-drama-3` for Drama 3 cloning or described voices |
 | transcription | `transcribe_audio`: `indic-transcribe-core`, required `language=en` or `te` (Telugu/mixed English) |
 | video | `generate_video`: `ltx-2.5`; no frames = t2v, first frame = i2v, first + last = transition |
 | layers | `split_layers`: `qwen-image-layered` |
 | upscale | `upscale_image`, `upscale_video`: SeedVR2, ESRGAN or FLUX refine where supported |
 | helpers | `remove_background` (BiRefNet), `estimate_depth` (DA3), `inpaint_image` (LaMa) |
 
-Fish requires `text` (1–700 characters per chunk), an uploaded voice recording's file ID (at most 180 seconds), its exact
-`voice_text` transcript (up to 4,000 characters), and optionally a fixed seed/sampling controls. It
+Fish requires `text` (1–700 characters per chunk) and either an uploaded voice recording's file ID (at most 180 seconds)
+with its exact `voice_text` transcript (up to 4,000 characters), or no voice at all. Without a voice,
+optional `voice_description` (up to 500 characters, e.g. "young American woman, mid-20s, warm, playful")
+designs a new voice. A designed voice is not stable across seeds or wordings: for a recurring character,
+render one 20–30 s clip, keep its file ID and exact text, and clone every later line from it. Inline
+tags such as `[whisper]` or `[laughs]` work in either mode. Seed and sampling controls are optional. It
 finishes each chunk before yielding; there is no mid-chunk pause guarantee. IndexTTS retains its built-in
 `narrator-male` voice and existing cloning parameters. Videos are silent by default; `audio="sfx"` adds
 sound effects, never a narrator. Mix narration externally.
@@ -100,5 +104,5 @@ Use karspark only for media with this project's key; do planning with your own m
 Submit ready independent jobs early (submit_batch where useful), reuse file IDs, and retain idempotency
 keys. Core owns ordering, batching and mode switches. Collect with wait_job/webhooks; do not tight-poll
 or duplicate slow work. Explain waiting_for and eta_s, which may be unknown. Text mode is owner-controlled;
-content resumes automatically. Use LTX-2.5 for video and Fish explicitly for reference-conditioned chunks.
+content resumes automatically. Use LTX-2.5 for video and Fish explicitly for reference-conditioned or described-voice chunks.
 ```

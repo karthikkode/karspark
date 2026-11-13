@@ -18,11 +18,11 @@ Use the same clean 10–15 second Indian English recording in both models. Save 
 
 Fish Speech uses `tools/api_server.py --llama-checkpoint-path /model --device cuda:0` with the model mounted at `/model`. Its client accepts the clip and its exact transcript through `--reference_audio` and `--reference_text`. Use `--reference_speaker 0` and prefix the synthesis text with `<|speaker:0|>`. See [Fish Audio's inference guide](https://speech.fish.audio/inference/).
 
-Submit Fish jobs to core with `type=speech`, `model=fish-drama-3`, the reference file ID as `voice`, and its transcript as `voice_text`. The content mode keeps Fish beside ComfyUI and loads the checkpoint and serves one short chunk at a time through the internal job adapter. In the initial run on GB10, startup took about four minutes and the first cloned chunk took 40 seconds with a 41.3 GiB peak GPU allocation.
+Submit Fish jobs to core with `type=speech`, `model=fish-drama-3`, the reference file ID as `voice`, and its transcript as `voice_text`. To design a voice without a recording (r14), omit both and optionally send `voice_description` (up to 500 characters); see [the engine README](../../engines/fish-drama-3/README.md#runtime-r14-described-voices-without-a-reference). The content mode keeps Fish beside ComfyUI and loads the checkpoint and serves one short chunk at a time through the internal job adapter. In the initial run on GB10, startup took about four minutes and the first cloned chunk took 40 seconds with a 41.3 GiB peak GPU allocation.
 
 ## Deployed content runtime
 
-Recipe `fish-drama-3:speech`, image `karspark/fish-drama-3:3.0.0-r13`, loopback port 10054, in default
+Recipe `fish-drama-3:speech`, image `karspark/fish-drama-3:3.0.0-r14`, loopback port 10054, in default
 `content` mode beside ComfyUI. The recipe declares a **60 GiB** budget and container RAM/swap cap;
 ComfyUI declares 50 GiB. Container limits alone do not bound every unified-memory CUDA allocation.
 

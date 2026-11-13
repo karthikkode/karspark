@@ -45,7 +45,7 @@ with `wait_job`.
 | `inpaint_image(image, mask?, auto_mask?, grow=16, priority?, wait_s=50)` | LaMa: fills `mask` (white = fill), or `auto_mask="foreground"` removes the subject in one job (the clean background behind the characters). Soft on big holes; a `flux3-klein` edit fills big reveals better |
 | `generate_video(prompt, first_frame?, last_frame?, duration=5, size="1280x720", fps=24, audio="none", seed?, priority?, wait_s=50)` | LTX-2.5; the frames choose t2v, i2v or first-to-last; `audio="sfx"` for sound effects only |
 | `upscale_video(video, model="seedvr2-3b", scale=2, priority?, wait_s=50)` | SeedVR2 (`seedvr2-7b` for hero shots); `esrgan-anime` for anime: clean lines, fast, `scale=3` takes 720p to 4K (clips under ~8 s); `esrgan-animevideo` ~10x faster, softer |
-| `generate_speech(text, voice="narrator-male", model?, voice_text?, lang="EN", pause_ms=600, seed?, priority?, wait_s=50)` | IndexTTS-2.5 → WAV (22.05 kHz mono). `voice` is a built-in name or the `file_id` of a clip to clone. The only source of voices: videos stay silent, so mux the narration on afterwards |
+| `generate_speech(text, voice?, model?, voice_text?, voice_description?, lang="EN", pause_ms=600, seed?, priority?, wait_s=50)` | IndexTTS-2.5 → WAV (22.05 kHz mono). `voice` is a built-in name (default `narrator-male`) or the `file_id` of a clip to clone. With `model="fish-drama-3"`: a `file_id` + `voice_text` clones; no `voice` designs one from the optional `voice_description`. The only source of voices: videos stay silent, so mux the narration on afterwards |
 | `transcribe_audio(audio, language, priority?, idempotency_key?, wait_s=50)` | Indic-Transcribe Core; `en` for English, `te` for Telugu/mixed English. Raw transcript and quality metadata; source windows are not word timestamps. See [transcription.md](transcription.md) |
 | every generation tool | also takes `idempotency_key`: a repeated call returns the same job |
 | `upload_file(name, data_base64)` | returns a `file_id` to pass as any image, video or audio input |
@@ -107,5 +107,8 @@ resubmitting. Job/queue views include `required_mode`, `engine`, `family`, `wait
 and nullable `eta_s`. Core groups work across all projects, so manual model/mode ordering is unnecessary.
 
 `generate_speech(model="fish-drama-3", text="...", voice=<file_id>, voice_text="...")` runs a short cloned
-chunk (text 1..700 characters, transcript up to 4000); IndexTTS remains the default. Fish finishes the
+chunk (text 1..700 characters, transcript up to 4000); IndexTTS remains the default.
+`generate_speech(model="fish-drama-3", text="...", voice_description="young American woman, mid-20s, warm")`
+designs a voice with no recording (description optional, up to 500 characters). The voice varies with
+seed and wording, so keep one 20–30 s clip per character and clone later lines from it. Fish finishes the
 chunk before yielding. Coldcall/realtime and dedicated native-audio audit modes are inactive.

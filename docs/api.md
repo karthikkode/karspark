@@ -62,6 +62,15 @@ checked against the real graph builder at submit time, so mistakes are a `400` n
 For local Drama 3 cloning, submit a `speech` job with `model: "fish-drama-3"`,
 `text` (1–700 characters), `voice` (the uploaded recording's file ID) and
 `voice_text` (its transcript, up to 4,000 characters). Use one job per chunk.
+
+To design a new Drama 3 voice without a recording, omit `voice` and `voice_text` and optionally send
+`voice_description` (1–500 characters of plain language, no `<|` tokens), for example
+`{"type": "speech", "model": "fish-drama-3", "text": "Hey, you're late again.", "voice_description": "young American woman, mid-20s, warm, playful"}`.
+The adapter puts the description in Drama 3's system turn. Without a description the model picks a voice.
+A described voice changes with the seed and the wording, so render a 20–30 second clip once, keep it
+as the voice's reference, and clone later lines from it with `voice` + `voice_text`. Inline tags such as
+`[whisper]`, `[laughs]` or `[sighs]` in `text` direct delivery in both modes. Sending `voice_description`
+with a reference, `voice_text` without one, or a built-in IndexTTS voice name is a `400`.
 IndexTTS-2.5 remains the default speech model. Fish runs in content mode alongside ComfyUI.
 
 ### The job object

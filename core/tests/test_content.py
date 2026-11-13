@@ -420,3 +420,41 @@ async def test_pause_racing_run_admission_is_delivered_to_new_run(env, monkeypat
     release.set()
     await env.until(lambda: _state(env, job['id'], 'paused'))
     assert len(env.fish.runs) == 1
+
+
+async def test_fish_without_reference_designs_voice_from_description(env):
+    body = {'type': 'speech', 'model': 'fish-drama-3', 'text': 'Hi there.',
+            'voice_description': 'young American woman, mid-20s, warm, playful'}
+    job = (await env.c.post('/v1/jobs', json=body, headers=env.owner)).json()
+    await env.until(lambda: _state(env, job['id'], 'succeeded'))
+    sent = env.fish.jobs[job['id']]['body']
+    assert sent['inputs'] == {} and sent['params']['voice_description'] == body['voice_description']
+    assert 'voice' not in sent['params'] and 'voice_text' not in sent['params']
+    bare = {'type': 'speech', 'model': 'fish-drama-3', 'text': 'No description either.'}
+    job = (await env.c.post('/v1/jobs', json=bare, headers=env.owner)).json()
+    await env.until(lambda: _state(env, job['id'], 'succeeded'))
+
+
+@pytest.mark.parametrize('change, message', [
+    ({'voice_text': 'Reference.'}, 'voice_text requires a reference voice'),
+    ({'voice': 'narrator-male'}, 'no built-in voices'),
+    ({'voice_description': ''}, 'voice_description must be'),
+    ({'voice_description': 'x' * 501}, 'voice_description must be'),
+    ({'voice_description': 'calm <|speaker:1|>'}, 'voice_description must be'),
+    ({'voice_description': ['young woman']}, 'voice_description must be'),
+])
+async def test_fish_without_reference_rejects_bad_fields(env, change, message):
+    body = {'type': 'speech', 'model': 'fish-drama-3', 'text': 'Hello.', **change}
+    r = await env.c.post('/v1/jobs', json=body, headers=env.owner)
+    assert r.status_code == 400 and message in r.text
+    assert not await env.k.jobs.waiting()
+
+
+async def test_fish_reference_rejects_description_and_missing_transcript(env):
+    body = {**await fish_body(env), 'voice_description': 'deep voice'}
+    r = await env.c.post('/v1/jobs', json=body, headers=env.owner)
+    assert r.status_code == 400 and 'only without a reference voice' in r.text
+    body = await fish_body(env)
+    del body['voice_text']
+    r = await env.c.post('/v1/jobs', json=body, headers=env.owner)
+    assert r.status_code == 400 and 'exact transcript in voice_text' in r.text

@@ -12,6 +12,7 @@ from threading import Lock, Thread
 import soundfile
 import torch
 from fish_speech.inference_engine import TTSInferenceEngine
+from fish_speech.models.text2semantic.fish_omni import generate as drama3_prompt
 from fish_speech.models.text2semantic.inference import decode_to_audio, load_codec_model
 from fish_speech.utils.schema import ServeReferenceAudio, ServeTTSRequest
 from loguru import logger
@@ -23,6 +24,15 @@ JOBS = Path("/jobs")
 JOB_ID = r"job_[0-9a-f]{16}"
 MAX_REFERENCE_SECONDS = 180
 SAMPLING_DEFAULTS = {"temperature": 0.7, "top_p": 1.0, "top_k": 0, "epsilon_cutoff": 0.001}
+MAX_DESCRIPTION_CHARS = 500
+# Upstream's no-reference system turn. Drama 3 casts voices from text descriptions held in the system turn
+# (technical report, section 3 and appendix B); upstream's serving API exposes no field for it.
+TTS_INSTRUCTION = drama3_prompt.DRAMA3_TTS_INSTRUCTION
+
+
+def described_instruction(description):
+    """The system instruction for a no-reference job, with an optional voice description."""
+    return f"{TTS_INSTRUCTION}\n\nVoice: {description}" if description else TTS_INSTRUCTION
 
 
 class Float32WaveformEngine(TTSInferenceEngine):
@@ -74,32 +84,19 @@ class Adapter:
         job = body["job_id"]
         if not re.fullmatch(JOB_ID, job) or body["kind"] != "speech":
             raise ValueError("expected a core speech job")
-        voice = body["inputs"]["voice"]
-        if Path(voice).name != voice:
-            raise ValueError("invalid voice input path")
-        job_dir = JOBS / job
         params = body["params"]
         text = params["text"]
         if not 1 <= len(text) <= 700:
             raise ValueError("Drama 3 requires 1–700 characters per job")
-        transcript = params["voice_text"].strip()
-        if not transcript:
-            raise ValueError("reference transcript required")
         sampling = {name: default if params.get(name) is None else params[name] for name, default in SAMPLING_DEFAULTS.items()}
-        audio = (job_dir / "in" / voice).read_bytes()
-        try:
-            info = soundfile.info(io.BytesIO(audio))
-        except soundfile.LibsndfileError as exc:
-            raise ValueError("invalid reference audio") from exc
-        if not 0 < info.duration <= MAX_REFERENCE_SECONDS:
-            raise ValueError(f"Drama 3 reference must be at most {MAX_REFERENCE_SECONDS} seconds")
+        voice = (body.get("inputs") or {}).get("voice")
+        if voice is None:
+            references, instruction = [], self.no_reference_instruction(params)
+        else:
+            references, instruction = [self.reference(job, voice, params)], None
         request = ServeTTSRequest(
             text="<|speaker:0|>" + text,
-            references=[ServeReferenceAudio(
-                audio=audio,
-                text=transcript,
-                speaker=0,
-            )],
+            references=references,
             seed=params["seed"],
             single_chunk=True,
             max_new_tokens=2048,
@@ -112,10 +109,42 @@ class Adapter:
                 return 409, {"error": {"message": "a speech job is already running"}}
             self.active, self.stop = job, None
             self.manager.tts_inference_engine.fp32_encoder = bool(params.get("fp32_encoder"))
-            Thread(target=self.synthesise, args=(job, request), daemon=True).start()
+            Thread(target=self.synthesise, args=(job, request, instruction), daemon=True).start()
         return 202, {"job_id": job}
 
-    def synthesise(self, job, request):
+    @staticmethod
+    def reference(job, voice, params):
+        if Path(voice).name != voice:
+            raise ValueError("invalid voice input path")
+        if params.get("voice_description") is not None:
+            raise ValueError("voice_description applies only without a reference voice")
+        transcript = (params.get("voice_text") or "").strip()
+        if not transcript:
+            raise ValueError("reference transcript required")
+        audio = (JOBS / job / "in" / voice).read_bytes()
+        try:
+            info = soundfile.info(io.BytesIO(audio))
+        except soundfile.LibsndfileError as exc:
+            raise ValueError("invalid reference audio") from exc
+        if not 0 < info.duration <= MAX_REFERENCE_SECONDS:
+            raise ValueError(f"Drama 3 reference must be at most {MAX_REFERENCE_SECONDS} seconds")
+        return ServeReferenceAudio(audio=audio, text=transcript, speaker=0)
+
+    @staticmethod
+    def no_reference_instruction(params):
+        if params.get("voice_text") is not None:
+            raise ValueError("voice_text requires a reference voice")
+        description = params.get("voice_description")
+        if description is None:
+            return described_instruction("")
+        if not isinstance(description, str):
+            raise ValueError("voice_description must be a string")
+        description = " ".join(description.split())
+        if not 1 <= len(description) <= MAX_DESCRIPTION_CHARS or "<|" in description:
+            raise ValueError(f"voice_description must be 1–{MAX_DESCRIPTION_CHARS} characters without <| tokens")
+        return described_instruction(description)
+
+    def synthesise(self, job, request, instruction=None):
         directory = JOBS / job
         output = directory / "out" / "speech.wav"
         temporary = output.with_suffix(".part")
@@ -124,7 +153,12 @@ class Adapter:
         try:
             if not output.exists():
                 engine = self.manager.tts_inference_engine
-                samples = next(inference_wrapper(request, engine))
+                # One job runs at a time, so the module-level system instruction is this job's alone.
+                drama3_prompt.DRAMA3_TTS_INSTRUCTION = instruction or TTS_INSTRUCTION
+                try:
+                    samples = next(inference_wrapper(request, engine))
+                finally:
+                    drama3_prompt.DRAMA3_TTS_INSTRUCTION = TTS_INSTRUCTION
                 output.parent.mkdir(exist_ok=True)
                 soundfile.write(
                     temporary, samples, engine.decoder_model.sample_rate,

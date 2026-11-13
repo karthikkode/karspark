@@ -120,8 +120,21 @@ def validate_media(kind, params, inputs):
         voice_text = params.get("voice_text")
         if not isinstance(text, str) or not text.strip() or len(text) > 700:
             raise JobError("Fish Drama 3 requires 1–700 characters of text per job")
-        if not inputs.get("voice") or not isinstance(voice_text, str) or not voice_text.strip() or len(voice_text) > 4000:
-            raise JobError("Fish Drama 3 requires a voice file and its transcript in voice_text")
+        description = params.get("voice_description")
+        if params.get("voice") is not None:      # a built-in IndexTTS name; Fish has none
+            raise JobError("Fish Drama 3 has no built-in voices: upload a reference voice, or omit voice "
+                           "and describe one in voice_description")
+        if inputs.get("voice"):
+            if not isinstance(voice_text, str) or not voice_text.strip() or len(voice_text) > 4000:
+                raise JobError("Fish Drama 3 requires the reference voice's exact transcript in voice_text")
+            if description is not None:
+                raise JobError("voice_description applies only without a reference voice")
+        else:
+            if voice_text is not None:
+                raise JobError("voice_text requires a reference voice file")
+            if description is not None and (not isinstance(description, str) or not description.strip()
+                                            or len(" ".join(description.split())) > 500 or "<|" in description):
+                raise JobError("Fish voice_description must be 1–500 characters without <| tokens")
         if not isinstance(params.get("seed"), int) or not 0 <= params["seed"] < 2**32:
             raise JobError("Fish Drama 3 seed must be an unsigned 32-bit integer")
         for name in ("temperature", "top_p", "epsilon_cutoff"):

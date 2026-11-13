@@ -13,4 +13,4 @@ run: |
   -v ${models}/audio/fish-drama-3:/model:ro
   -v ${data}/jobs:/jobs
   -e HF_HUB_OFFLINE=1
-  karspark/fish-drama-3:3.0.0-r13 python job_server.py
+  karspark/fish-drama-3:3.0.0-r14 python job_server.py

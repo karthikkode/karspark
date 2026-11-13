@@ -1,6 +1,6 @@
 # Native ARM64 build of the pinned upstream Fish Speech runtime.
 FROM ghcr.io/astral-sh/uv:0.8.15@sha256:a5727064a0de127bdb7c9d3c1383f3a9ac307d9f2d8a391edc7896c54289ced0 AS uv
-FROM karspark/comfyui:0.42.4-r15 AS spark-triton
+FROM karspark/comfyui:0.42.4-r17 AS spark-triton
 FROM nvidia/cuda@sha256:864500b5c1419e9a5df1ca80e6d8f99a09d083cc7833ec1a1aa71dff7d534a8b
 COPY --from=uv /uv /usr/local/bin/uv
 RUN apt-get update && apt-get install -y --no-install-recommends \

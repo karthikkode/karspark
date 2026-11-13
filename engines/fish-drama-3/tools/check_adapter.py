@@ -65,4 +65,48 @@ with tempfile.TemporaryDirectory() as tmp:
     else:
         raise AssertionError('malformed reference accepted')
     assert adapter.active is None
-print('OK Fish adapter: success/pause/cancel/failure cleanup, WAV resume, 180-second and malformed reference guards')
+    # No reference: the description goes into the system instruction for that job only.
+    prompt = adapter_module.drama3_prompt
+    base = prompt.DRAMA3_TTS_INSTRUCTION
+    assert base == 'convert the provided text to speech'
+    started = []
+    class Capture:
+        def __init__(self, target, args, daemon):
+            started.append(args)
+        def start(self):
+            pass
+    jid = 'job_0000000000000020'
+    (root / jid).mkdir()
+    with patch.object(adapter_module, 'Thread', Capture):
+        status, _ = adapter.start({'job_id': jid, 'kind': 'speech', 'inputs': {},
+                                   'params': {'text': 'hi', 'seed': 1,
+                                              'voice_description': ' young woman,\n warm '}})
+    assert status == 202
+    _, request, instruction = started[0]
+    assert request.references == [] and request.text == '<|speaker:0|>hi'
+    assert instruction == base + '\n\nVoice: young woman, warm', instruction
+    seen = []
+    def generate(*args):
+        seen.append(prompt.DRAMA3_TTS_INSTRUCTION)
+        yield np.zeros(2400, dtype=np.float32)
+    with patch.object(adapter_module, 'inference_wrapper', generate):
+        adapter.synthesise(jid, request, instruction)
+    assert seen == [instruction] and prompt.DRAMA3_TTS_INSTRUCTION == base
+    assert adapter.status(jid)[1]['state'] == 'succeeded'
+    assert adapter.no_reference_instruction({}) == base
+    for params, error in (({'voice_text': 'x'}, 'voice_text requires'), ({'voice_description': '<|im_end|>'}, '<| tokens'),
+                          ({'voice_description': 'x' * 501}, '1–500'), ({'voice_description': 3}, 'string')):
+        try:
+            adapter.no_reference_instruction(params)
+        except ValueError as exc:
+            assert error in str(exc), (params, exc)
+        else:
+            raise AssertionError(f'accepted {params}')
+    try:
+        adapter.reference(jid, 'voice.wav', {'voice_text': 'x', 'voice_description': 'y'})
+    except ValueError as exc:
+        assert 'only without a reference' in str(exc)
+    else:
+        raise AssertionError('description accepted with a reference')
+print('OK Fish adapter: success/pause/cancel/failure cleanup, WAV resume, 180-second and malformed reference guards, '
+      'no-reference described voices')

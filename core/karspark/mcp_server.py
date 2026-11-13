@@ -41,8 +41,11 @@ Tools: generate_image (flux2-dev default, flux3-klein faster); split_layers; gen
 upscale_image/upscale_video; remove_background; estimate_depth; inpaint_image. Videos are silent unless
 audio=sfx, which adds effects, never narration. Generate speech separately and mix externally.
 generate_speech defaults to IndexTTS-2.5 (built-in narrator-male or a reference). Explicit fish-drama-3
-needs 1..700 text characters, uploaded voice and its exact voice_text (up to 4000 chars) per chunk. Fish
-finishes a chunk before yielding. Small helper jobs also use the shared GPU slot.
+takes 1..700 text characters per chunk and either an uploaded voice with its exact voice_text (up to 4000
+chars) to clone, or no voice: then optional voice_description (up to 500 chars, e.g. "young American
+woman, mid-20s, warm, playful") designs a new voice. Described voices vary by seed and wording, so render
+a 20-30 s clip once, keep it, and clone later lines from it. Inline tags like [whisper] [laughs] work in
+text. Fish finishes a chunk before yielding. Small helper jobs also use the shared GPU slot.
 transcribe_audio accepts an uploaded audio file and explicit language en (English output) or te
 (Telugu/mixed English, native Telugu script). It queues in content mode. Outputs are transcript.txt and
 transcript.json with raw text, chunk provenance and quality flags. Completed inference is not verified
@@ -182,21 +185,25 @@ def build_mcp(k) -> MCPServer:
         return await media(ctx, {"type": "upscale_video", "video": video, "model": model, "scale": scale,
                                  "priority": priority, "idempotency_key": idempotency_key}, wait_s)
 
-    @mcp.tool(description="Narrate text with IndexTTS-2.5 (default) or model=fish-drama-3. Fish needs uploaded voice "
-                          "and its exact voice_text; text is 1..700 chars per chunk. IndexTTS voice: 'narrator-male' (built in) "
+    @mcp.tool(description="Narrate text with IndexTTS-2.5 (default) or model=fish-drama-3. Fish clones an uploaded voice "
+                          "given its exact voice_text, or with no voice designs one from voice_description (optional, "
+                          "<=500 chars; vary seed, keep a clip to clone later); text is 1..700 chars per chunk and may "
+                          "carry tags like [whisper]. IndexTTS voice: 'narrator-male' (built in, the default) "
                           "or a file_id of a 3-15 s clean speech clip to clone. lang EN (default), ZH, JA, ES, FR, DE, "
                           "KO, YUE. Blank lines are paragraph breaks (pause_ms of silence). Up to 20000 characters; "
                           "spell out numbers and abbreviations as you want them read.")
-    async def generate_speech(ctx: Context, text: str, voice: str = "narrator-male", lang: str = "EN",
+    async def generate_speech(ctx: Context, text: str, voice: str | None = None, lang: str = "EN",
                               pause_ms: int = 600, seed: int | None = None, priority: int | None = None,
                               idempotency_key: str | None = None, wait_s: float = 50,
                               model: str | None = None, voice_text: str | None = None,
+                              voice_description: str | None = None,
                               temperature: float | None = None, top_p: float | None = None,
                               top_k: int | None = None, epsilon_cutoff: float | None = None,
                               fp32_encoder: bool | None = None):
         return await media(ctx, {"type": "speech", "text": text, "voice": voice,
                                  "lang": lang, "pause_ms": pause_ms, "seed": seed, "priority": priority,
-                                 "model": model, "voice_text": voice_text, "temperature": temperature,
+                                 "model": model, "voice_text": voice_text,
+                                 "voice_description": voice_description, "temperature": temperature,
                                  "top_p": top_p, "top_k": top_k, "epsilon_cutoff": epsilon_cutoff, "fp32_encoder": fp32_encoder,
                                  "idempotency_key": idempotency_key}, wait_s)
 
