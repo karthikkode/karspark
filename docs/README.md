@@ -36,6 +36,7 @@ Start with the row for what you're doing.
 | [registry.md](registry.md) | what is on the box right now: modes, recipes, weights, images, ports, measured numbers |
 | `recipes/<model>/README.md` | one model: weights and revision, recipes, measurements |
 | [plans/](plans/) | design notes for larger changes |
+| [plans/layout-to-render.md](plans/layout-to-render.md) | proposed LTX 2.5 controlled-render trial using Blender playblasts |
 
 ## Keeping these current
 

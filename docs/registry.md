@@ -41,6 +41,9 @@ never re-synced. Tests on the Us & Mischief keyframes (2026-11-13, outputs in th
 
 35–60 s per clip warm, 100–115 s with a cold LTX load.
 
+The [Layout to Render trial](plans/layout-to-render.md) is planned. It would reuse the existing LTX-2.5
+family with a gated 1.31 GB layout adapter in the ComfyUI recipe. Memory and INT8 compatibility are unmeasured.
+
 ## Transcription addition (2026-11-09)
 
 Bodhan AI / AI4Bharat **Indic-Transcribe Core**, pinned to

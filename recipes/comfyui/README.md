@@ -110,6 +110,9 @@ upscaler as `video`.
 
 ## Settings and why
 
+The [Layout to Render trial](../../docs/plans/layout-to-render.md) documents the optional LTX-2.5
+control adapter, pinned upstream source, and the work needed to validate it with this recipe.
+
 - **FLUX.2**: guidance 4, euler, `Flux2Scheduler`. References are scaled to 1 MP and chained as
   `ReferenceLatent`, exactly as in the template. Turbo LoRA at 12 steps is the default (8 worked, 12 is the owner's pick for quality).
   The base model at 20 steps is about 1.7x slower.
