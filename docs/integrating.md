@@ -70,6 +70,7 @@ curl -s $KS/v1/files/file_.../content -H "Authorization: Bearer $KEY" -o out.png
 | `upscale_video` | `seedvr2-3b` | `video` | `model` (`seedvr2-7b`, `seedvr2-7b-sharp`, `esrgan-anime`: anime, `scale: 3` = 720p to 4K, clips < ~8 s; `esrgan-animevideo`: ~10x faster, softer), `scale` (≤ 4) |
 | `speech` | `indextts-2.5` | `voice` (a 3–15 s clip to clone; optional) | `text` (≤ 20000 chars; blank line = paragraph), `voice` (`narrator-male` built in), `lang` (`EN` default, `ZH`, `JA`, `ES`, `FR`, `DE`, `KO`, `YUE`), `pause_ms` (600), `seed` |
 | `transcription` | `indic-transcribe-core` | `audio` (required) | explicit `language=en` (English) or `te` (Telugu/mixed English); outputs `transcript.txt/json` |
+| `speaker_similarity` | `ecapa-voxceleb` | `reference` (one audio file), `takes` (1–500 audio files) | `labels` (one per take), `window_s` (1–10, default 3), `hop_s` (default 1.5). Outputs `speaker_similarity.json`: whole-take and window cosine scores ([guide](speaker-similarity.md)) |
 | `remove_background` | `birefnet` | `image` | none. Outputs `mask` (white = subject) and `cutout` (RGBA) |
 | `depth` | `da3-mono-large` | `image` | `resolution` (longest side the model sees, ÷14, default 1008). Outputs `depth` (near = white) and `sky` |
 | `inpaint` | `lama` | `image`, `mask` (white = fill) | `auto_mask` (`foreground`: mask the subject itself instead of a `mask` input), `grow` (px, default 16) |

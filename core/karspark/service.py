@@ -321,7 +321,8 @@ class Service:
                     "talking_video": default_model("talking_video"),
                     "upscale_image": default_model("upscale_image"), "upscale_video": default_model("upscale_video"),
                     "remove_background": default_model("remove_background"), "depth": default_model("depth"),
-                    "inpaint": default_model("inpaint"), "transcription": default_model("transcription")}
+                    "inpaint": default_model("inpaint"), "transcription": default_model("transcription"),
+                    "speaker_similarity": default_model("speaker_similarity")}
         for model, rids in k.cfg.model_index.items():
             r = k.cfg.recipes[rids[0]]
             caps = [c for c in r.capabilities if c == "text" or model in k.cfg.capability_models(c)]

@@ -22,6 +22,24 @@ Every media workload shares one GPU reservation. Core frees the idle ComfyUI fam
 inference and waits for 60 GiB available whole-box memory; Fish releases transient allocations between
 chunks. A failed eviction or uncertain backend stop blocks further media execution.
 
+## Speaker similarity addition (2026-11-27, deployed)
+
+`speaker_similarity` (core r38, ComfyUI r21) checks voice-clone takes against a reference voice with
+SpeechBrain ECAPA-TDNN (`speechbrain/spkrec-ecapa-voxceleb@0f99f2d0`, Apache-2.0, 83.2 MB safetensors).
+It is a per-job worker in the existing ComfyUI recipe: content mode, no new mode, port or budget, no
+model family (it never evicts a cached family) and its process exits before the job is final, so nothing
+stays resident next to Fish. It waits for 4 GiB available before CUDA activation.
+
+Deployed 2026-11-27 with `scripts/deploy.sh` (core r38, ComfyUI r21; Fish r14 adopted, content mode kept;
+`content_memory_validated` left true because no declared budget changed). Core tests, graph checks and the
+in-image CPU checks (SpeechBrain parity, decoding, lifecycle) passed first. Live measurements through core,
+idle box: 3 takes (62 s of audio) 2.37 s run including worker start; PrepNavi chapter 1, 435 takes / 7,949 s
+of audio in one job, **40.3 s**. Whole-box available memory fell by at most 2.8 GiB during the job
+(65.7 → 62.9 GiB, 1 s samples) and returned afterwards; no worker process remained. GPU scores matched the
+CPU offline run to 0.0001 (whole take) / 0.0013 (windows). The known bad take `c1-08-s37` scored lowest
+(0.527, chapter median 0.886). Not yet measured: the job beside a large cached ComfyUI family (LTX)
+inside the 50 GiB container cap. See [speaker-similarity.md](speaker-similarity.md).
+
 ## Talking video addition (2026-11-13)
 
 `talking_video` (core r37, ComfyUI r20) drives LTX-2.5 with an uploaded speech file: LTX's own
@@ -116,6 +134,12 @@ no claim is made that only the current image tags remain on the box.
 | `Comfy-Org/SeedVR2@df488797` (7B fp16, 7B sharp int8, 3B fp16, VAE) | `~/models/image/seedvr2` | 32.1 GB | `seedvr2-*` |
 | `IndexTeam/IndexTTS-2.5@c39ce5ba` (no emotion-text model) | `~/models/audio/indextts-2.5` | 4.3 GB | `indextts-2.5` |
 | `facebook/w2v-bert-2.0@da985ba0` (safetensors only) | `~/models/audio/w2v-bert-2.0` | 2.3 GB | `indextts-2.5` |
+| `ai4bharat/IndicF5@fb652a96` (gated, MIT on the card; DiT + bundled Vocos weights in `model.safetensors`) | `~/models/audio/indicf5` | 1.4 GB | shelved (2026-11-22, Telugu trial; no recipe). Best local Telugu clone heard: ElevenLabs-voice clone ~0% CER, CAM++ 0.956 |
+| `charactr/vocos-mel-24khz@0feb3fdd` (`config.yaml` only; the pickle was checked tensor-for-tensor identical to IndicF5's bundled vocoder, then deleted) | `~/models/audio/vocos-mel-24khz` | 4 KB | shelved with IndicF5 and SPRING_F5 (2026-11-22) |
+| `SPRINGLab/SPRING_F5@7c9a18e6` (Apache-2.0, F5-TTS v1 Base 330M, 3,220 h Indic; the `model_170000.pt` pickle's `model_state_dict` and `ema_model_state_dict` saved as `checkpoints/model.safetensors` and `model_ema.safetensors` with a weights-only load, pickle deleted; vocoder from IndicF5) | `~/models/audio/spring-f5` | 2.6 GB | shelved (2026-11-22, Telugu trial; no recipe; still robotic by ear). The card's loader uses the raw weights (`use_ema=False`), which sounded choppy; EMA is smoother. Its vocab has no ZWNJ (U+200C maps to a space and splits words), so strip it from ref and gen text. Base is SWivid/F5-TTS, whose weights are CC BY-NC: check before commercial use. ElevenLabs-voice clone 0.0–0.6% CER, 68 s in 42–69 s, 3 GiB |
+| `bodhan-ai/indic-speak@76e0814f` (gated, Indic Open Model License v1.0; 3.8B Llama-3.2 + SNAC quantizer + fine-tuned Vocos; `vocos/best.pt` EMA weights saved as `vocos/decoder.safetensors` + `decoder.json` with a weights-only load, pickle deleted) | `~/models/audio/indic-speak` | 6.4 GB | shelved (2026-11-22, Telugu trial; no recipe); built-in voices only, no cloning. A 35-min LoRA pilot on the user's voice rated 4/10 (robotic): its SNAC + fine-tuned Vocos path alone drops a real-voice round trip to CAM++ 0.75 |
+| `hubertsiuzdak/snac_24khz@d73ad176` (MIT; pickle converted to `model.safetensors` with a weights-only load, pickle deleted) | `~/models/audio/snac-24khz` | 79 MB | shelved with Indic-Speak (2026-11-22; uses only its quantizer) |
+| `speechbrain/spkrec-ecapa-voxceleb@0f99f2d0` (`embedding_model.ckpt` → `embedding_model.safetensors` by `scripts/convert-weights.sh … tensors`, pickle deleted; Apache-2.0) | `~/models/audio/ecapa-voxceleb` | 83.2 MB | `ecapa-voxceleb` speaker similarity (ComfyUI r21) |
 | `funasr/campplus@e4b6ede7` (campplus_cn_common.bin) | `~/models/audio/campplus` | 28 MB | `indextts-2.5` |
 | `nvidia/bigvgan_v2_22khz_80band_256x@633ff708` (generator only) | `~/models/audio/bigvgan-v2-22khz` | 449 MB | `indextts-2.5` |
 | voice `narrator-male` = `IndexTeam/IndexTTS-2-Demo` space `examples/voice_05.wav` @ `b01840e8`, mono, −7 dB | `~/models/audio/indextts-voices` | 1.5 MB | `indextts-2.5` |

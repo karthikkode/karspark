@@ -44,6 +44,7 @@ the owner's text session takes precedence. One project cannot hold an endless fa
 | images | `generate_image`: `flux2-dev` default; `flux3-klein` is faster for iterations |
 | narration | `generate_speech`: `indextts-2.5` default; explicitly `fish-drama-3` for Drama 3 cloning or described voices |
 | transcription | `transcribe_audio`: `indic-transcribe-core`, required `language=en` or `te` (Telugu/mixed English) |
+| voice-clone QA | `check_speaker_similarity`: `ecapa-voxceleb`; one `reference` file ID + 1–500 `takes` (+ `labels`); whole-take and ~3 s window cosine scores. See [speaker-similarity.md](speaker-similarity.md) |
 | video | `generate_video`: `ltx-2.5`; no frames = t2v, first frame = i2v, first + last = transition |
 | talking video | `generate_talking_video`: `ltx-2.5` with an uploaded speech file; keyframe (+ last frame) or an existing clip to re-sync; the face follows the audio and the MP4 carries it |
 | layers | `split_layers`: `qwen-image-layered` |
@@ -94,7 +95,8 @@ Use `status`, `queue`, `get_job`, `list_jobs`, `job_events`, `list_models` and `
 - Reuse an image output for upscale, matte, depth and fill. `inpaint_image(auto_mask="foreground")`
   supplies the clean background for parallax; big reveals may need a Klein edit instead of LaMa.
 - Measured content workloads: Klein 512²/4 steps ~11 s, helpers at 2048² ~2–4 s, LTX
-  1280×704/5 s with SFX ~126 s, Fish 700 characters with a 176-second FP32 reference ~103 s.
+  1280×704/5 s with SFX ~126 s, Fish 700 characters with a 176-second FP32 reference ~103 s,
+  speaker similarity ~2.4 s for 3 takes and ~40 s for 435 takes (2.2 h of audio) in one job.
   Load/cooling waits are additional. See [content-validation.md](content-validation.md) for exact
   runtimes, memory peaks, tested sizes and limitations before estimating a project.
 

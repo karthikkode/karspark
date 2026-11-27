@@ -138,6 +138,16 @@ class FakeComfy:
                             "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537", "duration_s": 1,
                             "quality": {"status": "unreviewed", "flags": []}, "timing": "Source windows only"}))
                         j["outputs"] = [f"{jid}/out/transcript.txt", f"{jid}/out/transcript.json"]
+                    elif j["body"].get("kind") == "speaker_similarity":
+                        takes = j["body"]["inputs"]["takes"]
+                        labels = j["body"]["params"].get("labels") or [None] * len(takes)
+                        rows = [{"index": i, "label": label, "score": .8 - .1 * i, "min_segment_score": .7 - .1 * i,
+                                 "min_segment_start_s": 0.0, "duration_s": 3.0, "segments": []}
+                                for i, label in enumerate(labels)]
+                        (out / "speaker_similarity.json").write_text(json.dumps({
+                            "model_revision": "0f99f2d0ebe89ac095bcc5903c4dd8f72b367286", "takes": rows,
+                            "summary": {"takes": len(rows)}, "scoring": "uncalibrated cosine"}))
+                        j["outputs"] = [f"{jid}/out/speaker_similarity.json"]
                     else:
                         (out / "image_00001_.png").write_bytes(b"\x89PNG\r\n\x1a\nfake")
                         j["outputs"] = [f"{jid}/out/image_00001_.png"]

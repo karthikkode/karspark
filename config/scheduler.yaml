@@ -14,6 +14,7 @@ job_timeout_s:                            # running time limit per job (paused t
   upscale_video: 3600
   speech: 3600
   transcription: 3600
+  speaker_similarity: 1800
   remove_background: 300
   depth: 300
   inpaint: 300

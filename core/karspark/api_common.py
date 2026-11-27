@@ -26,6 +26,7 @@ INPUTS = {  # job kind -> input name -> (media type, list?)
     "upscale_video": {"video": ("video", False)},
     "speech": {"voice": ("audio", False)},
     "transcription": {"audio": ("audio", False)},
+    "speaker_similarity": {"reference": ("audio", False), "takes": ("audio", True)},
     "remove_background": {"image": ("image", False)},
     "depth": {"image": ("image", False)},
     "inpaint": {"image": ("image", False), "mask": ("image", False)},

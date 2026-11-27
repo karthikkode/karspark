@@ -1,6 +1,6 @@
 # Engine: comfyui
 
-Image `karspark/comfyui:0.42.4-r20`, built by `scripts/build-images.sh` from the [Dockerfile](Dockerfile):
+Image `karspark/comfyui:0.42.4-r21`, built by `scripts/build-images.sh` from the [Dockerfile](Dockerfile):
 
 - `python:3.12-slim` (pinned digest) + torch **2.13.0+cu130**, torchvision 0.28.0, torchaudio 2.11.0,
   comfy-kitchen 0.2.39 (built 2026-10-22, 6.9 GB; full set in `/opt/pip-freeze.txt` inside the image)
@@ -49,6 +49,12 @@ Image `karspark/comfyui:0.42.4-r20`, built by `scripts/build-images.sh` from the
   stops and awaits both ASR and TTS workers before acknowledging; it refuses active work.
   `scripts/validate-transcription.sh` checks lifecycle, exact resampling and chunk-boundary parity on CPU.
   See [transcription.md](../../docs/transcription.md) for the public contract and validation limits.
+
+- `speaker/worker.py` (r21): per-job SpeechBrain ECAPA-TDNN speaker similarity (`speechbrain/spkrec-ecapa-voxceleb`
+  at `0f99f2d0ebe89ac095bcc5903c4dd8f72b367286`). Its venv `/opt/spk/venv` adds speechbrain 1.1.2 (+ hyperpyyaml,
+  ruamel.yaml, joblib, soundfile) over the image's torch. Only model classes are imported; weights are the converted
+  `embedding_model.safetensors`, strictly loaded. The adapter starts the worker for one job and awaits its exit
+  before publishing the job's state. `scripts/validate-speaker.sh` checks SpeechBrain parity, decoding and lifecycle on CPU.
 
 **Changing `adapter/` or `extra_model_paths.yaml` means a new image:** bump the `-rN` suffix in
 `scripts/build-images.sh` and `recipes/comfyui/comfy.yaml`, since the build skips tags that already exist.

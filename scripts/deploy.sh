@@ -57,6 +57,8 @@ echo "== Fish adapter lifecycle validation (CPU only, no model or Docker socket)
 "$ROOT/scripts/validate-fish-adapter.sh" "$HOST"
 echo "== transcription adapter lifecycle validation (CPU only, no model or Docker socket)"
 "$ROOT/scripts/validate-transcription.sh" "$HOST"
+echo "== speaker-similarity parity and lifecycle validation (CPU only, no weights or Docker socket)"
+"$ROOT/scripts/validate-speaker.sh" "$HOST"
 
 echo "== helpers -> ~/bin"
 scp -q "$ROOT"/spark-bin/* "$HOST:bin/"

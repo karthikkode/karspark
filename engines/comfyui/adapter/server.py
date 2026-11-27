@@ -25,7 +25,8 @@ interrupted stage continues from its saved step.
 
 Speech jobs (kind "speech", IndexTTS-2.5) don't go through ComfyUI: the adapter hands them to a worker
 process in its own venv (../tts/worker.py), started on first use and stopped by /v1/free. Same job folder,
-same PAUSE file, same states.
+same PAUSE file, same states. Transcription (../asr/worker.py) and speaker similarity (../speaker/worker.py)
+work the same way; the speaker worker is started per job and stopped before the job's state is final.
 """
 import asyncio
 import json
@@ -49,6 +50,7 @@ TTS_CMD = ["/opt/tts/venv/bin/python", "/opt/tts/worker.py"]
 TTS_ENV = {**os.environ, "PYTHONPATH": "/opt/indextts", "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1"}
 ASR_CMD = ["/opt/asr/venv/bin/python", "/opt/asr/worker.py"]
 ASR_ENV = {**os.environ, "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1"}
+SPK_CMD = ["/opt/spk/venv/bin/python", "/opt/spk/worker.py"]
 
 
 def start_comfy():
@@ -123,6 +125,11 @@ class Speech:
 
 SPEECH = Speech()
 TRANSCRIPTION = Speech(ASR_CMD, ASR_ENV, "/opt/asr", "Indic-Transcribe", "transcribe")
+# One process per job: it exits before the job's terminal state is published, so no speaker model stays
+# resident next to Fish or a ComfyUI family (its family is None in core: no /v1/free between jobs).
+SPEAKER = Speech(SPK_CMD, ASR_ENV, "/opt/spk", "ECAPA speaker", "score")
+WORKERS = {"speech": SPEECH, "transcription": TRANSCRIPTION, "speaker_similarity": SPEAKER}
+ONESHOT = (SPEAKER,)
 
 
 async def _run_speech(job_id, spec, worker=SPEECH):
@@ -138,6 +145,11 @@ async def _run_speech(job_id, spec, worker=SPEECH):
             out = {"state": "lost", "error": {"message": f"{worker.name}: cannot confirm worker stop: {stop_error}"}}
         else:
             out = {"state": "failed", "error": {"message": f"{worker.name}: {type(e).__name__}: {e}"}}
+    if worker in ONESHOT and out.get("state") != "lost":
+        try:
+            await worker.stop()
+        except Exception as stop_error:
+            out = {"state": "lost", "error": {"message": f"{worker.name}: cannot confirm worker stop: {stop_error}"}}
     if out.get("state") == "paused" and cur["cancel"]:
         out = {"state": "cancelled"}
     elif out.get("state") == "succeeded" and cur["cancel"]:
@@ -232,9 +244,9 @@ async def run(request):
         graph = workflows.build(kind, body.get("params") or {}, inputs, ctx)
     except workflows.WorkflowError as e:
         return err(str(e))
-    if kind in ("speech", "transcription"):
+    if kind in WORKERS:
         RUNS[job_id] = {"prompt_id": None, "run_id": run_id, "cancel": False, "final": None, "speech": True}
-        asyncio.ensure_future(_run_speech(job_id, graph, TRANSCRIPTION if kind == "transcription" else SPEECH))
+        asyncio.ensure_future(_run_speech(job_id, graph, WORKERS[kind]))
         return web.json_response({"prompt_id": None, "run_id": run_id}, status=202)
     session = request.app["session"]
     async with session.post(f"{COMFY}/prompt", json={"prompt": graph, "client_id": "karspark"}) as r:
@@ -343,6 +355,7 @@ async def free(request):
         return err("cannot free models while a job is running", 409)
     await SPEECH.stop()              # process exit frees all worker memory before acknowledging
     await TRANSCRIPTION.stop()
+    await SPEAKER.stop()
     async with request.app["session"].post(f"{COMFY}/free", json={"unload_models": True, "free_memory": True}) as r:
         return web.json_response({"ok": r.status == 200})
 
@@ -402,6 +415,7 @@ async def on_startup(app):
 async def on_cleanup(app):
     await SPEECH.stop()
     await TRANSCRIPTION.stop()
+    await SPEAKER.stop()
     await app["session"].close()
     app["proc"].terminate()
 

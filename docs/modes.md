@@ -4,7 +4,7 @@ Core has two active modes, configured in `config/modes.yaml`:
 
 | mode | engines | purpose |
 |---|---|---|
-| `content` (default) | `fish-drama-3:speech` + `comfyui:comfy` | narration, English/Telugu transcription, images, LTX-2.5 video, layers, upscaling and utilities |
+| `content` (default) | `fish-drama-3:speech` + `comfyui:comfy` | narration, English/Telugu transcription, speaker similarity, images, LTX-2.5 video, layers, upscaling and utilities |
 | `text` | `qwen3.8-flash:vllm-salient` | owner-authorised Flash-Next requests |
 
 Content starts on a cold boot. A core restart adopts healthy engines and preserves the active mode; it

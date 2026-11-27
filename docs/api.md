@@ -46,7 +46,8 @@ interactive version is at `/docs`.
 ```jsonc
 {
   "type": "image",                    // image | layers | video | talking_video | upscale_image | upscale_video |
-                                      // speech | transcription | remove_background | depth | inpaint | text
+                                      // speech | transcription | speaker_similarity | remove_background |
+                                      // depth | inpaint | text
   "model": "flux2-dev",               // optional: the type's default
   "priority": 2,                      // optional: your tier's default; capped at its ceiling
   "webhook": "https://...",           // optional: POSTed on succeeded/failed/cancelled/paused

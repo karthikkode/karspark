@@ -88,6 +88,14 @@ TRANSCRIPTION_CASES = [
     ("ASR no audio", {"language": "te"}, {}, True),
     ("ASR unknown language", {"language": "auto"}, {"audio": "j1/in/audio.wav"}, True),
 ]
+SPEAKER_CASES = [
+    ("speaker takes", {}, {"reference": "j1/in/reference.wav", "takes": ["j1/in/takes_0.wav"]}, False),
+    ("speaker labels+window", {"labels": ["s37"], "window_s": 2, "hop_s": 1},
+     {"reference": "j1/in/reference.wav", "takes": ["j1/in/takes_0.wav"]}, False),
+    ("speaker no reference", {}, {"takes": ["j1/in/takes_0.wav"]}, True),
+    ("speaker no takes", {}, {"reference": "j1/in/reference.wav"}, True),
+    ("speaker hop > window", {"hop_s": 5}, {"reference": "j1/in/reference.wav", "takes": ["j1/in/t.wav"]}, True),
+]
 CTX = {"job_dir": "/tmp/jobs/j1", "run_id": "check", "out": "j1/out"}
 
 
@@ -119,6 +127,14 @@ async def main():
         try:
             spec = workflows.build("transcription", params, inputs, CTX)
             ok = not want_error and spec["transcription"] and spec["language"] in ("en", "te")
+        except workflows.WorkflowError:
+            ok = want_error
+        print(f"{'OK  ' if ok else 'FAIL'} {label:<24} spec")
+        bad += not ok
+    for label, params, inputs, want_error in SPEAKER_CASES:
+        try:
+            spec = workflows.build("speaker_similarity", params, inputs, CTX)
+            ok = not want_error and spec["speaker_similarity"] and spec["takes"][0].startswith("/jobs/")
         except workflows.WorkflowError:
             ok = want_error
         print(f"{'OK  ' if ok else 'FAIL'} {label:<24} spec")

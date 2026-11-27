@@ -96,6 +96,8 @@ VOICES = {"narrator-male": "narrator-male.wav"}
 SPEECH_LANGS = ("EN", "ZH", "JA", "ES", "FR", "DE", "KO", "YUE")
 MAX_SPEECH_CHARS = 20000
 TRANSCRIPTION_REVISION = "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537"
+SPEAKER_REVISION = "0f99f2d0ebe89ac095bcc5903c4dd8f72b367286"   # speechbrain/spkrec-ecapa-voxceleb
+MAX_SPEAKER_TAKES = 500
 
 # Public model names per job type; the first is the default.
 MODELS = {
@@ -107,6 +109,7 @@ MODELS = {
     "upscale_video": ["seedvr2-3b", "seedvr2-7b", "seedvr2-7b-sharp", "esrgan-anime", "esrgan-animevideo"],
     "speech": ["indextts-2.5"],
     "transcription": ["indic-transcribe-core"],
+    "speaker_similarity": ["ecapa-voxceleb"],
     "remove_background": ["birefnet"],
     "depth": ["da3-mono-large"],
     "inpaint": ["lama"],
@@ -148,7 +151,8 @@ def build(kind, params, inputs, ctx):
                 "talking_video": build_talking_video,
                 "upscale_image": build_upscale_image, "upscale_video": build_upscale_video,
                 "speech": build_speech, "remove_background": build_remove_background, "depth": build_depth,
-                "inpaint": build_inpaint, "transcription": build_transcription}
+                "inpaint": build_inpaint, "transcription": build_transcription,
+                "speaker_similarity": build_speaker_similarity}
     if kind not in builders:
         raise WorkflowError(f"unknown job type {kind!r}")
     model = params.get("model") or MODELS[kind][0]
@@ -166,6 +170,34 @@ def build_transcription(params, inputs, ctx):
     return {"transcription": True, "model": params["model"], "language": language,
             "model_dir": "/models/audio/indic-transcribe-core", "model_revision": TRANSCRIPTION_REVISION,
             "audio": "/jobs/" + inputs["audio"], "job_dir": ctx["job_dir"], "out": ctx["out"]}
+
+
+def build_speaker_similarity(params, inputs, ctx):
+    reference, takes = inputs.get("reference"), inputs.get("takes")
+    if not reference or isinstance(reference, list):
+        raise WorkflowError("reference (one audio file of the target voice) is required for speaker_similarity")
+    if isinstance(takes, str):
+        takes = [takes]
+    if not takes or not 1 <= len(takes) <= MAX_SPEAKER_TAKES:
+        raise WorkflowError(f"takes must list 1..{MAX_SPEAKER_TAKES} audio files")
+    labels = params.get("labels")
+    if labels is not None and (not isinstance(labels, list) or len(labels) != len(takes) or any(
+            not isinstance(x, str) or not 1 <= len(x) <= 200 for x in labels)):
+        raise WorkflowError("labels must be a list of 1..200-character strings, one per take")
+
+    def seconds(name, default, low, high):
+        v = params.get(name, default)
+        if v is None:
+            v = default
+        if type(v) not in (int, float) or not low <= v <= high:
+            raise WorkflowError(f"{name} must be {low:g}..{high:g} seconds")
+        return float(v)
+    window = seconds("window_s", 3.0, 1.0, 10.0)
+    hop = seconds("hop_s", 1.5, 0.25, window)
+    return {"speaker_similarity": True, "model": params["model"], "model_revision": SPEAKER_REVISION,
+            "model_dir": "/models/audio/ecapa-voxceleb", "reference": "/jobs/" + reference,
+            "takes": ["/jobs/" + t for t in takes], "labels": labels, "window_s": window, "hop_s": hop,
+            "job_dir": ctx["job_dir"], "out": ctx["out"]}
 
 
 def _size(params, default, multiple):

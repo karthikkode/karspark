@@ -72,6 +72,12 @@ async def test_sdk_image_layers_text_and_control(served, tmp_path):
         assert pair[0].wait(timeout=10).text == "Hello, world."
         env.clock.advance(61)
         assert pair[1].wait(timeout=10).state == "succeeded"  # video's audio enum was not treated as a file
+        spk = ks.speaker_similarity(voice, [voice, voice], labels=["s11", "s37"]).wait(timeout=10)
+        assert [t["label"] for t in spk.speaker_scores["takes"]] == ["s11", "s37"]
+        sent = env.comfy.jobs[spk.id]["body"]
+        assert sent["inputs"]["reference"].startswith("reference.") and len(sent["inputs"]["takes"]) == 2
+        mixed = ks.submit_batch([{"type": "speaker_similarity", "reference": voice, "takes": [voice]}])
+        assert mixed[0].wait(timeout=10).speaker_scores["summary"]["takes"] == 1
         env.clock.advance(61)
         talk = ks.talking_video("he says hi", voice, image=b"\x89PNG\r\n\x1a\n" + b"0" * 64, speaker="the man")
         assert talk.wait(timeout=10).kind == "talking_video"     # audio and image were uploaded as files

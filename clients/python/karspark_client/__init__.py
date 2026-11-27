@@ -131,6 +131,8 @@ class Karspark:
         for k in ("reference_images", "images"):
             if k in body:
                 body[k] = [self._input(v) for v in body[k]]
+        if type == "speaker_similarity":
+            body = self._speaker_inputs(body)
         if "voice" in body and body["voice"] != "narrator-male":
             body["voice"] = self._input(body["voice"])
         key = idempotency_key or uuid.uuid4().hex
@@ -155,6 +157,8 @@ class Karspark:
                     body[key] = self._input(body[key])
             if (body.get("type") or body.get("kind")) in ("transcription", "talking_video") and "audio" in body:
                 body["audio"] = self._input(body["audio"])
+            if (body.get("type") or body.get("kind")) == "speaker_similarity":
+                body = self._speaker_inputs(body)
             if "voice" in body and body["voice"] not in ("narrator-male", "narrator-female"):
                 body["voice"] = self._input(body["voice"])
             for key in ("reference_images", "images"):
@@ -164,6 +168,20 @@ class Karspark:
         result = self.request("POST", "/v1/jobs/batch", json={"jobs": items},
                               headers={"Idempotency-Key": idempotency_key or uuid.uuid4().hex})
         return [Job(self, row) for row in result["data"]]
+
+    def _speaker_inputs(self, body: dict) -> dict:
+        if "reference" in body:
+            body["reference"] = self._input(body["reference"])
+        if "takes" in body:
+            body["takes"] = [self._input(v) for v in body["takes"]]
+        return body
+
+    def speaker_similarity(self, reference: Input, takes: Iterable[Input], *, labels: Iterable[str] | None = None,
+                           window_s: float | None = None, hop_s: float | None = None, **kw) -> "Job":
+        """ECAPA-TDNN cosine similarity of each take to the reference voice, whole take and ~3 s windows.
+        Output speaker_similarity.json; Job.speaker_scores downloads it."""
+        return self.submit("speaker_similarity", reference=reference, takes=list(takes),
+                           labels=list(labels) if labels is not None else None, window_s=window_s, hop_s=hop_s, **kw)
 
     def layers(self, image: Input, *, layers: int = 4, prompt: str | None = None, **kw) -> "Job":
         return self.submit("layers", image=image, layers=layers, prompt=prompt, **kw)
@@ -332,6 +350,15 @@ class Job:
         """Structured successful ASR output: raw text, quality flags, provenance and source windows."""
         if self.kind == "transcription" and self.state == "succeeded":
             output = next((o for o in self.data.get("outputs") or [] if o.get("name") == "transcript.json"), None)
+            if output:
+                return self._ks.request("GET", output["url"])
+        return None
+
+    @property
+    def speaker_scores(self) -> dict | None:
+        """Successful speaker_similarity output: per-take score, min_segment_score and windowed segments."""
+        if self.kind == "speaker_similarity" and self.state == "succeeded":
+            output = next((o for o in self.data.get("outputs") or [] if o.get("name") == "speaker_similarity.json"), None)
             if output:
                 return self._ks.request("GET", output["url"])
         return None

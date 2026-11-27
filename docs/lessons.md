@@ -44,6 +44,16 @@ history at commit `f64547d`.
   Keep raw WER visible and explain the mismatch; do not transliterate references after seeing model
   output to improve its score. A completed job or empty anomaly list is not verified recognition.
 
+## Speaker similarity (2026-11-27)
+
+- A clone take can drift in voice and accent with every word right: PrepNavi's `c1-08-s37` passed Whisper
+  (WER 0) and a local mel/MFCC timbre check. ECAPA-TDNN (VoxCeleb) put it lowest of 435 takes (0.53 vs a
+  0.89 median) and found its sibling `c1-08-s11` just as low, unheard until then.
+- Judge a take against its sibling seeds, not only a fixed number. Scores fall with take length (under
+  8 s median 0.82) and with the text: when all seeds dip in the same window, it is the script, not drift.
+- Keep the worker out of family accounting and exit it per job: a resident CUDA context next to Fish
+  would eat into Fish's 60 GiB available-memory preflight.
+
 ## Hardware facts (GB10)
 
 - **121 GiB unified memory**: CPU and GPU share it, so "VRAM" and RAM are the same pool. One big tenant at a
@@ -189,6 +199,12 @@ history at commit `f64547d`.
 - IndexTTS-2 holds a narrator's timbre while varying emotion (needed 4 aarch64 patches). VoxCPM2 was the best
   voice designer. Fish S2 sounded flat (cloning carries prosody and timbre together). MOSS, Maya1 and
   Qwen3-TTS were tried and not chosen.
+- **Telugu TTS is not solved locally (2026-11-22, shelved).** IndicF5 (ElevenLabs-voice clone, ~0% CER) was the
+  best heard but not ElevenLabs quality. SPRING_F5 sounded choppy until EMA weights were used and ZWNJ stripped
+  (its vocab maps ZWNJ to a space), then still robotic. Svara cloning garbles out-of-distribution voices; removed.
+  Indic-Speak has no cloning, and a 35-minute LoRA on the user's narration rated 4/10: the rhythm matched, but its
+  SNAC + fine-tuned Vocos decode alone drops a real-voice round trip to CAM++ 0.75 (IndicF5's Vocos: 0.99). Local
+  scope is Indian-accent English speech, images, video and animation; weights stay in `~/models` (registry rows).
 
 ## Process lessons (why the box became unreadable)
 

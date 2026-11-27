@@ -33,6 +33,13 @@ RUN python3 -m venv --system-site-packages /opt/asr/venv \
 # Pinned, reviewed model implementation copied from the approved checkpoint download, not runtime Hub code.
 COPY .dl/indic-transcribe-core /opt/asr/upstream
 COPY asr/worker.py /opt/asr/worker.py
+# Speaker similarity (ECAPA-TDNN) in its own venv; the import fails the build if a dependency is missing.
+COPY speaker/requirements.txt /opt/spk/requirements.txt
+RUN python3 -m venv --system-site-packages /opt/spk/venv \
+ && /opt/spk/venv/bin/pip install --no-cache-dir -r /opt/spk/requirements.txt \
+ && /opt/spk/venv/bin/python -c "from speechbrain.lobes.models.ECAPA_TDNN import ECAPA_TDNN; from speechbrain.lobes.features import Fbank; from speechbrain.processing.features import InputNormalization" \
+ && /opt/spk/venv/bin/pip freeze > /opt/spk/pip-freeze.txt
+COPY speaker/worker.py /opt/spk/worker.py
 COPY karspark_nodes /opt/comfyui/custom_nodes/karspark_nodes
 ENV PYTHONUNBUFFERED=1 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True HF_HUB_OFFLINE=1
 WORKDIR /opt/comfyui

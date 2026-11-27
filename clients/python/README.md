@@ -68,6 +68,17 @@ job.save("transcript-output")     # transcript.txt and transcript.json
 requests produce Latin-script English. Paths/bytes upload automatically, including transcription
 items in batches. Source windows are not word timestamps. See [the guide](../../docs/transcription.md).
 
+Voice-clone QA: does each take still sound like the reference speaker?
+
+```python
+job = ks.speaker_similarity("reference.wav", ["c1-08-s11.wav", "c1-08-s23.wav", "c1-08-s37.wav"],
+                            labels=["c1-08-s11", "c1-08-s23", "c1-08-s37"]).wait()
+for take in job.speaker_scores["takes"]:
+    print(take["label"], take["score"], take["min_segment_score"])   # uncalibrated cosine; compare siblings
+```
+
+See [the guide](../../docs/speaker-similarity.md) for windows, thresholds and validation.
+
 ## The box
 
 `ks.status()`, `ks.queue()`, `ks.models()`, `ks.mode()`, `ks.request_mode("content", hold_minutes=60)`,

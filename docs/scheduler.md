@@ -65,6 +65,7 @@ by Fish after the chunk finishes; a paused completed WAV is reused on resume.
 | SeedVR2 video | temporal chunk boundary |
 | Fish narration | completed short chunk; WAV and result are written durably |
 | transcription | completed <=30-second source chunk; raw transcript is fsynced and reused on resume |
+| speaker similarity | completed take (scores fsynced, reused on resume); the per-job worker exits before the job is final |
 | async text | partial text; resume continues it, which is not a claim of token-identical regeneration |
 
 Seeds are fixed at submission. Checkpoints and completed outputs are kept through a system pause;

@@ -53,6 +53,10 @@ transcribe_audio accepts an uploaded audio file and explicit language en (Englis
 transcript.json with raw text, chunk provenance and quality flags. Completed inference is not verified
 transcript accuracy. Inspect flags, names, numbers and missing phrases before downstream editing;
 chunk windows are not word alignment. Do not translate or rewrite the raw transcript to guess words.
+check_speaker_similarity scores voice-clone takes against a reference recording (ECAPA-TDNN, content mode):
+one reference file_id plus 1..500 take file_ids (and optional labels). Per take: whole-take cosine score and
+~3 s window scores; min_segment_score exposes a voice/accent drift inside one take. Scores are uncalibrated:
+compare a take with its sibling seeds and with thresholds set from known-good takes of that reference.
 Draft small and upscale only keepers. Fix seeds when editing prompts. Klein copies reference composition:
 attach a character only if they belong in that shot; for clean anime avoid painterly/watercolor/texture,
 use smooth flat cel colours, crisp line art, no grain, no paper texture.
@@ -240,6 +244,19 @@ def build_mcp(k) -> MCPServer:
         return await media(ctx, {"type": "transcription", "audio": audio, "language": language,
                                  "priority": priority, "idempotency_key": idempotency_key}, wait_s)
 
+    @mcp.tool(description="Speaker similarity (ECAPA-TDNN, VoxCeleb): does each take still sound like the reference "
+                          "voice? reference is one uploaded audio file_id of the target speaker; takes is 1..500 audio "
+                          "file_ids; labels (optional) names each take. Returns speaker_similarity.json with a whole-take "
+                          "cosine score and window scores (window_s 3, hop_s 1.5 default) per take. Uncalibrated: compare "
+                          "sibling takes. Shares the content media queue.")
+    async def check_speaker_similarity(ctx: Context, reference: str, takes: list[str], labels: list[str] | None = None,
+                                       window_s: float | None = None, hop_s: float | None = None,
+                                       priority: int | None = None, idempotency_key: str | None = None,
+                                       wait_s: float = 50):
+        return await media(ctx, {"type": "speaker_similarity", "reference": reference, "takes": takes,
+                                 "labels": labels, "window_s": window_s, "hop_s": hop_s, "priority": priority,
+                                 "idempotency_key": idempotency_key}, wait_s)
+
     @mcp.tool(description="Upload a file (base64) for use as an input; returns its file_id.")
     async def upload_file(ctx: Context, name: str, data_base64: str) -> dict:
         import base64
@@ -381,6 +398,19 @@ async def _result(k, p, view):
                     if len(json.dumps(combined, ensure_ascii=True).encode()) <= INLINE_BUDGET:
                         return combined
                 return {**view, "note": "Full transcript is in outputs[].url; it exceeds the inline reply budget."}
+    if view["state"] == "succeeded" and view["kind"] == "speaker_similarity":
+        for output in view.get("outputs") or []:
+            if output.get("name") == "speaker_similarity.json":
+                f = await k.files.get(p, output["file_id"])
+                result = json.loads(k.files.path(f).read_text())
+                compact = {"summary": result["summary"], "scoring": result["scoring"],
+                           "takes": [{key: t[key] for key in ("index", "label", "score", "min_segment_score",
+                                                             "min_segment_start_s")} for t in result["takes"]]}
+                combined = {**view, "speaker_similarity": compact}
+                if len(json.dumps(combined, ensure_ascii=True).encode()) <= INLINE_BUDGET:
+                    return combined
+                return {**view, "speaker_similarity": {"summary": result["summary"]},
+                        "note": "Per-take scores are in outputs[].url; they exceed the inline reply budget."}
     if view["state"] == "succeeded" and view["kind"] in ("image", "layers", "upscale_image"):
         blocks = []
         total = 0
