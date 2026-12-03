@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 # Build the deployment images on the Spark from this repo (skips ones already present).
-#   scripts/build-images.sh [--force] [--hibana] [ssh-host]
-# --hibana builds just the experimental Flash-Next image.
+#   scripts/build-images.sh [--force] [--hibana | --hibana-deps] [ssh-host]
+# --hibana builds just the experimental Flash-Next image. --hibana-deps fills the dependency cache.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 FORCE=0
 HIBANA=0
+HIBANA_DEPS=0
 while [[ "${1:-}" == --* ]]; do
   case "$1" in
     --force) FORCE=1 ;;
     --hibana) HIBANA=1 ;;
+    --hibana-deps) HIBANA=1; HIBANA_DEPS=1 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
   shift
@@ -90,6 +92,8 @@ sharar-project/hibana hibana d474b74d5a892b2cd1cc8fc50cb17946e2a539bb
 prestonlogan/Qwen3.8-Flash-Next-Single-DGX-Spark-Ultrafast ultrafast cb6380455a368ba9d68faea9a3582fa046fa5f5d
 PINS
 
+  (( ! HIBANA_DEPS )) || return 0
+
   # uv's locked GitHub release download repeatedly timed out on the Spark. Keep partial bytes on the
   # laptop and verify the exact locked wheel before sending the build context.
   local wheel=flashinfer_jit_cache-0.6.17+cu130-cp39-abi3-manylinux_2_28_aarch64.whl
@@ -130,7 +134,17 @@ for line in "${IMAGES[@]}"; do
   ba=""; for a in $args; do ba+=" --build-arg $a"; done
   # Build from a directory on the Spark: a context streamed over ssh stdin stalls BuildKit's session.
   dir="scratch/.build-$(echo "$tag" | tr ':/' '__')"
+  tar_options=()
+  if (( HIBANA_DEPS )); then
+    dir+="-deps"
+    tar_options+=(--exclude='*.whl' --exclude='*.whl.part')
+  fi
   ssh "$HOST" "rm -rf ~/$dir && mkdir -p ~/$dir"
-  tar -C "$ROOT/$ctx" --exclude=.venv --exclude=__pycache__ --exclude=.pytest_cache --exclude=tests -cf - . | ssh "$HOST" "tar -C ~/$dir -xf -"
-  ssh "$HOST" "docker build -q$ba -t $tag ~/$dir >/dev/null && rm -rf ~/$dir"
+  tar -C "$ROOT/$ctx" --exclude=.venv --exclude=__pycache__ --exclude=.pytest_cache --exclude=tests \
+    "${tar_options[@]}" -cf - . | ssh "$HOST" "tar -C ~/$dir -xf -"
+  if (( HIBANA_DEPS )); then
+    ssh "$HOST" "docker buildx build -q --target hibana-deps --output type=cacheonly ~/$dir >/dev/null && rm -rf ~/$dir"
+  else
+    ssh "$HOST" "docker build -q$ba -t $tag ~/$dir >/dev/null && rm -rf ~/$dir"
+  fi
 done

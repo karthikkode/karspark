@@ -15,3 +15,5 @@ Core starts the foreground server on container port 8000 and publishes it on Spa
 | `/model/draft` | Preston Logan MTP revision `cd86f87746e3bd7a44404a5e12e541646cff82c5`, with both state dicts converted to `mtp-t35-overlap-body.safetensors` and `mtp-t35-overlap-w3exp.safetensors` using `scripts/convert-weights.sh` with the `tensors` check |
 
 Each mount retains its `HF_REVISION` receipt. The launcher creates a container-local symlink to the base mount for the loader’s snapshot lookup. The engine reads the preconverted draft safetensors directly. The persistent `/root/.cache` mount holds JIT kernel artifacts only.
+
+`scripts/build-images.sh --hibana-deps` can fill the locked dependency cache while the FlashInfer wheel transfers. It builds only the `hibana-deps` stage. A full `scripts/build-images.sh --hibana` reuses that stage and installs the verified wheel.

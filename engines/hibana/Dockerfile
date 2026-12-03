@@ -1,4 +1,4 @@
-FROM nvidia/cuda:13.0.0-devel-ubuntu24.04@sha256:1e8ac7a54c184a1af8ef2167f28fa98281892a835c981ebcddb1fad04bdd452d
+FROM nvidia/cuda:13.0.0-devel-ubuntu24.04@sha256:1e8ac7a54c184a1af8ef2167f28fa98281892a835c981ebcddb1fad04bdd452d AS hibana-deps
 
 COPY --from=ghcr.io/astral-sh/uv:0.13.6@sha256:af22a52f5eafef3d78e551599d405c02df61919d18028f0cea8eda93bc9986d0 /uv /usr/local/bin/uv
 
@@ -17,6 +17,8 @@ RUN --mount=type=cache,id=karspark-hibana-uv,target=/root/.cache/uv,sharing=lock
     tar -xzf /tmp/hibana.tar.gz --strip-components=1 "hibana-${HIBANA_COMMIT}/" \
     && rm /tmp/hibana.tar.gz \
     && UV_HTTP_TIMEOUT=180 UV_HTTP_RETRIES=6 uv sync --frozen --no-install-package flashinfer-jit-cache
+
+FROM hibana-deps
 
 # The Spark's build network timed out fetching this wheel. Use the exact artifact and hash from uv.lock.
 RUN --mount=type=bind,source=.dl,target=/mnt/hibana-build,readonly \

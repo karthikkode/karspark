@@ -26,7 +26,8 @@ The experimental recipe is available for an approved trial in the existing `text
 normal `text` configuration selects Salient. Hibana serves OpenAI Chat Completions and Anthropic
 Messages. Clients using `/v1/responses` require Salient.
 
-Build with `scripts/build-images.sh --hibana`. Fetch the three pins with `scripts/fetch-model.sh`.
+Build with `scripts/build-images.sh --hibana`. The optional `--hibana-deps` stage prepares the locked
+dependency cache during the FlashInfer wheel transfer. Fetch the three pins with `scripts/fetch-model.sh`.
 Run `scripts/convert-weights.sh` with the `tensors` check on both draft `.pt` files, writing
 `mtp-t35-overlap-body.safetensors` and `mtp-t35-overlap-w3exp.safetensors` in the draft directory.
 See the [engine README](../../engines/hibana/README.md) for the upstream patch stack and launch settings.

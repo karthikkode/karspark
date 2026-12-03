@@ -22,7 +22,8 @@ is staged for a sequential comparison against Salient. It uses a separate RadixA
 calibrated 3-bit copies. The checked-in `text` mode selects Salient. See the
 [Flash-Next recipe README](../recipes/qwen3.8-flash/README.md) for the pins and trial status.
 The experimental `karspark/hibana:1.4.0-r2` build stages the lockfile's FlashInfer JIT wheel locally
-and verifies its SHA-256 after the Spark's direct downloads timed out.
+and verifies its SHA-256 after the Spark's direct downloads timed out. The remaining locked dependencies
+can populate the Spark build cache during that transfer.
 
 These are admission budgets with matching media container RAM limits, not measured CUDA ceilings.
 Every media workload shares one GPU reservation. Core frees the idle ComfyUI family before fresh Fish
