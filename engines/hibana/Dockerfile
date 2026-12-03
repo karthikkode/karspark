@@ -9,13 +9,21 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends build-essential ca-certificates git \
     && rm -rf /var/lib/apt/lists/*
 
-ENV UV_PYTHON_INSTALL_DIR=/opt/uv-python UV_LINK_MODE=copy UV_COMPILE_BYTECODE=1 UV_NO_CACHE=1
+ENV UV_PYTHON_INSTALL_DIR=/opt/uv-python UV_LINK_MODE=copy UV_COMPILE_BYTECODE=1
 
 WORKDIR /opt/hibana
 COPY .dl/hibana-${HIBANA_COMMIT}.tar.gz /tmp/hibana.tar.gz
-RUN tar -xzf /tmp/hibana.tar.gz --strip-components=1 "hibana-${HIBANA_COMMIT}/" \
+RUN --mount=type=cache,id=karspark-hibana-uv,target=/root/.cache/uv,sharing=locked \
+    tar -xzf /tmp/hibana.tar.gz --strip-components=1 "hibana-${HIBANA_COMMIT}/" \
     && rm /tmp/hibana.tar.gz \
-    && uv sync --frozen
+    && UV_HTTP_TIMEOUT=180 UV_HTTP_RETRIES=6 uv sync --frozen --no-install-package flashinfer-jit-cache
+
+# The Spark's build network timed out fetching this wheel. Use the exact artifact and hash from uv.lock.
+RUN --mount=type=bind,source=.dl,target=/mnt/hibana-build,readonly \
+    wheel=/mnt/hibana-build/flashinfer_jit_cache-0.6.17+cu130-cp39-abi3-manylinux_2_28_aarch64.whl \
+    && printf '%s  %s\n' 889c1a1c98a22881035c2508d458f1552750151e37b70ea6f578c54816f0b4b1 "$wheel" | sha256sum --check --strict - \
+    && uv pip install --no-cache --offline --no-deps --python .venv/bin/python "$wheel" \
+    && .venv/bin/python -c "from importlib.metadata import version; assert version('flashinfer-jit-cache') == '0.6.17+cu130'"
 
 COPY .dl/ultrafast-${ULTRAFAST_COMMIT}.tar.gz /tmp/ultrafast.tar.gz
 RUN prefix="Qwen3.8-Flash-Next-Single-DGX-Spark-Ultrafast-${ULTRAFAST_COMMIT}" \
