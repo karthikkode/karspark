@@ -12,7 +12,7 @@
 | id | engine | memory | notes |
 |---|---|---|---|
 | `qwen3.8-flash:vllm-salient` (model **`qwen3.8-flash`**, mode `text`, port 10011) | [vllm-salient](../../engines/vllm-salient/README.md) build 2026-10-14-77154ca6 | ~100 GiB (0.80 util, 112g cap). Runs alone | MTP up to 6 drafts with a confidence stop (3 under load), FP8 KV, prefix caching, `qwen3_xml` tools, `qwen3` reasoning, thinking **off** by default, max 6 concurrent sequences |
-| `qwen3.8-flash:hibana-fast` (experimental, port 10012) | `karspark/hibana:1.4.0-r3` | 110 GiB provisional admission budget. Runs alone | 3-bit experts, FP8 trunk, distilled MTP, four slots, 262K context. Needs live validation. |
+| `qwen3.8-flash:hibana-fast` (experimental, port 10012) | `karspark/hibana:1.4.0-r3` | 110 GiB admission budget. Runs alone | 3-bit experts, FP8 trunk, distilled MTP, four slots, 262K context. 339.6 s first load on Spark. |
 
 ### Hibana weight pins
 
@@ -38,6 +38,11 @@ For an approved live benchmark, stage configs with
 each recipe through core and restore the prior config and mode. The bundle records engine identity,
 load times and resource snapshots. The [benchmark README](../../bench/flash-next/README.md) describes
 the requests, grading, and raw result files.
+
+The [December 3 paired trial](bench/2026-12-03-hibana-paired/SUMMARY.md) measured 147.3 vs 58.4 tok/s
+single-client greedy decode and 241.8 vs 95.0 tok/s total at four clients (Hibana vs Salient). Both passed
+the scored checks. Hibana lost coherence on the sampled technical-prose prompts. Salient remains the
+text-mode recipe for normal use.
 
 ## Using it
 

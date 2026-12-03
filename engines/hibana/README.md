@@ -16,4 +16,6 @@ Core starts the foreground server on container port 8000 and publishes it on Spa
 
 Each mount retains its `HF_REVISION` receipt. The launcher creates a container-local symlink to the base mount for the loader’s snapshot lookup. The engine reads the preconverted draft safetensors directly. The persistent `/root/.cache` mount holds JIT kernel artifacts only.
 
-`scripts/build-images.sh --hibana-deps` can fill the locked dependency cache while the FlashInfer wheel transfers. It builds only the `hibana-deps` stage. A full `scripts/build-images.sh --hibana` reuses that stage and installs the verified wheel.
+`scripts/build-images.sh --hibana-deps` fills the locked dependency cache. A full `scripts/build-images.sh --hibana` reuses that stage.
+
+The [December 3 Spark trial](../../recipes/qwen3.8-flash/bench/2026-12-03-hibana-paired/SUMMARY.md) reached readiness in 339.6 s on the first launch with local JIT. The run completed 48 speed requests and 30 scored checks.

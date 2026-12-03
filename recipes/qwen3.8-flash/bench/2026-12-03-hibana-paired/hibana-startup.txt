@@ -1,0 +1,243 @@
+2026-12-03T22:52:44+05:30 core={"ok":true,"mode":"content","switching":"text"} engine=absent available_kib=43369920 swap_free_kib=16653228
+2026-12-03T22:52:50+05:30 core={"ok":true,"mode":"content","switching":"text"} engine=absent available_kib=42873100 swap_free_kib=16653228
+2026-12-03T22:52:55+05:30 core={"ok":true,"mode":"content","switching":"text"} engine=absent available_kib=43128404 swap_free_kib=16653228
+2026-12-03T22:53:01+05:30 core={"ok":true,"mode":"content","switching":"text"} engine=absent available_kib=42575392 swap_free_kib=16653228
+2026-12-03T22:53:07+05:30 core={"ok":true,"mode":"content","switching":"text"} engine=absent available_kib=41969892 swap_free_kib=16653228
+2026-12-03T22:53:12+05:30 core={"ok":true,"mode":"content","switching":"text"} engine=absent available_kib=42370464 swap_free_kib=16653228
+2026-12-03T22:53:17+05:30 core={"ok":true,"mode":"content","switching":"text"} engine=absent available_kib=41892556 swap_free_kib=16653228
+2026-12-03T22:53:23+05:30 core={"ok":true,"mode":"content","switching":"text"} engine=absent available_kib=41585244 swap_free_kib=16653228
+2026-12-03T22:53:28+05:30 core={"ok":true,"mode":"content","switching":"text"} engine=absent available_kib=40872404 swap_free_kib=16653228
+2026-12-03T22:53:34+05:30 core={"ok":true,"mode":"content","switching":"text"} engine=absent available_kib=29608688 swap_free_kib=16600148
+2026-12-03T22:53:39+05:30 core={"ok":true,"mode":"content","switching":"text"} engine=absent available_kib=28857420 swap_free_kib=16600148
+2026-12-03T22:53:45+05:30 core={"ok":true,"mode":"content","switching":"text"} engine=absent available_kib=36580664 swap_free_kib=16600612
+2026-12-03T22:53:50+05:30 core={"ok":true,"mode":"content","switching":"text"} engine=absent available_kib=35557624 swap_free_kib=16600612
+2026-12-03T22:53:56+05:30 core={"ok":true,"mode":"content","switching":"text"} engine=absent available_kib=34500184 swap_free_kib=16600612
+2026-12-03T22:54:01+05:30 core={"ok":true,"mode":"content","switching":"text"} engine=absent available_kib=34464352 swap_free_kib=16600612
+2026-12-03T22:54:07+05:30 core={"ok":true,"mode":"content","switching":"text"} engine=absent available_kib=33255224 swap_free_kib=16600612
+2026-12-03T22:54:12+05:30 core={"ok":true,"mode":"content","switching":"text"} engine=absent available_kib=36825188 swap_free_kib=16600612
+2026-12-03T22:54:18+05:30 core={"ok":true,"mode":"content","switching":"text"} engine=absent available_kib=36408472 swap_free_kib=16600612
+2026-12-03T22:54:23+05:30 core={"ok":true,"mode":"content","switching":"text"} engine=absent available_kib=36417300 swap_free_kib=16600612
+2026-12-03T22:54:29+05:30 core={"ok":true,"mode":"content","switching":"text"} engine=absent available_kib=36301612 swap_free_kib=16600612
+2026-12-03T22:54:34+05:30 core={"ok":true,"mode":"content","switching":"text"} engine=absent available_kib=36872096 swap_free_kib=16600612
+2026-12-03T22:54:39+05:30 core={"ok":true,"mode":"content","switching":"text"} engine=absent available_kib=37486116 swap_free_kib=16600612
+2026-12-03T22:54:45+05:30 core={"ok":true,"mode":"content","switching":"text"} engine=absent available_kib=37242576 swap_free_kib=16600612
+2026-12-03T22:54:50+05:30 core={"ok":true,"mode":"content","switching":"text"} engine=absent available_kib=37255840 swap_free_kib=16600612
+2026-12-03T22:54:56+05:30 core={"ok":true,"mode":"content","switching":"text"} engine=absent available_kib=37280280 swap_free_kib=16605828
+2026-12-03T22:55:01+05:30 core={"ok":true,"mode":"content","switching":"text"} engine=absent available_kib=19480268 swap_free_kib=16605756
+2026-12-03T22:55:07+05:30 core={"ok":true,"mode":"content","switching":"text"} engine=absent available_kib=19046228 swap_free_kib=16605756
+2026-12-03T22:55:12+05:30 core={"ok":true,"mode":"content","switching":"text"} engine=absent available_kib=18942624 swap_free_kib=16606492
+2026-12-03T22:55:18+05:30 core={"ok":true,"mode":"content","switching":"text"} engine=absent available_kib=18913264 swap_free_kib=16606492
+2026-12-03T22:55:23+05:30 core={"ok":true,"mode":"content","switching":"text"} engine=absent available_kib=19030384 swap_free_kib=16606492
+2026-12-03T22:55:29+05:30 core={"ok":true,"mode":"content","switching":"text"} engine=absent available_kib=19058596 swap_free_kib=16606492
+2026-12-03T22:55:34+05:30 core={"ok":true,"mode":"content","switching":"text"} engine=absent available_kib=19068424 swap_free_kib=16606492
+2026-12-03T22:55:40+05:30 core={"ok":true,"mode":"content","switching":"text"} engine=absent available_kib=19045988 swap_free_kib=16606492
+2026-12-03T22:55:45+05:30 core={"ok":true,"mode":"content","switching":"text"} engine=absent available_kib=16766252 swap_free_kib=16596372
+2026-12-03T22:55:51+05:30 core={"ok":true,"mode":"content","switching":"text"} engine=absent available_kib=16480956 swap_free_kib=16596372
+2026-12-03T23:09:03+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=absent available_kib=21258796 swap_free_kib=16613124
+2026-12-03T23:09:08+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=124114996 swap_free_kib=16614684
+2026-12-03T17:39:06.679774262Z serve: profile fast, tuning v1.1, proposer mtp, spec profile, batch 4, context 262144, SSD tier off, host floor 12 GiB, vision 1, image cap 4194304 pixels, draft vocab 98304
+2026-12-03T17:39:07.017683946Z Hibana flashnext (one Spark) on http://127.0.0.1:8000, profile fast
+2026-12-03T17:39:07.017720170Z   GPU: NVIDIA GB10 (SM 12.1), driver 580.178.04; memory: 121 GiB total, 118 GiB available
+2026-12-03T17:39:07.017722762Z   speculation: mtp, 8 drafts, draft the model's own MTP head
+2026-12-03T17:39:07.017724570Z   acceptance: greedy 3:2.0, sampled s=0.35 inside 3:2.0
+2026-12-03T17:39:07.017726314Z   3-bit copies: on (/model/w3); device-resident acceptance: on
+2026-12-03T17:39:07.017727962Z   context 262144 tokens, up to 4 requests, verify depth by batch 2:7,4:6
+2026-12-03T17:39:07.017729594Z   traces: off; SSD tier: off
+2026-12-03T23:09:14+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=119686588 swap_free_kib=16614684
+2026-12-03T17:39:10.617329909Z loading flashnext: RadixArk/Qwen3.8-Flash-Next-NVFP4@7b719225
+2026-12-03T23:09:20+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=112876076 swap_free_kib=16614684
+2026-12-03T23:09:25+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=110900332 swap_free_kib=16614684
+2026-12-03T23:09:31+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=99055752 swap_free_kib=16614684
+2026-12-03T17:39:26.347612794Z   loaded 8/48 layers (14s, 9.8 GiB)
+2026-12-03T17:39:31.106957601Z   loaded 16/48 layers (18s, 18.0 GiB)
+2026-12-03T23:09:36+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=88726260 swap_free_kib=16614684
+2026-12-03T17:39:35.391652293Z   loaded 24/48 layers (23s, 26.3 GiB)
+2026-12-03T23:09:41+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=76513268 swap_free_kib=16614684
+2026-12-03T17:39:39.732033457Z   loaded 32/48 layers (27s, 34.6 GiB)
+2026-12-03T23:09:47+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=67813732 swap_free_kib=16612088
+2026-12-03T17:39:44.278024280Z   loaded 40/48 layers (32s, 42.8 GiB)
+2026-12-03T23:09:53+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=30219028 swap_free_kib=16606428
+2026-12-03T17:39:48.253314014Z   loaded 48/48 layers (36s, 51.1 GiB)
+2026-12-03T17:39:48.253373870Z   experts: 3-bit from /model/w3 (46.1 GiB)
+2026-12-03T17:39:49.970969058Z   vision: Qwen image tower and projector (0.84 GiB)
+2026-12-03T17:39:50.911913368Z   weights loaded in 38s, 53.8 GiB allocated (fp8 trunk, 5.38 GB per decode token)
+2026-12-03T17:39:52.974780331Z   counted after the pools: workspaces 0.50, graphs 0.50, first use 2.25, activations 1.00 GiB; floor 12 GiB
+2026-12-03T17:39:52.974814907Z   pools: 1547512 KV pages (26.57 GiB), 126 state slots (5.74 GiB, int8:w16:r8 recurrent state)
+2026-12-03T17:39:53.386890934Z   mtp: overlaid 26 distilled body tensors from /model/draft/mtp-t35-overlap-body.safetensors
+2026-12-03T23:09:59+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=22287444 swap_free_kib=16605240
+2026-12-03T17:39:54.000154006Z   mtp: loading distilled W3 routed experts from /model/draft/mtp-t35-overlap-w3exp.safetensors
+2026-12-03T17:39:57.544830897Z   proposer: mtp, persistent 4.06 GiB, verify buffers 0.10 GiB, k=8
+2026-12-03T23:10:04+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=20973644 swap_free_kib=16604672
+2026-12-03T23:10:09+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=19704668 swap_free_kib=16602580
+2026-12-03T23:10:15+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=20044284 swap_free_kib=16602580
+2026-12-03T23:10:21+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=20258388 swap_free_kib=16602580
+2026-12-03T23:10:26+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=21483868 swap_free_kib=16602580
+2026-12-03T23:10:32+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=22043580 swap_free_kib=16602580
+2026-12-03T23:10:37+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=22011428 swap_free_kib=16602580
+2026-12-03T23:10:43+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=22233720 swap_free_kib=16602580
+2026-12-03T23:10:48+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=20488512 swap_free_kib=16602580
+2026-12-03T23:10:54+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=21384960 swap_free_kib=16602580
+2026-12-03T23:10:59+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=19980020 swap_free_kib=16602580
+2026-12-03T23:11:05+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=21481492 swap_free_kib=16602244
+2026-12-03T23:11:11+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=21890896 swap_free_kib=16602244
+2026-12-03T23:11:16+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=20196852 swap_free_kib=16601592
+2026-12-03T23:11:22+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=20285500 swap_free_kib=16602224
+2026-12-03T23:11:27+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=19701108 swap_free_kib=16601648
+2026-12-03T23:11:32+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=19623068 swap_free_kib=16601648
+2026-12-03T23:11:38+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=22166368 swap_free_kib=16603720
+2026-12-03T23:11:43+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=21673916 swap_free_kib=16603720
+2026-12-03T23:11:49+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=20747276 swap_free_kib=16603720
+2026-12-03T23:11:54+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=21997820 swap_free_kib=16603720
+2026-12-03T23:12:00+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=20398264 swap_free_kib=16603440
+2026-12-03T23:12:05+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=20583324 swap_free_kib=16603440
+2026-12-03T23:12:11+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=21854272 swap_free_kib=16603260
+2026-12-03T23:12:17+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=20617824 swap_free_kib=16603260
+2026-12-03T23:12:22+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=23154352 swap_free_kib=16603260
+2026-12-03T17:42:20.673550070Z   captured decode graph for batch 1
+2026-12-03T17:42:21.626116858Z   captured selecting decode graph for batch 1
+2026-12-03T17:42:22.425300001Z   captured decode graph for batch 2
+2026-12-03T17:42:22.570582157Z   captured selecting decode graph for batch 2
+2026-12-03T17:42:22.643988459Z   captured decode graph for batch 4
+2026-12-03T17:42:22.716120744Z   captured selecting decode graph for batch 4
+2026-12-03T23:12:28+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=21394024 swap_free_kib=16603260
+2026-12-03T17:42:24.405510731Z   captured dense and selecting verify graph for batch 1
+2026-12-03T17:42:24.650111482Z   captured dense and selecting verify graph for batch 2
+2026-12-03T23:12:33+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=21054668 swap_free_kib=16603020
+2026-12-03T23:12:39+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=22328056 swap_free_kib=16603020
+2026-12-03T23:12:44+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=20940996 swap_free_kib=16603020
+2026-12-03T23:12:50+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=22420100 swap_free_kib=16603020
+2026-12-03T17:42:48.302708618Z   captured dense and selecting verify graph for batch 4
+2026-12-03T17:42:49.051099306Z   captured dense and selecting verify graph for batch 1
+2026-12-03T17:42:49.400130517Z   captured dense and selecting verify graph for batch 2
+2026-12-03T17:42:49.850066117Z   captured dense and selecting verify graph for batch 4
+2026-12-03T23:12:55+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=21139776 swap_free_kib=16603020
+2026-12-03T17:42:50.614787098Z   captured dense and selecting verify graph for batch 1
+2026-12-03T17:42:50.844464188Z   captured dense and selecting verify graph for batch 2
+2026-12-03T17:42:51.660928525Z   captured dense and selecting verify graph for batch 4
+2026-12-03T17:42:52.779870768Z   captured dense and selecting verify graph for batch 1
+2026-12-03T17:42:53.191298153Z   captured dense and selecting verify graph for batch 2
+2026-12-03T17:42:54.702725940Z   captured dense and selecting verify graph for batch 4
+2026-12-03T17:42:55.491753105Z   captured dense and selecting verify graph for batch 1
+2026-12-03T23:13:01+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=19199080 swap_free_kib=16602428
+2026-12-03T17:42:55.738404552Z   captured dense and selecting verify graph for batch 2
+2026-12-03T17:42:56.866241009Z   captured dense and selecting verify graph for batch 4
+2026-12-03T17:42:57.809427682Z   captured dense and selecting verify graph for batch 1
+2026-12-03T17:42:58.275366329Z   captured dense and selecting verify graph for batch 2
+2026-12-03T17:42:59.117763525Z   captured dense and selecting verify graph for batch 4
+2026-12-03T17:42:59.917476456Z   captured dense and selecting verify graph for batch 1
+2026-12-03T17:43:00.444788222Z   captured dense and selecting verify graph for batch 2
+2026-12-03T23:13:06+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=18967952 swap_free_kib=16602428
+2026-12-03T17:43:01.374440575Z   captured dense and selecting verify graph for batch 1
+2026-12-03T23:13:11+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=18256932 swap_free_kib=16602428
+2026-12-03T23:13:17+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=18824828 swap_free_kib=16602428
+2026-12-03T23:13:23+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=18692344 swap_free_kib=16602428
+2026-12-03T23:13:28+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=17893832 swap_free_kib=16602428
+2026-12-03T23:13:34+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=17811516 swap_free_kib=16602428
+2026-12-03T23:13:39+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=18015024 swap_free_kib=16602428
+2026-12-03T23:13:45+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=18237980 swap_free_kib=16602528
+2026-12-03T17:43:40.294348453Z   captured draft graph for batch 1
+2026-12-03T17:43:40.505003115Z   captured draft graph for batch 2
+2026-12-03T17:43:40.516070878Z   captured draft graph for batch 4
+2026-12-03T17:43:42.452940468Z   captured device accept graphs: 3 (+3 sampled)
+2026-12-03T17:43:42.801085790Z   captured device accept graphs: 3 (+3 sampled)
+2026-12-03T17:43:42.926224383Z   captured device accept graphs: 3 (+3 sampled)
+2026-12-03T17:43:43.139096294Z   captured device accept graphs: 3 (+3 sampled)
+2026-12-03T17:43:43.270086872Z   captured device accept graphs: 3 (+3 sampled)
+2026-12-03T17:43:43.477033790Z   captured device accept graphs: 3 (+3 sampled)
+2026-12-03T17:43:43.495549411Z   captured device accept graphs: 2 (+2 sampled)
+2026-12-03T17:43:43.586672587Z   captured device accept graphs: 1 (+1 sampled)
+2026-12-03T23:13:50+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=18231456 swap_free_kib=16602528
+2026-12-03T23:13:56+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=17668332 swap_free_kib=16602492
+2026-12-03T23:14:01+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=17126624 swap_free_kib=16602324
+2026-12-03T23:14:07+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=16460912 swap_free_kib=16602324
+2026-12-03T23:14:12+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=17256904 swap_free_kib=16602324
+2026-12-03T23:14:18+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=17438904 swap_free_kib=16601972
+2026-12-03T23:14:23+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=17611924 swap_free_kib=16601972
+2026-12-03T23:14:29+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=16949080 swap_free_kib=16601972
+2026-12-03T23:14:34+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=17721652 swap_free_kib=16601072
+2026-12-03T23:14:40+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=16962252 swap_free_kib=16590268
+2026-12-03T23:14:45+05:30 core={"ok":true,"mode":"text","switching":"text"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=16727016 swap_free_kib=16590268
+2026-12-03T17:44:45.230876319Z   warmup done
+2026-12-03T17:44:45.254467942Z serving on http://0.0.0.0:8000
+2026-12-03T23:14:51+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=16744032 swap_free_kib=16590268
+2026-12-03T23:14:56+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=16645140 swap_free_kib=16590288
+2026-12-03T23:15:02+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=16686640 swap_free_kib=16590288
+2026-12-03T23:15:08+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=16731236 swap_free_kib=16590288
+2026-12-03T23:15:13+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=16737560 swap_free_kib=16590300
+2026-12-03T23:15:19+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=16783224 swap_free_kib=16590300
+2026-12-03T23:15:25+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=16772240 swap_free_kib=16590300
+2026-12-03T23:15:30+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=16755560 swap_free_kib=16590300
+2026-12-03T23:15:36+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=16757328 swap_free_kib=16590300
+2026-12-03T23:15:42+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=16741668 swap_free_kib=16590300
+2026-12-03T23:15:48+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=16561240 swap_free_kib=16590320
+2026-12-03T23:15:53+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=16545980 swap_free_kib=16590088
+2026-12-03T23:15:58+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15315704 swap_free_kib=16588348
+2026-12-03T23:16:04+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15232880 swap_free_kib=16588348
+2026-12-03T23:16:09+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15401388 swap_free_kib=16588348
+2026-12-03T23:16:15+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15076220 swap_free_kib=16588348
+2026-12-03T23:16:21+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15105192 swap_free_kib=16588348
+2026-12-03T23:16:27+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15122012 swap_free_kib=16588564
+2026-12-03T23:16:32+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15442688 swap_free_kib=16588564
+2026-12-03T23:16:38+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15286668 swap_free_kib=16588564
+2026-12-03T23:16:43+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15272372 swap_free_kib=16588296
+2026-12-03T23:16:49+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15255420 swap_free_kib=16588296
+2026-12-03T23:16:55+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15248892 swap_free_kib=16588296
+2026-12-03T23:17:00+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15250680 swap_free_kib=16588296
+2026-12-03T23:17:06+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15255580 swap_free_kib=16588296
+2026-12-03T23:17:11+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15255420 swap_free_kib=16588296
+2026-12-03T23:17:17+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15171024 swap_free_kib=16588296
+2026-12-03T23:17:22+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15244976 swap_free_kib=16588576
+2026-12-03T23:17:29+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15346224 swap_free_kib=16588576
+2026-12-03T23:17:34+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15341412 swap_free_kib=16588576
+2026-12-03T23:17:40+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15376912 swap_free_kib=16588576
+2026-12-03T23:17:45+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15366584 swap_free_kib=16588576
+2026-12-03T23:17:51+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15348192 swap_free_kib=16588576
+2026-12-03T23:17:56+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15335548 swap_free_kib=16588576
+2026-12-03T23:18:02+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15299304 swap_free_kib=16588576
+2026-12-03T23:18:08+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15392404 swap_free_kib=16588576
+2026-12-03T23:18:13+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15368448 swap_free_kib=16588576
+2026-12-03T23:18:19+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15376936 swap_free_kib=16588512
+2026-12-03T23:18:24+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15370156 swap_free_kib=16588512
+2026-12-03T23:18:30+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15378664 swap_free_kib=16588512
+2026-12-03T23:18:36+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15321524 swap_free_kib=16588512
+2026-12-03T23:18:41+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15340220 swap_free_kib=16588512
+2026-12-03T23:18:47+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15369512 swap_free_kib=16588512
+2026-12-03T23:18:52+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15337932 swap_free_kib=16588512
+2026-12-03T23:18:58+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15356888 swap_free_kib=16588336
+2026-12-03T23:19:03+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15357148 swap_free_kib=16588336
+2026-12-03T23:19:09+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15340692 swap_free_kib=16588324
+2026-12-03T23:19:15+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15337848 swap_free_kib=16588324
+2026-12-03T23:19:20+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15319676 swap_free_kib=16588324
+2026-12-03T23:19:26+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15361416 swap_free_kib=16588324
+2026-12-03T23:19:32+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15324576 swap_free_kib=16588324
+2026-12-03T23:19:37+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15343944 swap_free_kib=16588324
+2026-12-03T23:19:43+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15325160 swap_free_kib=16588324
+2026-12-03T23:19:48+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15325632 swap_free_kib=16588324
+2026-12-03T23:19:54+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15336616 swap_free_kib=16588324
+2026-12-03T23:19:59+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15351616 swap_free_kib=16588324
+2026-12-03T23:20:05+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15329108 swap_free_kib=16588324
+2026-12-03T23:20:11+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15345708 swap_free_kib=16588324
+2026-12-03T23:20:16+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15328984 swap_free_kib=16588324
+2026-12-03T23:20:22+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15339564 swap_free_kib=16588324
+2026-12-03T23:20:27+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15335084 swap_free_kib=16588324
+2026-12-03T23:20:33+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15331456 swap_free_kib=16588260
+2026-12-03T23:20:39+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15321388 swap_free_kib=16588260
+2026-12-03T23:20:44+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15342656 swap_free_kib=16588260
+2026-12-03T23:20:50+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15346052 swap_free_kib=16588260
+2026-12-03T23:20:55+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15331280 swap_free_kib=16588260
+2026-12-03T23:21:01+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15341608 swap_free_kib=16588260
+2026-12-03T23:21:07+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15338220 swap_free_kib=16588260
+2026-12-03T23:21:12+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15330156 swap_free_kib=16588140
+2026-12-03T23:21:18+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15350584 swap_free_kib=16588132
+2026-12-03T23:21:23+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15329652 swap_free_kib=16588132
+2026-12-03T23:21:29+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15283524 swap_free_kib=16588132
+2026-12-03T23:21:35+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15315016 swap_free_kib=16588132
+2026-12-03T23:21:40+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15346532 swap_free_kib=16588132
+2026-12-03T23:21:46+05:30 core={"ok":true,"mode":"text","switching":null} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=15306564 swap_free_kib=16588132
+2026-12-03T23:21:51+05:30 core={"ok":true,"mode":"text","switching":"content"} engine=/ks-qwen3.8-flash-hibana-fast running 2026-12-03T17:39:06.435740286Z 0001-01-01T00:00:00Z 0 false available_kib=16779584 swap_free_kib=16588192
+2026-12-03T23:21:57+05:30 core={"ok":true,"mode":"text","switching":"content"} engine=absent available_kib=124168568 swap_free_kib=16588948
+2026-12-03T23:27:32+05:30
+{"ok":true,"mode":"content","switching":null}
+ks-comfyui-comfy Up 25 seconds
+ks-fish-drama-3-speech Up 5 minutes
+MemAvailable:   68529120 kB

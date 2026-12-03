@@ -17,13 +17,17 @@ and tested limits.
 | content (default) | fish-drama-3:speech + comfyui:comfy | 60 + 50 = 110 GiB |
 | text | qwen3.8-flash:vllm-salient | 100 GiB |
 
-The experimental `qwen3.8-flash:hibana-fast` recipe (110 GiB provisional admission budget, four slots)
-is staged for a sequential comparison against Salient. It uses a separate RadixArk checkpoint and
+The experimental `qwen3.8-flash:hibana-fast` recipe (110 GiB admission budget, four slots)
+completed a sequential comparison against Salient. It uses a separate RadixArk checkpoint and
 calibrated 3-bit copies. The checked-in `text` mode selects Salient. See the
 [Flash-Next recipe README](../recipes/qwen3.8-flash/README.md) for the pins and trial status.
 Experimental image `karspark/hibana:1.4.0-r3` compiles its FlashInfer kernels from the pinned CUDA
-sources on first use. The upstream prebuilt kernel wheel timed out during transfers. The first-load
-compile time is measured separately from steady-state decode.
+sources on first use. The upstream prebuilt kernel wheel timed out during transfers. First-load timing
+includes compilation and warmup and is recorded separately from decode speed.
+The [December 3 trial](../recipes/qwen3.8-flash/bench/2026-12-03-hibana-paired/SUMMARY.md) measured
+339.6 s first load, 147.3 tok/s single-client greedy decode and 241.8 tok/s aggregate at four clients.
+Both recipes passed all scored checks. The sampled technical-prose regression and missing Responses
+endpoint keep Hibana experimental.
 
 These are admission budgets with matching media container RAM limits, not measured CUDA ceilings.
 Every media workload shares one GPU reservation. Core frees the idle ComfyUI family before fresh Fish
@@ -130,6 +134,9 @@ no claim is made that only the current image tags remain on the box.
 |---|---|---|---|
 | `bodhan-ai/indic-transcribe-core@e083ab7d` | `~/models/audio/indic-transcribe-core` | 4.89 GB selected files | `comfyui:comfy` transcription worker |
 | `nvidia/Qwen3.8-Flash-Next-NVFP4@fc694b54` | `~/models/llm/qwen3.8-flash-next-nvfp4` | 132.7 GB | `qwen3.8-flash:vllm-salient` |
+| `RadixArk/Qwen3.8-Flash-Next-NVFP4@7b719225` | `~/models/llm/qwen3.8-flash-next-hibana-base` | 135.25 GB | `qwen3.8-flash:hibana-fast` |
+| `yemara/Qwen3.8-Flash-Next-NVFP4-sharar-w3-qad@5c4c62a6` | `~/models/llm/qwen3.8-flash-next-hibana-w3` | 50.91 GB | `qwen3.8-flash:hibana-fast` |
+| `prestonlogan/Qwen3.8-Flash-Next-MTP-Draft-Head@cd86f877` | `~/models/llm/qwen3.8-flash-next-hibana-draft` | 1.21 GB | `qwen3.8-flash:hibana-fast` (verified and converted to safetensors) |
 | `Qwen/Qwen3-0.6B@c1899de2` | `~/models/llm/qwen3-0.6b` | 1.5 GB | `qwen3-0.6b:vllm` |
 | `unsloth/Qwen3.8-27B-NVFP4@f0b7c9e7` | `~/models/llm/qwen3.8-27b-nvfp4` | 23.4 GB | `qwen3.8-27b:vllm` (downloaded 2026-10-23) |
 | `nvidia/Muse-Glimmer-30B-NVFP4@47818374` + `meta-models/Muse-Glimmer-30B-assistant@c676cce9` | `~/models/llm/muse-glimmer-30b-{nvfp4,assistant}` | 24 + 4.8 GB | `muse-glimmer-30b:vllm-dflash` (downloaded 2026-10-23) |

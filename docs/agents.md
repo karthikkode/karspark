@@ -101,6 +101,9 @@ Use `status`, `queue`, `get_job`, `list_jobs`, `job_events`, `list_models` and `
   speaker similarity ~2.4 s for 3 takes and ~40 s for 435 takes (2.2 h of audio) in one job.
   Load/cooling waits are additional. See [content-validation.md](content-validation.md) for exact
   runtimes, memory peaks, tested sizes and limitations before estimating a project.
+- In the [December Flash-Next trial](../recipes/qwen3.8-flash/bench/2026-12-03-hibana-paired/SUMMARY.md),
+  Salient decoded at a median 58.4 tok/s on one greedy client. The trial includes raw Hibana results
+  using the same prompts and settings.
 
 ## Errors and pauses
 
