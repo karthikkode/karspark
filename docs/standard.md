@@ -110,6 +110,11 @@ Only in `~/scratch/<date>-<topic>/`. When one works, promote it through the chec
 delete the folder. Never run anything that holds the Docker socket (core, test configs) against the box
 without proving read-only first that it won't touch live engines (see lessons.md).
 
+The Flash-Next [Hibana trial](../recipes/qwen3.8-flash/README.md) stages two validated config trees from
+the repo and deploys them through `scripts/deploy.sh --config-root`. This changes only the recipe selected
+by the existing `text` mode during the trial. Core handles each transition, and the runner verifies and
+restores the baseline config and prior mode.
+
 ## Two-mode content release
 
 The active presets are content (Fish + ComfyUI, default) and text (Flash-Next). Inactive recipes may be

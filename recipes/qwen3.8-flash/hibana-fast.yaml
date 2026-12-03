@@ -1,0 +1,19 @@
+# Experimental. The checked-in text mode continues to use vllm-salient.
+kind: text
+capabilities: [text]
+models: [qwen3.8-flash]
+served_name: qwen3.8-flash
+port: 10012
+memory_gib: 110          # provisional admission budget, to validate on the Spark
+slots: 4
+load_timeout_s: 1800
+stop_timeout_s: 60
+run: |
+  --gpus all --ipc host --ulimit memlock=-1:-1 --ulimit stack=67108864:67108864
+  -p 127.0.0.1:${PORT}:8000
+  -v ${models}/llm/qwen3.8-flash-next-hibana-base:/model/base:ro
+  -v ${models}/llm/qwen3.8-flash-next-hibana-w3:/model/w3:ro
+  -v ${models}/llm/qwen3.8-flash-next-hibana-draft:/model/draft:ro
+  -v ${engines}/hibana/cache:/root/.cache
+  -e HF_HUB_OFFLINE=1
+  karspark/hibana:1.4.0-r1

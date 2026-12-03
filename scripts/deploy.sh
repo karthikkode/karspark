@@ -4,7 +4,8 @@
 # ~/core/config. Restarting core does not unload models: engines run detached and core adopts them, except an
 # engine whose recipe changed, which reloads.
 #
-#   scripts/deploy.sh [--cutover] [--validate-content] [ssh-host]      default host: spark
+#   scripts/deploy.sh [--cutover] [--validate-content] [--config-root DIR] [ssh-host]
+# --config-root: validate and install a staged config/ and recipes/ tree for an idle trial.
 # --validate-content: deploy the unmeasured candidate specifically for approved co-resident validation.
 # Normal deployment refuses a content profile not yet marked memory-validated in config/modes.yaml.
 #
@@ -12,12 +13,14 @@
 # started (Flash-Next reloads, ~6 min), so deploy refuses to do it without this flag.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+CONFIG_ROOT="$ROOT"
 CUTOVER=0
 VALIDATE_CONTENT=0
 while [[ "${1:-}" == --* ]]; do
   case "$1" in
     --cutover) CUTOVER=1 ;;
     --validate-content) VALIDATE_CONTENT=1 ;;
+    --config-root) CONFIG_ROOT="$(cd "${2:?--config-root needs a directory}" && pwd)"; shift ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
   shift
@@ -27,9 +30,9 @@ IMAGE="$(sed -n 's/^.*\(karspark\/core:[^ ]*\).*$/\1/p' "$ROOT/core/karspark-cor
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 
 echo "== validate config"
-(cd "$ROOT/core" && uv run --quiet python -m karspark.config "$ROOT")
+(cd "$ROOT/core" && uv run --quiet python -m karspark.config "$CONFIG_ROOT")
 
-if ! (cd "$ROOT/core" && uv run --quiet python -c 'import sys,yaml; sys.exit(0 if yaml.safe_load(open("../config/modes.yaml")).get("content_memory_validated") is True else 1)'); then
+if ! (cd "$ROOT/core" && uv run --quiet python -c 'import sys,yaml; sys.exit(0 if yaml.safe_load(open(sys.argv[1])).get("content_memory_validated") is True else 1)' "$CONFIG_ROOT/config/modes.yaml"); then
   if (( ! VALIDATE_CONTENT )); then
     echo "content memory profile is not validated; normal deployment refused before any remote changes." >&2
     echo "After owner approval, use --validate-content for measurement, then record results before normal use." >&2
@@ -84,9 +87,14 @@ ssh "$HOST" 'test -s ~/core/env || { umask 077; {
 
 echo "== config -> ~/core/config"
 mkdir -p "$TMP/config"
-(cd "$ROOT" && tar -cf - config $(ls recipes/*/*.yaml)) | tar -C "$TMP/config" -xf -
+(cd "$CONFIG_ROOT" && tar -cf - config recipes/*/*.yaml) | tar -C "$TMP/config" -xf -
 ssh "$HOST" 'rm -rf ~/core/config.new && mkdir -p ~/core/config.new'
 tar -C "$TMP/config" -cf - . | ssh "$HOST" 'tar -C ~/core/config.new -xf -'
+if [[ "$CONFIG_ROOT" != "$ROOT" ]]; then
+  echo "== check trial is idle"
+  ssh "$HOST" "sed -n 's/^KARSPARK_API_KEY=/Authorization: Bearer /p' ~/core/env | curl -fsS -m 10 -H @- http://127.0.0.1:8080/v1/status" |
+    python3 -c 'import json,sys; s=json.load(sys.stdin); m=s["mode"]; busy=s["running_jobs"] or s["text_streams"] or s["queued"]["total"] or m["switching"] or m["pending"] or m["text_grace"]; sys.exit("core is busy; staged configuration was not installed" if busy else 0)'
+fi
 CHANGED=$(ssh "$HOST" 'if diff -rq ~/core/config.new ~/core/config >/dev/null 2>&1; then rm -rf ~/core/config.new; echo 0;
   else rm -rf ~/core/config && mv ~/core/config.new ~/core/config; echo 1; fi')
 (( CHANGED )) && echo "   config updated" || echo "   config unchanged"

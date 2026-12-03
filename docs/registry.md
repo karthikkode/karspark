@@ -17,6 +17,11 @@ and tested limits.
 | content (default) | fish-drama-3:speech + comfyui:comfy | 60 + 50 = 110 GiB |
 | text | qwen3.8-flash:vllm-salient | 100 GiB |
 
+The experimental `qwen3.8-flash:hibana-fast` recipe (110 GiB provisional admission budget, four slots)
+is staged for a sequential comparison against Salient. It uses a separate RadixArk checkpoint and
+calibrated 3-bit copies. The checked-in `text` mode selects Salient. See the
+[Flash-Next recipe README](../recipes/qwen3.8-flash/README.md) for the pins and trial status.
+
 These are admission budgets with matching media container RAM limits, not measured CUDA ceilings.
 Every media workload shares one GPU reservation. Core frees the idle ComfyUI family before fresh Fish
 inference and waits for 60 GiB available whole-box memory; Fish releases transient allocations between

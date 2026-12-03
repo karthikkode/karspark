@@ -12,6 +12,31 @@
 | id | engine | memory | notes |
 |---|---|---|---|
 | `qwen3.8-flash:vllm-salient` (model **`qwen3.8-flash`**, mode `text`, port 10011) | [vllm-salient](../../engines/vllm-salient/README.md) build 2026-10-14-77154ca6 | ~100 GiB (0.80 util, 112g cap). Runs alone | MTP up to 6 drafts with a confidence stop (3 under load), FP8 KV, prefix caching, `qwen3_xml` tools, `qwen3` reasoning, thinking **off** by default, max 6 concurrent sequences |
+| `qwen3.8-flash:hibana-fast` (experimental, port 10012) | `karspark/hibana:1.4.0-r1` | 110 GiB provisional admission budget. Runs alone | 3-bit experts, FP8 trunk, distilled MTP, four slots, 262K context. Needs live validation. |
+
+### Hibana weight pins
+
+| Source | Destination under `~/models/llm/` | Size |
+|---|---|---|
+| `RadixArk/Qwen3.8-Flash-Next-NVFP4@7b719225242aacd3dbd3f9407468c2ee9a9d2594` | `qwen3.8-flash-next-hibana-base` | 135.2 GB |
+| `yemara/Qwen3.8-Flash-Next-NVFP4-sharar-w3-qad@5c4c62a62853caebea8cedda7fbed952efa1effe` | `qwen3.8-flash-next-hibana-w3` | 50.9 GB |
+| `prestonlogan/Qwen3.8-Flash-Next-MTP-Draft-Head@cd86f87746e3bd7a44404a5e12e541646cff82c5` | `qwen3.8-flash-next-hibana-draft` | 1.2 GB |
+
+The experimental recipe is available for an approved trial in the existing `text` mode. Karspark's
+normal `text` configuration selects Salient. Hibana serves OpenAI Chat Completions and Anthropic
+Messages. Clients using `/v1/responses` require Salient.
+
+Build with `scripts/build-images.sh --hibana`. Fetch the three pins with `scripts/fetch-model.sh`.
+Run `scripts/convert-weights.sh` with the `tensors` check on both draft `.pt` files, writing
+`mtp-t35-overlap-body.safetensors` and `mtp-t35-overlap-w3exp.safetensors` in the draft directory.
+See the [engine README](../../engines/hibana/README.md) for the upstream patch stack and launch settings.
+
+For an approved live benchmark, stage configs with
+`scripts/hibana-trial.sh prepare <deployed-git-ref> <new-bundle-dir>`. Run
+`scripts/hibana-trial.sh run <bundle-dir> spark -- bench/flash-next/run.sh <result-dir>` to benchmark
+each recipe through core and restore the prior config and mode. The bundle records engine identity,
+load times and resource snapshots. The [benchmark README](../../bench/flash-next/README.md) describes
+the requests, grading, and raw result files.
 
 ## Using it
 

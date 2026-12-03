@@ -11,6 +11,8 @@ the contract, [api.md](api.md) for HTTP, [mcp.md](mcp.md) for tools.
   layers, upscaling, background removal, depth and inpainting use one shared GPU slot.
 - **Text is for the owner:** `text` and `qwen3.8-flash` both select Flash-Next and require an owner/coding
   permission. Ordinary project keys receive 403. Plan and inspect results with your own model.
+  The owner may temporarily select Hibana for a [Flash-Next trial](../recipes/qwen3.8-flash/README.md).
+  The normal text recipe and the `/v1/responses` route use Salient.
 - An authorised text request gives content five minutes to continue, then core pauses ComfyUI at a safe
   boundary or finishes Fish's chunk and switches. Content jobs wait during text and resume automatically
   after the 30-minute text idle hold. An owner may explicitly change modes sooner.

@@ -7,6 +7,10 @@ Core has two active modes, configured in `config/modes.yaml`:
 | `content` (default) | `fish-drama-3:speech` + `comfyui:comfy` | narration, English/Telugu transcription, speaker similarity, images, LTX-2.5 video, layers, upscaling and utilities |
 | `text` | `qwen3.8-flash:vllm-salient` | owner-authorised Flash-Next requests |
 
+An approved [Hibana trial](../recipes/qwen3.8-flash/README.md) can temporarily select the experimental
+recipe in `text`. The trial runs one text engine at a time, then restores the measured Salient profile
+and prior mode. Use Chat Completions for the matched benchmark. Hibana has no Responses API route.
+
 Content starts on a cold boot. A core restart adopts healthy engines and preserves the active mode; it
 reattaches surviving media before dispatching new work. Fish and ComfyUI stay resident in content, but
 share **one media GPU execution reservation**, including utilities and family loading. ComfyUI holds

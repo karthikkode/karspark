@@ -1,9 +1,19 @@
 #!/usr/bin/env bash
-# Build every karspark/* image on the Spark from its Dockerfile in this repo (skips ones already present).
-#   scripts/build-images.sh [--force] [ssh-host]
+# Build the deployment images on the Spark from this repo (skips ones already present).
+#   scripts/build-images.sh [--force] [--hibana] [ssh-host]
+# --hibana builds just the experimental Flash-Next image.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-FORCE=0; [ "${1:-}" = "--force" ] && { FORCE=1; shift; }
+FORCE=0
+HIBANA=0
+while [[ "${1:-}" == --* ]]; do
+  case "$1" in
+    --force) FORCE=1 ;;
+    --hibana) HIBANA=1 ;;
+    *) echo "unknown option: $1" >&2; exit 2 ;;
+  esac
+  shift
+done
 HOST="${1:-spark}"
 
 # Inputs that must not be downloaded from the Spark (GitHub crawls at ~30 KB/s there): fetch on the laptop.
@@ -64,6 +74,23 @@ prefetch_fish_drama3() {
     "$top"pyproject.toml "$top"uv.lock "$top"README.md "$top"fish_speech "$top"tools
 }
 
+prefetch_hibana() {
+  local dir="$ROOT/engines/hibana/.dl" repo name sha archive top
+  mkdir -p "$dir"
+  while read -r repo name sha; do
+    archive="$dir/$name-$sha.tar.gz"
+    if [ ! -s "$archive" ]; then
+      curl --retry 2 -fsSL -o "$archive.part" "https://codeload.github.com/$repo/tar.gz/$sha"
+      mv "$archive.part" "$archive"
+    fi
+    top=$(tar -tzf "$archive" | sed -n '1p')
+    [ "$top" = "${repo##*/}-$sha/" ] || { echo "unexpected $name source revision" >&2; exit 1; }
+  done <<'PINS'
+sharar-project/hibana hibana d474b74d5a892b2cd1cc8fc50cb17946e2a539bb
+prestonlogan/Qwen3.8-Flash-Next-Single-DGX-Spark-Ultrafast ultrafast cb6380455a368ba9d68faea9a3582fa046fa5f5d
+PINS
+}
+
 # tag | build context | prefetch fn | build args
 IMAGES=(
   "karspark/hf-cli:2.2.0-xet1.7.0|engines/hf-cli||"
@@ -73,6 +100,9 @@ IMAGES=(
   "karspark/fish-drama-3:3.0.0-r14|engines/fish-drama-3|prefetch_fish_drama3|"
   "karspark/vllm-salient:2026-10-14-77154ca6|engines/vllm-salient/upstream||BASE=vllm/vllm-openai@sha256:a7deff2c216def98c193352aca50fb03a2ee29231355b3033dc3789009f6d23e"
 )
+if (( HIBANA )); then
+  IMAGES=("karspark/hibana:1.4.0-r1|engines/hibana|prefetch_hibana|")
+fi
 for line in "${IMAGES[@]}"; do
   IFS='|' read -r tag ctx pre args <<<"$line"
   if (( ! FORCE )) && ssh "$HOST" "docker image inspect $tag >/dev/null 2>&1"; then echo "have  $tag"; continue; fi

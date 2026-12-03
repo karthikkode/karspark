@@ -9,6 +9,8 @@ model-written code to grade answers, so it never runs on the host.
   streams for total throughput, and adds a long-prefill needle test.
 - `planner/`: the creative-planner bake-off (prompts, shot plans, long-form, multi-turn tool calls). See
   [planner/README.md](planner/README.md) and `scripts/bakeoff.sh`.
+- `flash-next/`: the matched [Salient and Hibana bake-off](flash-next/README.md) with raw paired speeds,
+  scored responses, and mixed-context batches.
 - `sitecustomize.py` adds the karspark API key to its requests. `run.sh` is the sequence.
 - Caveat inherited from upstream: the `summary` category reads `bench-docs/*`, which upstream doesn't
   publish, so those 5 prompts summarize a placeholder. Compare recipes on the other 35.
