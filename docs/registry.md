@@ -21,9 +21,9 @@ The experimental `qwen3.8-flash:hibana-fast` recipe (110 GiB provisional admissi
 is staged for a sequential comparison against Salient. It uses a separate RadixArk checkpoint and
 calibrated 3-bit copies. The checked-in `text` mode selects Salient. See the
 [Flash-Next recipe README](../recipes/qwen3.8-flash/README.md) for the pins and trial status.
-The experimental `karspark/hibana:1.4.0-r2` build stages the lockfile's FlashInfer JIT wheel locally
-and verifies its SHA-256 after the Spark's direct downloads timed out. The remaining locked dependencies
-can populate the Spark build cache during that transfer.
+Experimental image `karspark/hibana:1.4.0-r3` compiles its FlashInfer kernels from the pinned CUDA
+sources on first use. The upstream prebuilt kernel wheel timed out during transfers. The first-load
+compile time is measured separately from steady-state decode.
 
 These are admission budgets with matching media container RAM limits, not measured CUDA ceilings.
 Every media workload shares one GPU reservation. Core frees the idle ComfyUI family before fresh Fish

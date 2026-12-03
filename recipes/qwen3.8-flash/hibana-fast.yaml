@@ -16,4 +16,4 @@ run: |
   -v ${models}/llm/qwen3.8-flash-next-hibana-draft:/model/draft:ro
   -v ${engines}/hibana/cache:/root/.cache
   -e HF_HUB_OFFLINE=1
-  karspark/hibana:1.4.0-r2
+  karspark/hibana:1.4.0-r3

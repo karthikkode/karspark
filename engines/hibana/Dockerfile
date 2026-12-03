@@ -20,13 +20,6 @@ RUN --mount=type=cache,id=karspark-hibana-uv,target=/root/.cache/uv,sharing=lock
 
 FROM hibana-deps
 
-# The Spark's build network timed out fetching this wheel. Use the exact artifact and hash from uv.lock.
-RUN --mount=type=bind,source=.dl,target=/mnt/hibana-build,readonly \
-    wheel=/mnt/hibana-build/flashinfer_jit_cache-0.6.17+cu130-cp39-abi3-manylinux_2_28_aarch64.whl \
-    && printf '%s  %s\n' 889c1a1c98a22881035c2508d458f1552750151e37b70ea6f578c54816f0b4b1 "$wheel" | sha256sum --check --strict - \
-    && uv pip install --no-cache --offline --no-deps --python .venv/bin/python "$wheel" \
-    && .venv/bin/python -c "from importlib.metadata import version; assert version('flashinfer-jit-cache') == '0.6.17+cu130'"
-
 COPY .dl/ultrafast-${ULTRAFAST_COMMIT}.tar.gz /tmp/ultrafast.tar.gz
 RUN prefix="Qwen3.8-Flash-Next-Single-DGX-Spark-Ultrafast-${ULTRAFAST_COMMIT}" \
     && mkdir -p /opt/ultrafast \
@@ -43,7 +36,8 @@ RUN for patch in /opt/ultrafast/patches/[0-9]*.patch /opt/karspark/patches/*.pat
     && grep -q 'HIBANA_MTP_WEIGHTS=.*\.safetensors' /opt/ultrafast/tools/serve.sh \
     && grep -q 'HIBANA_MTP_W3_EXPERTS_PATH=.*\.safetensors' /opt/ultrafast/tools/serve.sh
 
-ENV PATH=/opt/hibana/.venv/bin:/usr/local/cuda/bin:$PATH CUDA_HOME=/usr/local/cuda TRITON_CACHE_DIR=/root/.cache/triton
+# Limit concurrent compiler processes while model weights occupy unified memory.
+ENV PATH=/opt/hibana/.venv/bin:/usr/local/cuda/bin:$PATH CUDA_HOME=/usr/local/cuda TRITON_CACHE_DIR=/root/.cache/triton MAX_JOBS=2
 RUN hibana --help >/dev/null \
     && python -m compileall -q hibana \
     && python /opt/ultrafast/patches/test_0001_tool_args_anyof.py \

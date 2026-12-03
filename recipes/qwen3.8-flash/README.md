@@ -12,7 +12,7 @@
 | id | engine | memory | notes |
 |---|---|---|---|
 | `qwen3.8-flash:vllm-salient` (model **`qwen3.8-flash`**, mode `text`, port 10011) | [vllm-salient](../../engines/vllm-salient/README.md) build 2026-10-14-77154ca6 | ~100 GiB (0.80 util, 112g cap). Runs alone | MTP up to 6 drafts with a confidence stop (3 under load), FP8 KV, prefix caching, `qwen3_xml` tools, `qwen3` reasoning, thinking **off** by default, max 6 concurrent sequences |
-| `qwen3.8-flash:hibana-fast` (experimental, port 10012) | `karspark/hibana:1.4.0-r2` | 110 GiB provisional admission budget. Runs alone | 3-bit experts, FP8 trunk, distilled MTP, four slots, 262K context. Needs live validation. |
+| `qwen3.8-flash:hibana-fast` (experimental, port 10012) | `karspark/hibana:1.4.0-r3` | 110 GiB provisional admission budget. Runs alone | 3-bit experts, FP8 trunk, distilled MTP, four slots, 262K context. Needs live validation. |
 
 ### Hibana weight pins
 
@@ -26,8 +26,8 @@ The experimental recipe is available for an approved trial in the existing `text
 normal `text` configuration selects Salient. Hibana serves OpenAI Chat Completions and Anthropic
 Messages. Clients using `/v1/responses` require Salient.
 
-Build with `scripts/build-images.sh --hibana`. The optional `--hibana-deps` stage prepares the locked
-dependency cache during the FlashInfer wheel transfer. Fetch the three pins with `scripts/fetch-model.sh`.
+Build with `scripts/build-images.sh --hibana`. Hibana compiles the required FlashInfer kernels on first
+use and reuses them from the persistent engine cache. Fetch the three pins with `scripts/fetch-model.sh`.
 Run `scripts/convert-weights.sh` with the `tensors` check on both draft `.pt` files, writing
 `mtp-t35-overlap-body.safetensors` and `mtp-t35-overlap-w3exp.safetensors` in the draft directory.
 See the [engine README](../../engines/hibana/README.md) for the upstream patch stack and launch settings.

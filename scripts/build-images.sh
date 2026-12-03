@@ -91,27 +91,6 @@ prefetch_hibana() {
 sharar-project/hibana hibana d474b74d5a892b2cd1cc8fc50cb17946e2a539bb
 prestonlogan/Qwen3.8-Flash-Next-Single-DGX-Spark-Ultrafast ultrafast cb6380455a368ba9d68faea9a3582fa046fa5f5d
 PINS
-
-  (( ! HIBANA_DEPS )) || return 0
-
-  # uv's locked GitHub release download repeatedly timed out on the Spark. Keep partial bytes on the
-  # laptop and verify the exact locked wheel before sending the build context.
-  local wheel=flashinfer_jit_cache-0.6.17+cu130-cp39-abi3-manylinux_2_28_aarch64.whl
-  local digest=889c1a1c98a22881035c2508d458f1552750151e37b70ea6f578c54816f0b4b1
-  if [ ! -s "$dir/$wheel" ]; then
-    local attempt
-    for attempt in 1 2 3 4; do
-      if curl --fail --location --silent --show-error --continue-at - --connect-timeout 20 \
-        --speed-limit 16384 --speed-time 120 --output "$dir/$wheel.part" \
-        "https://github.com/flashinfer-ai/flashinfer/releases/download/v0.6.17/$wheel"; then
-        break
-      fi
-      [ "$attempt" != 4 ] || { echo "could not fetch the locked FlashInfer wheel" >&2; exit 1; }
-    done
-    printf '%s  %s\n' "$digest" "$dir/$wheel.part" | sha256sum --check --status
-    mv "$dir/$wheel.part" "$dir/$wheel"
-  fi
-  printf '%s  %s\n' "$digest" "$dir/$wheel" | sha256sum --check --status
 }
 
 # tag | build context | prefetch fn | build args
@@ -124,7 +103,7 @@ IMAGES=(
   "karspark/vllm-salient:2026-10-14-77154ca6|engines/vllm-salient/upstream||BASE=vllm/vllm-openai@sha256:a7deff2c216def98c193352aca50fb03a2ee29231355b3033dc3789009f6d23e"
 )
 if (( HIBANA )); then
-  IMAGES=("karspark/hibana:1.4.0-r2|engines/hibana|prefetch_hibana|")
+  IMAGES=("karspark/hibana:1.4.0-r3|engines/hibana|prefetch_hibana|")
 fi
 for line in "${IMAGES[@]}"; do
   IFS='|' read -r tag ctx pre args <<<"$line"
@@ -135,9 +114,11 @@ for line in "${IMAGES[@]}"; do
   # Build from a directory on the Spark: a context streamed over ssh stdin stalls BuildKit's session.
   dir="scratch/.build-$(echo "$tag" | tr ':/' '__')"
   tar_options=()
+  if (( HIBANA )); then
+    tar_options+=(--exclude='*.whl' --exclude='*.whl.part')
+  fi
   if (( HIBANA_DEPS )); then
     dir+="-deps"
-    tar_options+=(--exclude='*.whl' --exclude='*.whl.part')
   fi
   ssh "$HOST" "rm -rf ~/$dir && mkdir -p ~/$dir"
   tar -C "$ROOT/$ctx" --exclude=.venv --exclude=__pycache__ --exclude=.pytest_cache --exclude=tests \
