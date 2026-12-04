@@ -18,4 +18,15 @@ Each mount retains its `HF_REVISION` receipt. The launcher creates a container-l
 
 `scripts/build-images.sh --hibana-deps` fills the locked dependency cache. A full `scripts/build-images.sh --hibana` reuses that stage.
 
+`scripts/build-images.sh --hibana-nvfp4-cache` fills the `fused_moe_120` kernel cache from the hybrid
+image in a CPU-only container. It reuses partial object files in the shared FlashInfer build directory.
+Run it with the hybrid stopped and at least 54 GiB of available host memory. The serving image uses
+the same FlashInfer version, architecture and kernel cache mount.
+
 The [December 3 Spark trial](../../recipes/qwen3.8-flash/bench/2026-12-03-hibana-paired/SUMMARY.md) reached readiness in 339.6 s on the first launch with local JIT. The run completed 48 speed requests and 30 scored checks.
+
+## NVFP4 routed experts
+
+`scripts/build-images.sh --hibana-nvfp4` builds the separate `karspark/hibana-nvfp4:1.4.0-r1` image for `qwen3.8-flash:hibana-nvfp4`. It uses the same model mounts, offline launcher, and JIT cache. `HIBANA_FLASHNEXT_EXPERTS=nvfp4` selects the RadixArk routed expert weights while the `fast` profile retains W3 trunk and output projections for decode and the distilled MTP draft. The routed weight change adds about 17.2 GiB of resident memory. The trial image permits one request at a time and caps prompt plus output at 65,536 tokens. Load time, memory headroom and throughput need Spark measurements. [Pinned model loader](https://github.com/sharar-project/hibana/blob/d474b74d5a892b2cd1cc8fc50cb17946e2a539bb/hibana/model/flashnext/model.py#L97-L110) · [Weight sizing](https://github.com/sharar-project/hibana/blob/d474b74d5a892b2cd1cc8fc50cb17946e2a539bb/docs/w3-calibration.md#routed-experts-flash-next)
+
+The NVFP4 stage inherits the split-K attention fix and adds both upstream routed-expert fixes. Budgeted CUDA graph routing fills unused expert slots with distinct IDs in real and padded rows, which avoids NaNs in FlashInfer NVFP4 MoE. [Distinct-expert fix](https://github.com/sharar-project/hibana/commit/df5c1c2043c422b0177e1c1b686dab13c0d909c3) · [Padded-row fix](https://github.com/sharar-project/hibana/commit/615f2a5c0251fd38ca576b99d92281d79a1f1ef1)

@@ -110,10 +110,10 @@ Only in `~/scratch/<date>-<topic>/`. When one works, promote it through the chec
 delete the folder. Never run anything that holds the Docker socket (core, test configs) against the box
 without proving read-only first that it won't touch live engines (see lessons.md).
 
-The Flash-Next [Hibana trial](../recipes/qwen3.8-flash/README.md) stages two validated config trees from
-the repo and deploys them through `scripts/deploy.sh --config-root`. This changes only the recipe selected
-by the existing `text` mode during the trial. Core handles each transition, and the runner verifies and
-restores the baseline config and prior mode.
+The Flash-Next [Hibana trial](../recipes/qwen3.8-flash/README.md) stages a baseline and one config per
+trial from the repo and deploys them through `scripts/deploy.sh --config-root`. Each trial selects its
+candidate in the existing `text` mode and keeps the other recipes registered so core can stop their
+containers during transitions. The runner verifies and restores the baseline config and prior mode.
 
 ## Two-mode content release
 

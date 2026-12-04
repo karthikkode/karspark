@@ -1,31 +1,72 @@
 #!/usr/bin/env bash
-# Stage the two Flash-Next configurations locally, then run a paired trial with core owning both engines.
+# Stage Flash-Next configurations locally and benchmark them sequentially through core.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SALIENT=qwen3.8-flash:vllm-salient
 HIBANA=qwen3.8-flash:hibana-fast
-RECIPE=recipes/qwen3.8-flash/hibana-fast.yaml
+HYBRID=qwen3.8-flash:hibana-nvfp4
 
 usage() {
   printf '%s\n' 'Usage:' \
-    '  scripts/hibana-trial.sh prepare <deployed-git-ref> <new-bundle-dir>' \
+    '  scripts/hibana-trial.sh prepare <deployed-git-ref> <new-bundle-dir> [hibana-fast|hibana-nvfp4 ...]' \
     '  scripts/hibana-trial.sh run <bundle-dir> <ssh-host> -- <benchmark-command> [args...]' \
+    '  scripts/hibana-trial.sh run-candidates <bundle-dir> <ssh-host> -- <benchmark-command> [args...]' \
     '  scripts/hibana-trial.sh restore <bundle-dir> <ssh-host>' >&2
   exit 2
 }
 
+load_variants() {
+  local variant previous
+  VARIANTS=()
+  for variant in "$@"; do
+    case "$variant" in
+      hibana-fast|hibana-nvfp4) ;;
+      *) usage ;;
+    esac
+    for previous in "${VARIANTS[@]}"; do
+      if [[ "$previous" == "qwen3.8-flash:$variant" ]]; then
+        echo "duplicate trial variant: $variant" >&2
+        return 1
+      fi
+    done
+    VARIANTS+=("qwen3.8-flash:$variant")
+  done
+}
+
+trial_dir() {
+  local bundle="$1" index="$2"
+  if (( index == 0 )); then
+    printf '%s/trial\n' "$bundle"
+  else
+    printf '%s/trial-%s\n' "$bundle" "${VARIANTS[index]#*:}"
+  fi
+}
+
 prepare() {
-  local revision="$1" bundle="$2" recipe_files=()
+  local revision="$1" bundle="$2" recipe_files=() trial recipe index
+  shift 2
+  (( $# )) || set -- "${HIBANA#*:}"
+  load_variants "$@"
   revision=$(git -C "$ROOT" rev-parse --verify "$revision^{commit}")
-  test -f "$ROOT/$RECIPE"
+  for recipe in "${VARIANTS[@]}"; do
+    test -f "$ROOT/recipes/${recipe/:/\/}.yaml"
+  done
   mapfile -t recipe_files < <(git -C "$ROOT" ls-tree -r --name-only "$revision" -- recipes |
     rg '^recipes/[^/]+/[^/]+\.yaml$')
   mkdir "$bundle"
   mkdir "$bundle/baseline"
   git -C "$ROOT" archive "$revision" config "${recipe_files[@]}" | tar -C "$bundle/baseline" -xf -
-  cp -a "$bundle/baseline" "$bundle/trial"
-  cp "$ROOT/$RECIPE" "$bundle/trial/$RECIPE"
-  python3 - "$bundle/trial/config/modes.yaml" "$SALIENT" "$HIBANA" <<'PY'
+  printf '%s\n' "$revision" > "$bundle/revision"
+  printf '%s\n' "$@" > "$bundle/variants"
+  (cd "$ROOT/core" && uv run --frozen --quiet python -m karspark.config "$(realpath "$bundle/baseline")")
+  for index in "${!VARIANTS[@]}"; do
+    trial=$(trial_dir "$bundle" "$index")
+    cp -a "$bundle/baseline" "$trial"
+    # A restart must still know the outgoing recipe so core can stop its container.
+    for recipe in "${VARIANTS[@]}"; do
+      cp "$ROOT/recipes/${recipe/:/\/}.yaml" "$trial/recipes/${recipe/:/\/}.yaml"
+    done
+    python3 - "$trial/config/modes.yaml" "$SALIENT" "${VARIANTS[index]}" <<'PY'
 from pathlib import Path
 import sys
 
@@ -36,9 +77,7 @@ if original.splitlines().count(line) != 1:
     sys.exit(f'{path}: expected exactly one mode with {old} as the sole engine')
 path.write_text(original.replace(line, f'    engines: ["{new}"]'))
 PY
-  printf '%s\n' "$revision" > "$bundle/revision"
-  for profile in baseline trial; do
-    (cd "$ROOT/core" && uv run --frozen --quiet python -m karspark.config "$(realpath "$bundle/$profile")")
+    (cd "$ROOT/core" && uv run --frozen --quiet python -m karspark.config "$(realpath "$trial")")
   done
 }
 
@@ -114,7 +153,7 @@ elif operation == 'settled':
         sys.exit(1)
     print(mode['current'])
 elif operation == 'hibana-stopped':
-    if engines[args[0]]['state'] != 'stopped':
+    if any(engines.get(recipe, {}).get('state') != 'stopped' for recipe in args):
         sys.exit(1)
 PY
 
@@ -183,18 +222,20 @@ benchmark() {
 }
 
 restore() {
-  local prior live
+  local prior live digest
   prior=$(cat "$BUNDLE/prior-mode") || return
   [[ "$prior" == content || "$prior" == text ]] || return 1
   live=$(live_digest) || return
-  if [[ "$live" == "$TRIAL_DIGEST" ]]; then
+  for digest in "${TRIAL_DIGESTS[@]}"; do
+    [[ "$live" == "$digest" ]] || continue
     # The baseline config may omit Hibana. Let core stop it while it still owns that recipe.
     switch_to drained content fish-drama-3:speech comfyui:comfy || return
-    wait_status 30 hibana-stopped "$HIBANA" || return
+    wait_status 30 hibana-stopped "${VARIANTS[@]}" || return
     wait_status 600 idle >/dev/null || return
     "$ROOT/scripts/deploy.sh" --config-root "$BUNDLE/baseline" "$HOST" || return
     live=$(live_digest) || return
-  fi
+    break
+  done
   if [[ "$live" != "$BASE_DIGEST" ]]; then
     echo "live config matches neither staged profile; refusing to overwrite it" >&2
     return 1
@@ -219,7 +260,7 @@ finish() {
 }
 
 run() {
-  local live prior image current
+  local live prior image current index trial recipe previous_digest
   if [[ -e "$BUNDLE/prior-mode" ]]; then
     echo "an earlier trial needs restore first: $BUNDLE" >&2
     return 1
@@ -229,53 +270,77 @@ run() {
     echo "live config differs from the staged baseline; nothing was changed" >&2
     return 1
   fi
-  image=$(sed -nE 's/^[[:space:]]*(karspark\/hibana[^[:space:]]*:[^[:space:]]+).*$/\1/p' "$BUNDLE/trial/$RECIPE")
-  if [[ ! "$image" =~ ^karspark/hibana[-a-z0-9]*:[a-zA-Z0-9._-]+$ ]]; then
-    echo "could not identify the Hibana image in $RECIPE" >&2
-    return 1
-  fi
-  remote "docker image inspect $image >/dev/null" || {
-    echo "build $image on the Spark before starting the trial" >&2
-    return 1
-  }
+  for recipe in "${VARIANTS[@]}"; do
+    image=$(sed -nE 's/^[[:space:]]*(karspark\/hibana[^[:space:]]*:[^[:space:]]+).*$/\1/p' "$BUNDLE/trial/recipes/${recipe/:/\/}.yaml")
+    if [[ ! "$image" =~ ^karspark/hibana[-a-z0-9]*:[a-zA-Z0-9._-]+$ ]]; then
+      echo "could not identify the image for $recipe" >&2
+      return 1
+    fi
+    remote "docker image inspect $image >/dev/null" || {
+      echo "build $image on the Spark before starting the trial" >&2
+      return 1
+    }
+    if [[ "$recipe" == "$HYBRID" ]] && ! remote 'test -s ~/engines/hibana/cache/flashinfer/0.6.17/121a/cached_ops/fused_moe_120/fused_moe_120.so'; then
+      echo 'Build the hybrid kernel cache with scripts/build-images.sh --hibana-nvfp4-cache before the trial.' >&2
+      return 1
+    fi
+  done
   prior=$(wait_status 600 idle)
   [[ "$prior" == content || "$prior" == text ]] || return 1
   printf '%s\n' "$prior" > "$BUNDLE/prior-mode"
   trap finish EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM
-  switch_to idle text "$SALIENT"
-  benchmark "$SALIENT" "$@"
-  wait_status 600 idle >/dev/null
-  if [[ "$(live_digest)" != "$BASE_DIGEST" ]]; then
-    echo "live config changed during the Salient benchmark" >&2
-    return 1
+  if [[ "$ACTION" == run ]]; then
+    switch_to idle text "$SALIENT"
+    benchmark "$SALIENT" "$@"
   fi
-  "$ROOT/scripts/deploy.sh" --config-root "$BUNDLE/trial" "$HOST"
-  [[ "$(live_digest)" == "$TRIAL_DIGEST" ]]
-  current=$(wait_status 3900 settled text)
-  if [[ "$current" == text ]]; then
-    observe text "$HIBANA"
-  else
-    switch_to idle text "$HIBANA"
-  fi
-  benchmark "$HIBANA" "$@"
+  previous_digest="$BASE_DIGEST"
+  for index in "${!VARIANTS[@]}"; do
+    recipe=${VARIANTS[index]}
+    trial=$(trial_dir "$BUNDLE" "$index")
+    wait_status 600 idle >/dev/null
+    if [[ "$(live_digest)" != "$previous_digest" ]]; then
+      echo "live config changed during the benchmark" >&2
+      return 1
+    fi
+    "$ROOT/scripts/deploy.sh" --config-root "$trial" "$HOST"
+    [[ "$(live_digest)" == "${TRIAL_DIGESTS[index]}" ]]
+    current=$(wait_status 3900 settled text)
+    if [[ "$current" == text ]]; then
+      observe text "$recipe"
+    else
+      switch_to idle text "$recipe"
+    fi
+    benchmark "$recipe" "$@"
+    previous_digest=${TRIAL_DIGESTS[index]}
+  done
 }
 
 ACTION="${1:-}"
 case "$ACTION" in
-  prepare) [[ $# == 3 ]] || usage; prepare "$2" "$(realpath -m "$3")"; exit ;;
-  run|restore) [[ $# -ge 3 ]] || usage ;;
+  prepare) [[ $# -ge 3 ]] || usage; prepare "$2" "$(realpath -m "$3")" "${@:4}"; exit ;;
+  run|run-candidates|restore) [[ $# -ge 3 ]] || usage ;;
   *) usage ;;
 esac
 BUNDLE="$(realpath "$2")"
 HOST="$3"
 [[ "$HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9_.@-]*$ ]] || usage
 BASE_DIGEST=$(python3 - "$BUNDLE/baseline" <<< "$CONFIG_DIGEST")
-TRIAL_DIGEST=$(python3 - "$BUNDLE/trial" <<< "$CONFIG_DIGEST")
+if [[ -f "$BUNDLE/variants" ]]; then
+  mapfile -t staged_variants < "$BUNDLE/variants"
+  (( ${#staged_variants[@]} )) || usage
+  load_variants "${staged_variants[@]}"
+else
+  load_variants "${HIBANA#*:}"
+fi
+TRIAL_DIGESTS=()
+for index in "${!VARIANTS[@]}"; do
+  TRIAL_DIGESTS+=("$(python3 - "$(trial_dir "$BUNDLE" "$index")" <<< "$CONFIG_DIGEST")")
+done
 exec 9> "$BUNDLE/lock"
 flock -n 9 || { echo "another trial or restore is using $BUNDLE" >&2; exit 1; }
-if [[ "$ACTION" == run ]]; then
+if [[ "$ACTION" != restore ]]; then
   [[ $# -ge 5 && "$4" == -- ]] || usage
   shift 4
   run "$@"

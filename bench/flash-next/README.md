@@ -2,6 +2,8 @@
 
 Both recipes receive the same inputs through karspark-core’s `text` alias. Run against one ready recipe at a time with an idle gateway. The runner checks the active mode and recipe through `/v1/status` before each group. The trial script can supply the host and recipe for each run. [Trial procedure](../../recipes/qwen3.8-flash/README.md)
 
+The [short coding benchmark](CODING.md) runs three max-effort coding tasks through the same text route and grades the implementations with unit tests.
+
 ```bash
 bench/flash-next/run.sh spark qwen3.8-flash:vllm-salient /absolute/path/vllm-salient.json
 bench/flash-next/run.sh spark qwen3.8-flash:hibana-fast /absolute/path/hibana-fast.json

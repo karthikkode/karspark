@@ -13,6 +13,7 @@
 |---|---|---|---|
 | `qwen3.8-flash:vllm-salient` (model **`qwen3.8-flash`**, mode `text`, port 10011) | [vllm-salient](../../engines/vllm-salient/README.md) build 2026-10-14-77154ca6 | ~100 GiB (0.80 util, 112g cap). Runs alone | MTP up to 6 drafts with a confidence stop (3 under load), FP8 KV, prefix caching, `qwen3_xml` tools, `qwen3` reasoning, thinking **off** by default, max 6 concurrent sequences |
 | `qwen3.8-flash:hibana-fast` (experimental, port 10012) | `karspark/hibana:1.4.0-r3` | 110 GiB admission budget. Runs alone | 3-bit experts, FP8 trunk, distilled MTP, four slots, 262K context. 339.6 s first load on Spark. |
+| `qwen3.8-flash:hibana-nvfp4` (experimental, port 10013) | `karspark/hibana-nvfp4:1.4.0-r1` | 115 GiB provisional admission budget. Runs alone | NVFP4 routed experts, 3-bit trunk decode copies, distilled MTP, one slot, 64K context. |
 
 ### Hibana weight pins
 
@@ -26,6 +27,12 @@ The experimental recipe is available for an approved trial in the existing `text
 normal `text` configuration selects Salient. Hibana serves OpenAI Chat Completions and Anthropic
 Messages. Clients using `/v1/responses` require Salient.
 
+The NVFP4 variant reuses the same three weight mounts and kernel cache. It keeps the RadixArk routed
+experts, along with Hibana's 3-bit trunk decode copies and fast draft verification. Its image includes
+the NVFP4 budgeted-routing fixes. Use `scripts/build-images.sh --hibana-nvfp4-cache` before a trial to
+build the image and compile FlashInfer's NVFP4 expert kernel with the model unloaded. Compiling this
+kernel with the weights resident can trigger the engine's host-memory guard.
+
 Build with `scripts/build-images.sh --hibana`. Hibana compiles the required FlashInfer kernels on first
 use and reuses them from the persistent engine cache. Fetch the three pins with `scripts/fetch-model.sh`.
 Run `scripts/convert-weights.sh` with the `tensors` check on both draft `.pt` files, writing
@@ -38,6 +45,15 @@ For an approved live benchmark, stage configs with
 each recipe through core and restore the prior config and mode. The bundle records engine identity,
 load times and resource snapshots. The [benchmark README](../../bench/flash-next/README.md) describes
 the requests, grading, and raw result files.
+
+Append `hibana-fast hibana-nvfp4` to `prepare` to stage both experiments. The runner measures Salient
+first and then each trial in order, using the same benchmark command for all three arms. Use
+`run-candidates` with a bundle containing only the unfinished candidate when the matched baseline
+results are already available.
+
+The [December 4 short coding trial](bench/2026-12-04-hibana-nvfp4/SUMMARY.md) measured three `xhigh`
+requests per baseline at 110.2 tok/s median for Hibana W3 and 44.1 tok/s for Salient. The NVFP4 hybrid
+hit the host-memory guard during first-start compilation. Its CPU-only kernel prewarm completed.
 
 The [December 3 paired trial](bench/2026-12-03-hibana-paired/SUMMARY.md) measured 147.3 vs 58.4 tok/s
 single-client greedy decode and 241.8 vs 95.0 tok/s total at four clients (Hibana vs Salient). Both passed

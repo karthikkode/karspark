@@ -1,0 +1,78 @@
+From 615f2a5c0251fd38ca576b99d92281d79a1f1ef1 Mon Sep 17 00:00:00 2001
+From: Chi-Chih Chang <shadowpa0327@gmail.com>
+Date: Sat, 28 Nov 2026 23:19:58 +0000
+Subject: [PATCH] fix(flashnext): padded rows fill distinct experts of the set
+ too
+
+route_budget(repeat=True) masked a row's spare experts with real[:, None], so
+a padded graph row (dummy slot 0) had none and named row 0's top 1 in all k
+slots: the (token, expert) pair repeated that the previous fix avoids for
+real rows. Padded rows now take the set's first k at weight 0. Their outputs
+are discarded, but the FlashInfer cause is not established, so the invariant
+holds for every row. The distinct-fill test covers padded requests.
+---
+ hibana/kernels/flashnext_fused.py | 12 ++++++------
+ tests/gpu/test_route_budget.py    | 11 +++++++----
+ 2 files changed, 13 insertions(+), 10 deletions(-)
+
+diff --git a/hibana/kernels/flashnext_fused.py b/hibana/kernels/flashnext_fused.py
+index 1c3a2c6..894e5b6 100644
+--- a/hibana/kernels/flashnext_fused.py
++++ b/hibana/kernels/flashnext_fused.py
+@@ -404,8 +404,8 @@ def _route_pick_kernel(Slots, Cand, P, Set, Ids, W, R, K: tl.constexpr, C: tl.co
+     if REPEAT:  # an expert the call already reads, at weight 0, and not one the row already names
+         # FlashInfer's NVFP4 MoE needs a real expert in every slot, but a (token, expert) pair named twice is not safe:
+         # replayed inside Flash-Next's selecting verify graph it returned NaN for such rows, and 0 x NaN is NaN. Hole h
+-        # of a row takes the h-th of the set's first 2K experts the row does not name; where those run out (a set smaller
+-        # than 2K), the row's top 1 as before (a padded row: row 0's).
++        # of a row takes the h-th of the set's first 2K experts the row does not name (a padded row names none: the
++        # set's first K); where those run out (a set smaller than 2K), the row's top 1 (a padded row: row 0's).
+         first = tl.where(real, tl.load(Cand + rows * CP, mask=live, other=0), tl.load(Cand))
+         e = tl.arange(0, NW * 32)
+         in_set = ((tl.gather(core, e // 32, 0) >> (e % 32)) & 1) != 0
+@@ -416,7 +416,7 @@ def _route_pick_kernel(Slots, Cand, P, Set, Ids, W, R, K: tl.constexpr, C: tl.co
+         found = tl.sum(pick.to(tl.int32), 1) > 0
+         named = tl.where(chosen, cand, -1)  # the experts the row names
+         dup = tl.sum((named[:, None, :] == members[None, :, None]).to(tl.int32), 2) > 0  # [RB, 2KP]
+-        spare = found[None, :] & ~dup & real[:, None]
++        spare = found[None, :] & ~dup
+         nth = tl.cumsum(spare.to(tl.int32), 1) - 1  # each spare member's order among the row's spares
+         h = q - used[:, None]  # [RB, KP]: hole index
+         take = spare[:, None, :] & (nth[:, None, :] == h[:, :, None])  # [RB, KP, 2KP]
+@@ -490,9 +490,9 @@ def route_budget(logits: torch.Tensor, k: int, keep: int, budget: int, slots: to
+       - each real row takes its candidates (its ROUTE_CANDIDATES largest logits, largest first, an exact logit tie to
+         the lower expert) that are in the set, in rank order, up to k: its top `keep` first.
+     Slots left over (all of a padded row's) hold expert id E at weight 0, which the 3-bit experts skip; with `repeat`
+-    they name, at weight 0, experts of the set the row does not name (the set's first 2k), else the row's top 1 (a
+-    padded row: row 0's), for kernels that need a real expert in every slot (FlashInfer's NVFP4 MoE: no further expert
+-    read, and no (token, expert) pair twice). Row r is real iff slots[r // steps] != 0 (slot 0
++    they name, at weight 0, experts of the set the row does not name (the set's first 2k; a padded row: its first k),
++    else the row's top 1 (a padded row: row 0's), for kernels that need a real expert in every slot (FlashInfer's NVFP4
++    MoE: no further expert read, and no (token, expert) pair twice). Row r is real iff slots[r // steps] != 0 (slot 0
+     is the dummy padded graph rows use); without `slots` every row is. Weights: the fp32 softmax over E at the chosen
+     experts, renormalized over them. Four launches, no atomics (the same bits on every run), no host sync:
+     graph-capturable."""
+diff --git a/tests/gpu/test_route_budget.py b/tests/gpu/test_route_budget.py
+index 96cb0b9..f2e570a 100644
+--- a/tests/gpu/test_route_budget.py
++++ b/tests/gpu/test_route_budget.py
+@@ -129,12 +129,15 @@ def test_graph_replay(rows, steps):
+ def test_repeated_slots_name_distinct_experts_of_the_set():
+     """`repeat` fills a row's leftover slots with experts of the set the row does not name (at weight 0): no (token,
+     expert) pair twice, which FlashInfer's NVFP4 MoE got wrong inside Flash-Next's selecting verify graph (NaN rows),
+-    and no expert the call would not read anyway."""
++    and no expert the call would not read anyway; padded rows (slot 0) too, at weight 0."""
+     g = torch.Generator().manual_seed(5)
+-    for rows, budget in ((5, 16), (9, 16), (16, 64), (64, 64)):
++    slots = torch.tensor([3, 0, 5, 0], dtype=torch.int32).cuda()  # requests 1 and 3 padded, 2 rows each
++    cases = [(rows, 3, budget, None, 1, 0) for rows, budget in ((5, 16), (9, 16), (16, 64), (64, 64))]
++    cases += [(8, 4, 64, slots, 2, 12), (8, 4, 16, slots, 2, 0)]
++    for rows, keep, budget, sl, steps, per in cases:
+         lg = router_logits(rows, rows).cuda() + torch.randn(rows, E, generator=g).cuda().bfloat16()
+-        plain = fk.route_budget(lg, K, 3, budget)[0]
+-        ids, w = fk.route_budget(lg, K, 3, budget, repeat=True)
++        plain = fk.route_budget(lg, K, keep, budget, sl, steps, per_request=per)[0]
++        ids, w = fk.route_budget(lg, K, keep, budget, sl, steps, repeat=True, per_request=per)
+         read = set(plain[plain < E].tolist())
+         assert any((plain == E).any(1).tolist()), (rows, budget)  # some row has leftover slots
+         for r in range(rows):

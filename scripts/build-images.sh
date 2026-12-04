@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
 # Build the deployment images on the Spark from this repo (skips ones already present).
-#   scripts/build-images.sh [--force] [--hibana | --hibana-deps] [ssh-host]
-# --hibana builds just the experimental Flash-Next image. --hibana-deps fills the dependency cache.
+#   scripts/build-images.sh [--force] [--hibana | --hibana-nvfp4 | --hibana-nvfp4-cache | --hibana-deps] [ssh-host]
+# The Hibana switches build one experimental image or fill its shared dependency cache.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 FORCE=0
-HIBANA=0
-HIBANA_DEPS=0
+HIBANA=""
 while [[ "${1:-}" == --* ]]; do
   case "$1" in
     --force) FORCE=1 ;;
-    --hibana) HIBANA=1 ;;
-    --hibana-deps) HIBANA=1; HIBANA_DEPS=1 ;;
+    --hibana) HIBANA=w3 ;;
+    --hibana-nvfp4) HIBANA=nvfp4 ;;
+    --hibana-nvfp4-cache) HIBANA=nvfp4-cache ;;
+    --hibana-deps) HIBANA=deps ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
   shift
@@ -93,7 +94,7 @@ prestonlogan/Qwen3.8-Flash-Next-Single-DGX-Spark-Ultrafast ultrafast cb6380455a3
 PINS
 }
 
-# tag | build context | prefetch fn | build args
+# tag | build context | prefetch fn | build args | optional build target
 IMAGES=(
   "karspark/hf-cli:2.2.0-xet1.7.0|engines/hf-cli||"
   "karspark/core:0.1.0-r38|core|prefetch_core|"
@@ -102,30 +103,63 @@ IMAGES=(
   "karspark/fish-drama-3:3.0.0-r14|engines/fish-drama-3|prefetch_fish_drama3|"
   "karspark/vllm-salient:2026-10-14-77154ca6|engines/vllm-salient/upstream||BASE=vllm/vllm-openai@sha256:a7deff2c216def98c193352aca50fb03a2ee29231355b3033dc3789009f6d23e"
 )
-if (( HIBANA )); then
-  IMAGES=("karspark/hibana:1.4.0-r3|engines/hibana|prefetch_hibana|")
-fi
+case "$HIBANA" in
+  w3|deps) IMAGES=("karspark/hibana:1.4.0-r3|engines/hibana|prefetch_hibana|") ;;
+  nvfp4|nvfp4-cache) IMAGES=("karspark/hibana-nvfp4:1.4.0-r1|engines/hibana|prefetch_hibana||hibana-nvfp4") ;;
+esac
 for line in "${IMAGES[@]}"; do
-  IFS='|' read -r tag ctx pre args <<<"$line"
+  IFS='|' read -r tag ctx pre args target <<<"$line"
   if (( ! FORCE )) && ssh "$HOST" "docker image inspect $tag >/dev/null 2>&1"; then echo "have  $tag"; continue; fi
   echo "build $tag  <- $ctx"
   [ -n "$pre" ] && "$pre"
   ba=""; for a in $args; do ba+=" --build-arg $a"; done
+  [[ -n "$target" ]] && ba+=" --target $target"
   # Build from a directory on the Spark: a context streamed over ssh stdin stalls BuildKit's session.
   dir="scratch/.build-$(echo "$tag" | tr ':/' '__')"
   tar_options=()
-  if (( HIBANA )); then
+  if [[ -n "$HIBANA" ]]; then
     tar_options+=(--exclude='*.whl' --exclude='*.whl.part')
   fi
-  if (( HIBANA_DEPS )); then
+  if [[ "$HIBANA" == deps ]]; then
     dir+="-deps"
   fi
   ssh "$HOST" "rm -rf ~/$dir && mkdir -p ~/$dir"
   tar -C "$ROOT/$ctx" --exclude=.venv --exclude=__pycache__ --exclude=.pytest_cache --exclude=tests \
     "${tar_options[@]}" -cf - . | ssh "$HOST" "tar -C ~/$dir -xf -"
-  if (( HIBANA_DEPS )); then
+  if [[ "$HIBANA" == deps ]]; then
     ssh "$HOST" "docker buildx build -q --target hibana-deps --output type=cacheonly ~/$dir >/dev/null && rm -rf ~/$dir"
   else
     ssh "$HOST" "docker build -q$ba -t $tag ~/$dir >/dev/null && rm -rf ~/$dir"
   fi
 done
+
+if [[ "$HIBANA" == nvfp4-cache ]]; then
+  ssh "$HOST" 'bash -s' <<'REMOTE'
+set -euo pipefail
+container=ks-qwen3.8-flash-hibana-nvfp4
+if [[ $(docker inspect --format '{{.State.Running}}' "$container" 2>/dev/null || true) == true ]]; then
+  echo 'Stop the hybrid through core before building into its shared kernel cache.' >&2
+  exit 1
+fi
+available_kib=$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo)
+if (( available_kib < 54 * 1024 * 1024 )); then
+  echo 'Need 54 GiB available for the offline compiler and host headroom.' >&2
+  exit 1
+fi
+mkdir -p "$HOME/engines/hibana/cache"
+docker run --rm -i --name karspark-hibana-nvfp4-prewarm --pull never --runtime=runc --network none \
+  --cpus=4 --memory=40g --memory-swap=40g --cap-drop ALL --security-opt=no-new-privileges \
+  -v "$HOME/engines/hibana/cache:/root/.cache" \
+  -e NVIDIA_VISIBLE_DEVICES=void -e CUDA_VISIBLE_DEVICES= -e FLASHINFER_CUDA_ARCH_LIST=12.1a -e MAX_JOBS=2 \
+  --entrypoint python karspark/hibana-nvfp4:1.4.0-r1 -u - <<'PY'
+from flashinfer.jit.fused_moe import gen_cutlass_fused_moe_sm120_module
+
+spec = gen_cutlass_fused_moe_sm120_module()
+print(f'Preparing {spec.build_dir}', flush=True)
+spec.build(verbose=True, need_lock=True)
+if not spec.jit_library_path.is_file():
+    raise SystemExit('FlashInfer library was not written to the kernel cache')
+print(f'Cached {spec.jit_library_path}', flush=True)
+PY
+REMOTE
+fi

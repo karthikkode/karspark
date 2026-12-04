@@ -29,6 +29,16 @@ The [December 3 trial](../recipes/qwen3.8-flash/bench/2026-12-03-hibana-paired/S
 Both recipes passed all scored checks. The sampled technical-prose regression and missing Responses
 endpoint keep Hibana experimental.
 
+The experimental `qwen3.8-flash:hibana-nvfp4` recipe reuses the installed RadixArk checkpoint and
+calibrated 3-bit trunk copies. It uses a provisional 115 GiB admission budget, one slot, and a 64K
+context for the staged coding comparison. The hybrid image carries the fixes for NVFP4 expert
+routing under CUDA graphs. First-start FlashInfer compilation hit the memory guard with weights
+loaded. The CPU-only prewarm completed afterward and produced the shared kernel cache.
+
+The [December 4 max-effort coding trial](../recipes/qwen3.8-flash/bench/2026-12-04-hibana-nvfp4/SUMMARY.md)
+measured 110.2 tok/s median across three tasks for Hibana W3 and 44.1 tok/s for Salient. The hybrid
+needs the post-prewarm trial for a speed measurement.
+
 These are admission budgets with matching media container RAM limits, not measured CUDA ceilings.
 Every media workload shares one GPU reservation. Core frees the idle ComfyUI family before fresh Fish
 inference and waits for 60 GiB available whole-box memory; Fish releases transient allocations between

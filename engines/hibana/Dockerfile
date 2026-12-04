@@ -18,7 +18,7 @@ RUN --mount=type=cache,id=karspark-hibana-uv,target=/root/.cache/uv,sharing=lock
     && rm /tmp/hibana.tar.gz \
     && UV_HTTP_TIMEOUT=180 UV_HTTP_RETRIES=6 uv sync --frozen --no-install-package flashinfer-jit-cache
 
-FROM hibana-deps
+FROM hibana-deps AS hibana-common
 
 COPY .dl/ultrafast-${ULTRAFAST_COMMIT}.tar.gz /tmp/ultrafast.tar.gz
 RUN prefix="Qwen3.8-Flash-Next-Single-DGX-Spark-Ultrafast-${ULTRAFAST_COMMIT}" \
@@ -46,3 +46,15 @@ RUN hibana --help >/dev/null \
 
 COPY --chmod=755 start.sh /opt/karspark/start.sh
 ENTRYPOINT ["/opt/karspark/start.sh"]
+
+FROM hibana-common AS hibana-nvfp4
+
+COPY patches-nvfp4/ /opt/karspark/patches-nvfp4/
+RUN for patch in /opt/karspark/patches-nvfp4/*.patch; do \
+        git apply "$patch" || exit 1; \
+    done \
+    && python -m compileall -q hibana
+
+ENV HIBANA_FLASHNEXT_EXPERTS=nvfp4 PARALLEL=1 CONTEXT=65536
+
+FROM hibana-common AS hibana-w3

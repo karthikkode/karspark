@@ -27,6 +27,6 @@ export HIBANA_W3_CHECKPOINT=/model/w3 HF_HUB_OFFLINE=1
 
 # Core publishes the port on host loopback and supervises this foreground process.
 export HOST=0.0.0.0 PORT=8000 PROFILE=fast TUNING=v1.1 PROPOSER=mtp
-export PARALLEL=4 CONTEXT=262144 SSD=off
+export PARALLEL="${PARALLEL:-4}" CONTEXT="${CONTEXT:-262144}" SSD=off
 export HIBANA_VISION=1 HIBANA_LOG_REQUESTS=1
 exec bash /opt/ultrafast/tools/serve.sh
