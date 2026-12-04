@@ -14,6 +14,7 @@
 | `qwen3.8-flash:vllm-salient` (baseline, port 10011) | [vllm-salient](../../engines/vllm-salient/README.md) build 2026-10-14-77154ca6 | ~100 GiB (0.80 util, 112g cap). Runs alone | MTP up to 6 drafts with a confidence stop (3 under load), FP8 KV, prefix caching, `qwen3_xml` tools, `qwen3` reasoning, thinking **off** by default, max 6 concurrent sequences |
 | `qwen3.8-flash:hibana-fast` (experimental, port 10012) | `karspark/hibana:1.4.0-r3` | 110 GiB admission budget. Runs alone | 3-bit experts, FP8 trunk, distilled MTP, four slots, 262K context. 339.6 s first load on Spark. |
 | `qwen3.8-flash:hibana-nvfp4` (model **`qwen3.8-flash`**, mode `text`, port 10013) | `karspark/hibana-nvfp4:1.4.0-r2` | 115 GiB admission budget. Runs alone | NVFP4 routed experts, 3-bit trunk decode copies, distilled MTP, 262,144 tokens per request and eight slots sharing a KV pool. |
+| `qwen3.8-flash:hibana-nvfp4-fp32` (experimental, port 10014) | `karspark/hibana-nvfp4:1.4.0-r2` | 115 GiB admission budget. Runs alone | Same weights and serving settings with FP32 Gated DeltaNet recurrent state. |
 
 ### Hibana weight pins
 
@@ -48,7 +49,14 @@ the requests, grading, and raw result files.
 Append one or more recipe names to `prepare` to stage experiments. The runner measures the existing
 text recipe first and then each trial in order, using the same benchmark command for every arm. Use
 `run-candidates` with a bundle containing only the unfinished candidate when the matched baseline
-results are already available.
+results are already available. If a run loses its controller after saving the baseline results and
+before deploying a candidate, `resume-candidates` continues from the same bundle and retains the
+recorded mode for restoration. It first checks that the live config still matches the baseline.
+
+Stage `hibana-nvfp4-fp32` with `prepare` for a matched trial against the INT8 recurrent-state default.
+The experimental recipe lets the existing automatic GDN backend select CuTe prefill. The trial
+uses the existing weights, image, FP8 KV cache, and 262,144-token context setting. Measure the
+shared KV pool and long-session concurrency because the FP32 state slots use more memory.
 
 For an approved default change, `prepare-release` stages the proposed repo config with the deployed
 baseline. `promote` deploys and validates the candidate, retains it after the validation command
@@ -65,6 +73,10 @@ sessions and four half-window sessions reproduced full decode overlap on cached 
 half-window session overlapped briefly in a cold burst with one KV retraction. Eight sessions at
 about 32K input overlapped and passed their checks. See the report for cold versus cached latency
 and rates per session.
+
+The [FP32 prefill trial](bench/2026-12-04-hibana-fp32/SUMMARY.md) reduced median fresh 236K first-token
+time from 83.50 to 76.86 seconds and passed the full 262,144-token window. FP32 admitted one of two
+236K requests and three of four 131K requests at a time. The INT8 recipe remains the text default.
 
 The [December 3 paired trial](bench/2026-12-03-hibana-paired/SUMMARY.md) measured 147.3 vs 58.4 tok/s
 single-client greedy decode and 241.8 vs 95.0 tok/s total at four clients (Hibana W3 vs Salient). Both

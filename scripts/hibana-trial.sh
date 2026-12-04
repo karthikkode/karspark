@@ -7,10 +7,11 @@ HYBRID=qwen3.8-flash:hibana-nvfp4
 
 usage() {
   printf '%s\n' 'Usage:' \
-    '  scripts/hibana-trial.sh prepare <deployed-git-ref> <new-bundle-dir> [hibana-fast|hibana-nvfp4 ...]' \
+    '  scripts/hibana-trial.sh prepare <deployed-git-ref> <new-bundle-dir> [hibana-fast|hibana-nvfp4|hibana-nvfp4-fp32 ...]' \
     '  scripts/hibana-trial.sh prepare-release <deployed-git-ref> <new-bundle-dir>' \
     '  scripts/hibana-trial.sh run <bundle-dir> <ssh-host> -- <benchmark-command> [args...]' \
     '  scripts/hibana-trial.sh run-candidates <bundle-dir> <ssh-host> -- <benchmark-command> [args...]' \
+    '  scripts/hibana-trial.sh resume-candidates <bundle-dir> <ssh-host> -- <benchmark-command> [args...]' \
     '  scripts/hibana-trial.sh promote <release-bundle-dir> <ssh-host> -- <validation-command> [args...]' \
     '  scripts/hibana-trial.sh restore <bundle-dir> <ssh-host>' >&2
   exit 2
@@ -21,7 +22,7 @@ load_variants() {
   VARIANTS=()
   for variant in "$@"; do
     case "$variant" in
-      hibana-fast|hibana-nvfp4) ;;
+      hibana-fast|hibana-nvfp4|hibana-nvfp4-fp32) ;;
       *) usage ;;
     esac
     for previous in "${VARIANTS[@]}"; do
@@ -294,7 +295,10 @@ finish() {
 
 run() {
   local live prior image current index trial recipe previous_digest
-  if [[ -e "$BUNDLE/prior-mode" ]]; then
+  if [[ "$ACTION" == resume-candidates ]]; then
+    prior=$(cat "$BUNDLE/prior-mode") || return
+    [[ "$prior" == content || "$prior" == text ]] || return 1
+  elif [[ -e "$BUNDLE/prior-mode" ]]; then
     echo "an earlier trial needs restore first: $BUNDLE" >&2
     return 1
   fi
@@ -313,14 +317,18 @@ run() {
       echo "build $image on the Spark before starting the trial" >&2
       return 1
     }
-    if [[ "$recipe" == "$HYBRID" ]] && ! remote 'test -s ~/engines/hibana/cache/flashinfer/0.6.17/121a/cached_ops/fused_moe_120/fused_moe_120.so'; then
+    if [[ "$image" == karspark/hibana-nvfp4:* ]] && ! remote 'test -s ~/engines/hibana/cache/flashinfer/0.6.17/121a/cached_ops/fused_moe_120/fused_moe_120.so'; then
       echo 'Build the hybrid kernel cache with scripts/build-images.sh --hibana-nvfp4-cache before the trial.' >&2
       return 1
     fi
   done
-  prior=$(wait_status 600 idle)
-  [[ "$prior" == content || "$prior" == text ]] || return 1
-  printf '%s\n' "$prior" > "$BUNDLE/prior-mode"
+  if [[ "$ACTION" == resume-candidates ]]; then
+    wait_status 600 idle >/dev/null
+  else
+    prior=$(wait_status 600 idle)
+    [[ "$prior" == content || "$prior" == text ]] || return 1
+    printf '%s\n' "$prior" > "$BUNDLE/prior-mode"
+  fi
   trap finish EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM
@@ -364,7 +372,7 @@ ACTION="${1:-}"
 case "$ACTION" in
   prepare) [[ $# -ge 3 ]] || usage; prepare "$2" "$(realpath -m "$3")" "${@:4}"; exit ;;
   prepare-release) [[ $# == 3 ]] || usage; prepare_release "$2" "$(realpath -m "$3")"; exit ;;
-  run|run-candidates|promote|restore) [[ $# -ge 3 ]] || usage ;;
+  run|run-candidates|resume-candidates|promote|restore) [[ $# -ge 3 ]] || usage ;;
   *) usage ;;
 esac
 BUNDLE="$(realpath "$2")"

@@ -1,0 +1,20 @@
+# Experimental comparison with FP32 Gated DeltaNet recurrent state.
+kind: text
+capabilities: [text]
+models: [qwen3.8-flash]
+served_name: qwen3.8-flash
+port: 10014
+memory_gib: 115
+slots: 8
+load_timeout_s: 1800
+stop_timeout_s: 60
+run: |
+  --gpus all --ipc host --ulimit memlock=-1:-1 --ulimit stack=67108864:67108864
+  -p 127.0.0.1:${PORT}:8000
+  -v ${models}/llm/qwen3.8-flash-next-hibana-base:/model/base:ro
+  -v ${models}/llm/qwen3.8-flash-next-hibana-w3:/model/w3:ro
+  -v ${models}/llm/qwen3.8-flash-next-hibana-draft:/model/draft:ro
+  -v ${engines}/hibana/cache:/root/.cache
+  -e HF_HUB_OFFLINE=1 -e PARALLEL=8 -e CONTEXT=262144 -e HIBANA_SPEC_DEPTHS=2:7,4:6,8:4
+  -e HIBANA_SSM_STATE=fp32
+  karspark/hibana-nvfp4:1.4.0-r2

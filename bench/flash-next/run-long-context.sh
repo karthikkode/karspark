@@ -22,10 +22,10 @@ fi
 flags=()
 while (( $# )); do
   case $1 in
-    --exact-boundary) flags+=("$1"); shift; continue ;;
+    --exact-boundary|--policy-coding) flags+=("$1"); shift; continue ;;
     --cells|--warm-cells|--probe-cells) pattern='^[0-9]+x[0-9]+(,[0-9]+x[0-9]+)*$' ;;
     --levels|--targets) pattern='^[0-9]+(,[0-9]+)*$' ;;
-    --max-tokens|--timeout|--context-limit|--runs) pattern='^[0-9]+$' ;;
+    --max-tokens|--timeout|--context-limit|--runs|--solo-repeats) pattern='^[0-9]+$' ;;
     --fixture-density) pattern='^[0-9]+([.][0-9]+)?$' ;;
     --tag) pattern='^[a-zA-Z0-9_-]{1,48}$' ;;
     *) printf '%s\n' 'Unexpected context benchmark flag.' >&2; exit 2 ;;
@@ -62,7 +62,7 @@ if [[ ! $staging =~ ^/[a-zA-Z0-9._/-]+/scratch/flash-context-bench\.[a-zA-Z0-9]{
   exit 1
 fi
 remote=$staging
-scp -q -- "$here/long-context.py" "$here/coding.py" "$here/coding_cases.py" \
+scp -q -- "$here/long-context.py" "$here/long_context_policy.py" "$here/coding.py" "$here/coding_cases.py" \
   "$here/bakeoff.py" "$here/cases.py" "$host:$remote/"
 
 printf -v launcher '%q ' bash -s -- "$remote" "$recipe" "${flags[@]}"

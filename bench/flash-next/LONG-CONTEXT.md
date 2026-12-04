@@ -37,6 +37,22 @@ alternative to `--cells`. `--runs` repeats the selected cells. The trial runner 
 `KARSPARK_BENCH_HOST` and `KARSPARK_BENCH_RECIPE_ID` and pass a new local output directory as
 the wrapper's first argument.
 
+For a recurrent-state trial, use the same fresh tag and flags in both arms.
+
+```bash
+bench/flash-next/run-long-context.sh "$result_dir" \
+  --cells 235930x1,235930x2,131072x4 --solo-repeats 3 --policy-coding \
+  --max-tokens 2048 --exact-boundary --tag fp32-paired-a
+```
+
+`--solo-repeats` runs independent solo samples while measuring concurrent waves and the exact
+boundary once per `--runs` repetition. `--policy-coding` uses solo prompts with three exact keys
+about 5%, 50% and 95% through the archive. The model must retrieve the values and apply them in a
+Python access-control function. The grader compiles only a validated return expression with
+primitive inputs and no builtins, and checks its behavior on ordinary, override and boundary
+cases. The raw result reports retrieval and functional scores separately. All chat waves use
+`xhigh`. The 2,048-token cap gives policy prompts more room to reason and complete their code.
+
 Prompt sizes use an estimate of 49.65 tokens per archive record. The raw result keeps the actual
 engine usage and the fixture's record count, byte count and hashes. If the actual count misses a
 target, estimate a revised `--fixture-density` as `(actual_prompt_tokens - 180) / records` from

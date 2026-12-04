@@ -22,10 +22,11 @@ from urllib.parse import urlencode
 from bakeoff import BenchError, describe_error, integer_between, median, read_json, utcnow, write_json
 from cases import retrieval_case
 from coding import CodingCore, SETTINGS, canonical, fresh_path
+from long_context_policy import SYSTEM as POLICY_SYSTEM, check_policy, policy_fixture
 
 
 HERE = Path(__file__).resolve().parent
-SOURCES = ("long-context.py", "bakeoff.py", "cases.py", "coding.py", "coding_cases.py")
+SOURCES = ("long-context.py", "long_context_policy.py", "bakeoff.py", "cases.py", "coding.py", "coding_cases.py")
 CONTEXT_LIMIT = 262_144
 TARGETS = (131_072, 235_930)
 DEFAULT_CELLS = ((131_072, 1), (235_930, 1))
@@ -68,7 +69,10 @@ def build_input(target: int, level: int, trial: int, client: int, tag: str, cap:
     batch = f"{tag}-{target}-{level}-{trial}-{client}" + ("-probe" if probe else "")
     fixture = retrieval_case(count, batch, False)
     archive, _ = fixture.prompt.rsplit("\n", 1)
-    if probe:
+    if kind == "policy_coding":
+        archive, task, approval, records = policy_fixture(archive, count, batch, trial)
+        instruction = POLICY_SYSTEM
+    elif probe:
         records = {"early": count // 20, "late": count - count // 20}
         approval = {key: sha256(f"{batch}:{record}".encode()).hexdigest()[10:22]
                     for key, record in records.items()}
@@ -108,6 +112,8 @@ def build_input(target: int, level: int, trial: int, client: int, tag: str, cap:
 def check_answer(result: dict, approval: str | dict) -> dict:
     finished = not result["error"] and result["finish_reason"] == "stop"
     if isinstance(approval, dict):
+        if "policy" in approval:
+            return check_policy(result, approval)
         try:
             payload = json.loads(result["content"])
         except ValueError:
@@ -231,6 +237,11 @@ def summarize_wave(wave: dict) -> dict:
                           for name in ("ttft_s", "first_visible_s", "wall_s", "decode_tok_s", "wall_tok_s")}
     out["near_requested_prompt"] = sum(abs(n - wave["requested_prompt_tokens"]) <= wave["prompt_tolerance_tokens"]
                                        for r in rows if (n := r["result"]["usage"].get("prompt_tokens")) is not None)
+    if wave["kind"] == "policy_coding":
+        out["quality"] = {}
+        for category, prefix in (("retrieval_fields", "retrieval_"), ("coding_tests", "code_test_")):
+            checks = [ok for row in rows for name, ok in row["checks"].items() if name.startswith(prefix)]
+            out["quality"][category] = {"passed": sum(checks), "total": len(checks)}
     return out
 
 
@@ -300,6 +311,8 @@ def run(args) -> int:
         cold_cells = () if (args.probe_cells or args.exact_boundary) else DEFAULT_CELLS
     if not set(args.warm_cells) <= set(cold_cells):
         raise BenchError("Every warm cell needs a matching independent cold cell")
+    if (args.policy_coding or args.solo_repeats != 1) and any(level == 1 for _, level in args.warm_cells):
+        raise BenchError("Solo policy coding and solo repeats require independent cold prompts")
     if any(target + args.max_tokens >= args.context_limit for target, _ in (*cold_cells, *args.probe_cells)):
         raise BenchError("Each estimated prompt and its output cap must fit within --context-limit")
     observer = LongCore(args.base, key, args.timeout)
@@ -308,25 +321,31 @@ def run(args) -> int:
                            "probe_cells": args.probe_cells, "probe_settings": PROBE_SETTINGS,
                            "context_limit_tokens": args.context_limit,
                            "fixture_tokens_per_record": args.fixture_density, "repetitions": args.runs,
+                           "solo_repeats": args.solo_repeats, "policy_coding": args.policy_coding,
                            "exact_boundary": args.exact_boundary, "tag": args.tag,
                            "max_tokens": args.max_tokens, "timeout_s": args.timeout},
               "waves": [], "exact_boundary": [], "complete": False, "error": None}
     write_json(args.out, output, key)
     try:
         output["engine"] = observer.preflight(args.recipe)
-        plan = [(target, level, kind) for target, level in cold_cells
-                for kind in (("independent_cold", "warm_followup") if (target, level) in args.warm_cells
-                             else ("independent_cold",))]
-        plan.extend((target, level, "capacity_probe") for target, level in args.probe_cells)
+        plan = []
+        for target, level in cold_cells:
+            repeats = args.solo_repeats if level == 1 else 1
+            kind = "policy_coding" if args.policy_coding and level == 1 else "independent_cold"
+            plan.extend((target, level, kind, repeats, i) for i in range(1, repeats + 1))
+            if (target, level) in args.warm_cells:
+                plan.append((target, level, "warm_followup", 1, 1))
+        plan.extend((target, level, "capacity_probe", 1, 1) for target, level in args.probe_cells)
         for trial in range(1, args.runs + 1):
-            for target, level, kind in plan:
+            for target, level, kind, repeats, offset in plan:
                 observer.current(args.recipe, output["engine"]["ready_since"])
                 preceding = output["waves"][-1] if kind == "warm_followup" else None
-                wave = run_wave(args, observer, target, level, trial, kind, preceding)
+                repetition = (trial - 1) * repeats + offset
+                wave = run_wave(args, observer, target, level, repetition, kind, preceding)
                 output["waves"].append(wave)
                 write_json(args.out, output, key)
                 summary = wave["summary"]
-                print(f"{target} input c{level} {kind} repetition {trial}: "
+                print(f"{target} input c{level} {kind} repetition {repetition}: "
                       f"{summary['checks_passed']}/{level} passed, {summary['stream_errors']} errors, "
                       f"peak decode overlap {summary['peak_overlapping_decode_streams']}, "
                       f"{summary['wall_s']:.1f} s wall", flush=True)
@@ -488,7 +507,11 @@ def main(argv) -> int:
     bench.add_argument("--levels", type=values(1, 8), help="client counts for the Cartesian grid")
     bench.add_argument("--targets", type=values(4_096, 1_048_576), help="prompt sizes for the Cartesian grid")
     bench.add_argument("--runs", type=integer_between(1, 5), default=1)
-    bench.add_argument("--max-tokens", type=integer_between(256, 512), default=512)
+    bench.add_argument("--max-tokens", type=integer_between(256, 2048), default=512)
+    bench.add_argument("--solo-repeats", type=integer_between(1, 5), default=1,
+                       help="independent solo requests per cold cell without repeating concurrency or exact checks")
+    bench.add_argument("--policy-coding", action="store_true",
+                       help="grade solo cold requests on widely spaced retrieval fields and policy function behavior")
     bench.add_argument("--timeout", type=integer_between(10, 2400), default=900)
     bench.add_argument("--warm-cells", type=cells, default=(), help="repeat these cold cells immediately with new suffixes")
     bench.add_argument("--probe-cells", type=cells, default=(), help="separate two-needle context capability probes")

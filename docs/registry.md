@@ -47,6 +47,13 @@ near-full sessions and 63.1 tok/s for four half-window sessions. Eight cached 32
 221.3 tok/s combined including first-token wait. The fifth half-window session caused one KV retraction,
 and the third near-full session queued. OpenAI Responses requires a compatible recipe such as Salient.
 
+The experimental `qwen3.8-flash:hibana-nvfp4-fp32` recipe (loopback port 10014) shares the
+default's image, weights, context setting, and admission budget. FP32 Gated DeltaNet state used
+CuTe prefill and reduced fresh 236K first-token time from 83.50 to 76.86 seconds. It passed the
+262,144-token boundary and admitted one near-full and three half-window requests at a time on
+the measured boot. The normal text preset uses INT8 state.
+[Paired trial](../recipes/qwen3.8-flash/bench/2026-12-04-hibana-fp32/SUMMARY.md)
+
 These are admission budgets with matching media container RAM limits, not measured CUDA ceilings.
 Every media workload shares one GPU reservation. Core frees the idle ComfyUI family before fresh Fish
 inference and waits for 60 GiB available whole-box memory; Fish releases transient allocations between
