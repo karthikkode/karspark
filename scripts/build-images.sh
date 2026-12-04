@@ -1,18 +1,19 @@
 #!/usr/bin/env bash
 # Build the deployment images on the Spark from this repo (skips ones already present).
-#   scripts/build-images.sh [--force] [--hibana | --hibana-nvfp4 | --hibana-nvfp4-cache | --hibana-deps] [ssh-host]
-# The Hibana switches build one image or fill its shared dependency cache.
+#   scripts/build-images.sh [--force] [--hibana | --hibana-nvfp4 | --hibana-nvfp4-cache | --hibana-deps | --vllm-looped] [ssh-host]
+# The image switches select one image or fill its dependency cache.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 FORCE=0
-HIBANA=""
+BUILD_SELECTION=""
 while [[ "${1:-}" == --* ]]; do
   case "$1" in
     --force) FORCE=1 ;;
-    --hibana) HIBANA=w3 ;;
-    --hibana-nvfp4) HIBANA=nvfp4 ;;
-    --hibana-nvfp4-cache) HIBANA=nvfp4-cache ;;
-    --hibana-deps) HIBANA=deps ;;
+    --hibana) BUILD_SELECTION=w3 ;;
+    --hibana-nvfp4) BUILD_SELECTION=nvfp4 ;;
+    --hibana-nvfp4-cache) BUILD_SELECTION=nvfp4-cache ;;
+    --hibana-deps) BUILD_SELECTION=deps ;;
+    --vllm-looped) BUILD_SELECTION=looped ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
   shift
@@ -95,6 +96,29 @@ prestonlogan/Qwen3.8-Flash-Next-Single-DGX-Spark-Ultrafast ultrafast cb6380455a3
 PINS
 }
 
+prefetch_vllm_looped() {
+  local dir="$ROOT/engines/vllm-looped" rev=f5a65e6eec17505dc26b862bc91209a13ab86bf5
+  local digest=969fe319341a381cdc58fee5e8de03b76a15ed5874e32c44e5e9014d8fb82b60
+  local archive="$dir/.dl/loopedqwen-next-$rev.tar.gz" work
+  mkdir -p "$dir/.dl"
+  if [[ ! -s "$archive" ]]; then
+    curl --retry 2 -fsSL -o "$archive.part" "https://codeload.github.com/jasontitus/loopedqwen-next/tar.gz/$rev"
+    printf '%s  %s\n' "$digest" "$archive.part" | sha256sum --status --check
+    mv "$archive.part" "$archive"
+  fi
+  printf '%s  %s\n' "$digest" "$archive" | sha256sum --status --check
+  work=$(mktemp -d)
+  (
+    trap 'rm -rf -- "$work"' EXIT
+    tar -xzf "$archive" -C "$work" --strip-components=1
+    git -C "$work" apply "$dir/pinned-plugin.patch"
+    cp "$dir/residual_vectors.py" "$work/vllm_looped_qwen4_exp/"
+    uv build --wheel --no-python-downloads --build-constraints "$dir/build-constraints.txt" \
+      --require-hashes --out-dir "$work/dist" "$work"
+    mv "$work/dist/loopedqwen_next-0.1.0-py3-none-any.whl" "$dir/.dl/"
+  )
+}
+
 # tag | build context | prefetch fn | build args | optional build target
 HIBANA_NVFP4_BUILD="$HIBANA_NVFP4_TAG|engines/hibana|prefetch_hibana||hibana-nvfp4"
 IMAGES=(
@@ -106,9 +130,10 @@ IMAGES=(
   "karspark/vllm-salient:2026-10-14-77154ca6|engines/vllm-salient/upstream||BASE=vllm/vllm-openai@sha256:a7deff2c216def98c193352aca50fb03a2ee29231355b3033dc3789009f6d23e"
   "$HIBANA_NVFP4_BUILD"
 )
-case "$HIBANA" in
+case "$BUILD_SELECTION" in
   w3|deps) IMAGES=("karspark/hibana:1.4.0-r3|engines/hibana|prefetch_hibana|") ;;
   nvfp4|nvfp4-cache) IMAGES=("$HIBANA_NVFP4_BUILD") ;;
+  looped) IMAGES=("karspark/vllm-looped:0.34.0-r1|engines/vllm-looped|prefetch_vllm_looped|") ;;
 esac
 for line in "${IMAGES[@]}"; do
   IFS='|' read -r tag ctx pre args target <<<"$line"
@@ -123,20 +148,23 @@ for line in "${IMAGES[@]}"; do
   if [[ "$ctx" == engines/hibana ]]; then
     tar_options+=(--exclude='*.whl' --exclude='*.whl.part')
   fi
-  if [[ "$HIBANA" == deps ]]; then
+  if [[ "$ctx" == engines/vllm-looped ]]; then
+    tar_options+=(--exclude='*.tar.gz' --exclude='*.part')
+  fi
+  if [[ "$BUILD_SELECTION" == deps ]]; then
     dir+="-deps"
   fi
   ssh "$HOST" "rm -rf ~/$dir && mkdir -p ~/$dir"
   tar -C "$ROOT/$ctx" --exclude=.venv --exclude=__pycache__ --exclude=.pytest_cache --exclude=tests \
     "${tar_options[@]}" -cf - . | ssh "$HOST" "tar -C ~/$dir -xf -"
-  if [[ "$HIBANA" == deps ]]; then
+  if [[ "$BUILD_SELECTION" == deps ]]; then
     ssh "$HOST" "docker buildx build -q --target hibana-deps --output type=cacheonly ~/$dir >/dev/null && rm -rf ~/$dir"
   else
     ssh "$HOST" "docker build -q$ba -t $tag ~/$dir >/dev/null && rm -rf ~/$dir"
   fi
 done
 
-if [[ "$HIBANA" == nvfp4-cache ]]; then
+if [[ "$BUILD_SELECTION" == nvfp4-cache ]]; then
   ssh "$HOST" "bash -s -- '$HIBANA_NVFP4_TAG'" <<'REMOTE'
 set -euo pipefail
 image=$1

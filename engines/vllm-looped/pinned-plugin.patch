@@ -1,0 +1,175 @@
+--- a/vllm_looped_qwen4_exp/modeling_looped_qwen4_exp.py
++++ b/vllm_looped_qwen4_exp/modeling_looped_qwen4_exp.py
+@@ -34,6 +34,7 @@
+     fold_lora_pair_tp,
+     rms_match_fp32,
+ )
++from .residual_vectors import ResidualVectors
+
+
+ @dataclass
+@@ -345,9 +346,17 @@
+                 setattr(dst_la, attr, getattr(src_la, attr))
+     else:
+         dst_sa, src_sa = dst_layer.self_attn, src_layer.self_attn
++        if getattr(dst_sa, "fuse_indexer_projection", False) != getattr(src_sa, "fuse_indexer_projection", False):
++            raise RuntimeError("Repeated QSA projections must have the same packed layout as pass zero")
+         for attr in ("qkv_proj", "q_proj", "k_proj", "v_proj", "o_proj", "q_norm", "k_norm", "rotary_emb"):
+             if hasattr(src_sa, attr):
+                 setattr(dst_sa, attr, getattr(src_sa, attr))
++        # Cache contents stay per pass. The repeated attention layers use the
++        # checkpoint's scales when encoding and decoding their own FP8 cache.
++        with torch.no_grad():
++            for attr in ("_k_scale", "_v_scale"):
++                if hasattr(src_sa, attr):
++                    getattr(dst_sa, attr).copy_(getattr(src_sa, attr))
+         if hasattr(src_sa, "indexer") and src_sa.indexer is not None and hasattr(dst_sa, "indexer") and dst_sa.indexer is not None:
+             for iattr in ("index_qk_proj", "q_layernorm", "k_layernorm", "rotary_emb"):
+                 if hasattr(src_sa.indexer, iattr):
+@@ -458,6 +467,7 @@
+         pq = _fold("self_attn.q_proj", "col")
+         pk = _fold("self_attn.k_proj", "col")
+         pv = _fold("self_attn.v_proj", "col")
++        pi = _fold("self_attn.indexer.index_qk_proj", "none") if hasattr(sa, "indexer") else None
+         if hasattr(sa, "qkv_proj"):
+             sl_qkv = []
+             if pq is not None:
+@@ -466,6 +476,9 @@
+                 sl_qkv.append((q_local, q_local + kv_local, pk[0], pk[1]))
+             if pv is not None:
+                 sl_qkv.append((q_local + kv_local, q_local + 2 * kv_local, pv[0], pv[1]))
++            if pi is not None and getattr(sa, "fuse_indexer_projection", False):
++                start = q_local + 2 * kv_local
++                sl_qkv.append((start, start + sa.index_qk_size, pi[0], pi[1]))
+             _install(sa, "qkv_proj", sl_qkv)
+         else:
+             if pq is not None:
+@@ -479,11 +492,9 @@
+         if po is not None:
+             _install(sa, "o_proj", [(0, rcfg.hidden_size, po[0], po[1])], row_allreduce=is_row_tp)
+
+-        if hasattr(sa, "indexer"):
+-            pi = _fold("self_attn.indexer.index_qk_proj", "none")
+-            if pi is not None:
+-                idx_out = (text_cfg.indexer_n_heads + text_cfg.indexer_kv_heads) * text_cfg.indexer_head_dim
+-                _install(sa.indexer, "index_qk_proj", [(0, idx_out, pi[0], pi[1])])
++        if pi is not None and not getattr(sa, "fuse_indexer_projection", False):
++            idx_out = (text_cfg.indexer_n_heads + text_cfg.indexer_kv_heads) * text_cfg.indexer_head_dim
++            _install(sa.indexer, "index_qk_proj", [(0, idx_out, pi[0], pi[1])])
+
+     # 2. Shared Expert MLP (`gate_up_proj` fused in vLLM OR split `gate_proj`, `up_proj`)
+     sh = layer.mlp.shared_expert
+@@ -815,7 +826,7 @@
+     try:
+         from vllm.config import VllmConfig
+         from vllm.distributed import get_tensor_model_parallel_rank, get_tensor_model_parallel_world_size
+-        from vllm.model_executor.models.utils import AutoWeightsLoader, WeightsMapper
++        from vllm.model_executor.models.utils import WeightsMapper
+
+         vllm_q4 = _import_vllm_qwen4_exp_module()
+     except Exception:
+@@ -824,7 +835,6 @@
+     BaseCausalLM = getattr(vllm_q4, "Qwen4ExpForCausalLM", None) or getattr(vllm_q4, "Qwen4ExpForCausalLMBase", None)
+     BaseCondGen = getattr(vllm_q4, "Qwen4ExpForConditionalGeneration", None)
+     DecoderLayerCls = getattr(vllm_q4, "Qwen4ExpDecoderLayer", None) or getattr(vllm_q4, "Qwen4ExpTextDecoderLayer", None)
+-    ignored_missing_suffixes = getattr(vllm_q4, "_QWEN4_EXP_IGNORED_MISSING_SUFFIXES", None)
+     if BaseCausalLM is None or DecoderLayerCls is None:
+         return None, None
+
+@@ -833,6 +843,17 @@
+         text_cfg = vllm_config.model_config.hf_text_config
+         tp_rank = get_tensor_model_parallel_rank()
+         tp_size = get_tensor_model_parallel_world_size()
++        if rcfg.num_passes > 1 and not rcfg.ckpt_path:
++            raise ValueError("Recurrent Flash-Next requires a loop adapter")
++        dev = next(trunk.parameters()).device
++        vectors = ResidualVectors.from_environment(
++            num_layers=len(trunk.layers), hidden_size=rcfg.hidden_size, streams=rcfg.hc_count, device=dev,
++        )
++        if rcfg.num_passes > 1 or vectors is not None:
++            if vllm_config.speculative_config is not None:
++                raise ValueError("The Flash-Next overlay recipe requires speculative decoding off")
++            if vllm_config.parallel_config.pipeline_parallel_size != 1 or trunk.use_hc_sequence_parallel:
++                raise ValueError("The Flash-Next overlay recipe requires PP=1 and no sequence parallelism")
+
+         layer_sig = inspect.signature(DecoderLayerCls.__init__)
+         try:
+@@ -892,7 +913,9 @@
+                     finally:
+                         _qwen3_next_mod.FusedMoEFactory = orig_factory
+                 else:
+-                    dst_layer = DecoderLayerCls(**lkw)
++                    # Sharing the whole MoE runner would let a pass-specific
++                    # router LoRA change the base pass's gate as well.
++                    raise RuntimeError("vLLM cannot construct a separate MoE runner with shared routed weights")
+
+                 # Share 2.51 GiB 512-expert buffers immediately one layer at a time so 1x H200 never spikes +40 GiB!
+                 share_qwen4_decoder_layer_weights(dst_layer, trunk.layers[lid])
+@@ -902,7 +925,6 @@
+                     torch.cuda.empty_cache()
+             extra_lists.append(pass_layers)
+
+-        dev = next(trunk.parameters()).device
+         dt = vllm_config.model_config.dtype
+         # Defer ckpt attachment until AFTER load_weights() so base parameter qualnames stay intact during loading!
+         ctrl = LoopedQwen4ExpController(
+@@ -927,7 +949,7 @@
+
+         def _call_layer_deferred(layer_mod: nn.Module, h: torch.Tensor, bo, inj, positions: torch.Tensor, ple_toks, qsl, ng_ctx):
+             if uses_deferred_hc:
+-                return layer_mod(
++                h, bo, inj = layer_mod(
+                     hidden_states=h,
+                     prev_block_output=bo,
+                     prev_injection=inj,
+@@ -936,6 +958,10 @@
+                     query_start_loc=qsl,
+                     ngram_context=ng_ctx,
+                 )
++                if vectors is not None and vectors.has_layer(layer_mod.layer_idx):
++                    h = vectors.apply(layer_mod.layer_idx, _mat_hc(layer_mod, h, bo, inj))
++                    bo = inj = None
++                return h, bo, inj
+             kw: Dict[str, Any] = {"positions": positions, "hidden_states": h}
+             if "ple_input_ids" in layer_fwd_params:
+                 kw["ple_input_ids"] = ple_toks
+@@ -964,7 +990,7 @@
+             **kwargs,
+         ):
+             T = ctrl.rcfg.num_passes
+-            if T <= 1:
++            if T <= 1 and vectors is None:
+                 sup_params = inspect.signature(orig_trunk_forward).parameters
+                 fkw: Dict[str, Any] = {}
+                 if ple_input_ids is not None and "ple_input_ids" in sup_params:
+@@ -978,6 +1004,8 @@
+                         fkw[k] = v
+                 return orig_trunk_forward(input_ids, positions, intermediate_tensors, inputs_embeds, **fkw)
+
++            if kwargs.get("deepstack_input_embeds") is not None:
++                raise ValueError("The Flash-Next overlay recipe requires text-only requests")
+             ple_toks = ple_input_ids if ple_input_ids is not None else input_ids
+             if ple_toks is None and inputs_embeds is not None and hasattr(trunk, "reverse_embedding"):
+                 ple_toks = trunk.reverse_embedding(inputs_embeds)
+@@ -1137,18 +1165,9 @@
+             _attach_controller_to_trunk(self, trunk, vllm_config, prefix or "model")
+
+         def load_weights(self, weights: Iterable[Tuple[str, torch.Tensor]]) -> set[str]:
+-            if hasattr(super(), "load_weights"):
+-                try:
+-                    loaded = set(super().load_weights(weights))
+-                    return _finalize_loop_weights(self, loaded)
+-                except Exception:
+-                    pass
+-            loader_kw: Dict[str, Any] = {}
+-            if ignored_missing_suffixes is not None:
+-                loader_kw["ignore_unexpected_suffixes"] = ignored_missing_suffixes.copy()
+-            loader = AutoWeightsLoader(self, **loader_kw)
+-            loaded = set(loader.load_weights(weights, mapper=self.hf_to_vllm_mapper))
+-            return _finalize_loop_weights(self, loaded)
++            # The weights iterable is single-pass; retrying with a different
++            # loader would hide the actual failure and skip consumed entries.
++            return _finalize_loop_weights(self, set(super().load_weights(weights)))
+
+         def reload_loop_adapter_inplace(self, ckpt_or_tensors, *, num_passes=None, cd_omega=None) -> int:
+             return self.loop_controller.reload_loop_adapter_inplace(

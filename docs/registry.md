@@ -54,6 +54,13 @@ CuTe prefill and reduced fresh 236K first-token time from 83.50 to 76.86 seconds
 the measured boot. The normal text preset uses INT8 state.
 [Paired trial](../recipes/qwen3.8-flash/bench/2026-12-04-hibana-fp32/SUMMARY.md)
 
+The experimental `qwen3.8-flash:vllm-looped` recipe (loopback port 10015) uses the installed RadixArk
+NVFP4 base with the alesha-pro two-pass adapter (281 MB) and the Mambavtt refusal-ablation vectors
+(419 kB). It declares a 115 GiB admission budget, one text slot and a 262,144-token target.
+It reached ready in 120.3 seconds and passed both live chat and the exact 262,144-token boundary
+through core. The [combined trial](../recipes/qwen3.8-flash/bench/2026-12-04-vllm-looped/SUMMARY.md)
+records the text-only validation. Hibana NVFP4 remains the normal text recipe.
+
 These are admission budgets with matching media container RAM limits, not measured CUDA ceilings.
 Every media workload shares one GPU reservation. Core frees the idle ComfyUI family before fresh Fish
 inference and waits for 60 GiB available whole-box memory; Fish releases transient allocations between

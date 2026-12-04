@@ -7,7 +7,7 @@ HYBRID=qwen3.8-flash:hibana-nvfp4
 
 usage() {
   printf '%s\n' 'Usage:' \
-    '  scripts/hibana-trial.sh prepare <deployed-git-ref> <new-bundle-dir> [hibana-fast|hibana-nvfp4|hibana-nvfp4-fp32 ...]' \
+    '  scripts/hibana-trial.sh prepare <deployed-git-ref> <new-bundle-dir> [hibana-fast|hibana-nvfp4|hibana-nvfp4-fp32|vllm-looped ...]' \
     '  scripts/hibana-trial.sh prepare-release <deployed-git-ref> <new-bundle-dir>' \
     '  scripts/hibana-trial.sh run <bundle-dir> <ssh-host> -- <benchmark-command> [args...]' \
     '  scripts/hibana-trial.sh run-candidates <bundle-dir> <ssh-host> -- <benchmark-command> [args...]' \
@@ -22,7 +22,7 @@ load_variants() {
   VARIANTS=()
   for variant in "$@"; do
     case "$variant" in
-      hibana-fast|hibana-nvfp4|hibana-nvfp4-fp32) ;;
+      hibana-fast|hibana-nvfp4|hibana-nvfp4-fp32|vllm-looped) ;;
       *) usage ;;
     esac
     for previous in "${VARIANTS[@]}"; do
@@ -308,8 +308,8 @@ run() {
     return 1
   fi
   for recipe in "${VARIANTS[@]}"; do
-    image=$(sed -nE 's/^[[:space:]]*(karspark\/hibana[^[:space:]]*:[^[:space:]]+).*$/\1/p' "$BUNDLE/trial/recipes/${recipe/:/\/}.yaml")
-    if [[ ! "$image" =~ ^karspark/hibana[-a-z0-9]*:[a-zA-Z0-9._-]+$ ]]; then
+    image=$(sed -nE 's/^[[:space:]]*(karspark\/(hibana[-a-z0-9]*|vllm-looped):[a-zA-Z0-9._-]+)[[:space:]]*$/\1/p' "$BUNDLE/trial/recipes/${recipe/:/\/}.yaml")
+    if [[ ! "$image" =~ ^karspark/(hibana[-a-z0-9]*|vllm-looped):[a-zA-Z0-9._-]+$ ]]; then
       echo "could not identify the image for $recipe" >&2
       return 1
     fi

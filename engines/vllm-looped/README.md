@@ -1,0 +1,16 @@
+# Looped Flash-Next on vLLM
+
+`karspark/vllm-looped:0.34.0-r1` uses the official Linux ARM64 vLLM 0.34.0 image at
+`sha256:e40eb98263fa13418dda684147d73e8ec4a2b0e056a37e955dc189cd1b11dd16` and the
+[Looped Qwen4Exp plugin](https://github.com/jasontitus/loopedqwen-next/tree/f5a65e6eec17505dc26b862bc91209a13ab86bf5).
+The build helper checks the upstream archive SHA-256, applies the local patch and builds a
+pure-Python wheel on the workstation. The image installs that wheel offline, validates its plugin
+registration metadata and exercises the vector implementation with synthetic CPU tensors.
+
+`scripts/build-images.sh --vllm-looped spark` builds the opt-in image. Core starts it as a normal
+Flash-Next recipe. The installed model, learned loop adapter and vectors mount read-only, and
+vLLM serves local files with Hugging Face in offline mode. Native
+[disk PLE offload](https://docs.vllm.ai/en/v0.34.0/features/engram/#disk-offload-qwen4exp) reads the
+n-gram rows from NVMe, leaving unified memory for the model and cache. The extra recurrent pass
+adds attention cache and Gated DeltaNet state for the repeated layers. Context capacity and latency
+are measured separately from the engine build and the existing Hibana results.

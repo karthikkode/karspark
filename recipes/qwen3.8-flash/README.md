@@ -15,6 +15,7 @@
 | `qwen3.8-flash:hibana-fast` (experimental, port 10012) | `karspark/hibana:1.4.0-r3` | 110 GiB admission budget. Runs alone | 3-bit experts, FP8 trunk, distilled MTP, four slots, 262K context. 339.6 s first load on Spark. |
 | `qwen3.8-flash:hibana-nvfp4` (model **`qwen3.8-flash`**, mode `text`, port 10013) | `karspark/hibana-nvfp4:1.4.0-r2` | 115 GiB admission budget. Runs alone | NVFP4 routed experts, 3-bit trunk decode copies, distilled MTP, 262,144 tokens per request and eight slots sharing a KV pool. |
 | `qwen3.8-flash:hibana-nvfp4-fp32` (experimental, port 10014) | `karspark/hibana-nvfp4:1.4.0-r2` | 115 GiB admission budget. Runs alone | Same weights and serving settings with FP32 Gated DeltaNet recurrent state. |
+| `qwen3.8-flash:vllm-looped` (experimental, port 10015) | `karspark/vllm-looped:0.34.0-r1` | 115 GiB admission budget. Runs alone | RadixArk NVFP4 base with a trained two-pass loop and refusal-ablation vectors. Text only, one slot, 262,144-token target. |
 
 ### Hibana weight pins
 
@@ -23,6 +24,13 @@
 | `RadixArk/Qwen3.8-Flash-Next-NVFP4@7b719225242aacd3dbd3f9407468c2ee9a9d2594` | `qwen3.8-flash-next-hibana-base` | 135.2 GB |
 | `yemara/Qwen3.8-Flash-Next-NVFP4-sharar-w3-qad@5c4c62a62853caebea8cedda7fbed952efa1effe` | `qwen3.8-flash-next-hibana-w3` | 50.9 GB |
 | `prestonlogan/Qwen3.8-Flash-Next-MTP-Draft-Head@cd86f87746e3bd7a44404a5e12e541646cff82c5` | `qwen3.8-flash-next-hibana-draft` | 1.2 GB |
+
+The vLLM loop trial reuses the RadixArk base and mounts two offline add-ons. The loop adapter is
+`alesha-pro/Looped-Qwen3.8-Flash-Next@6dd1db3e9e66ae80e29cfc816f604cc0960e0cec` in
+`qwen3.8-flash-next-loop-adapter` (281 MB). The vector pack is
+`Mambavtt/qwen3.8-flash-next-refusal-ablation-vectors@7b009deb2d3f21c5bb199366cb39e3ed129b4207`
+in `qwen3.8-flash-next-refusal-vectors` (419 kB). The trial uses a separate engine and disables
+prefix caching and speculative decoding while validating the combined forward pass.
 
 The `text` mode selects Hibana NVFP4. It serves OpenAI Chat Completions and Anthropic Messages. The
 Salient recipe supports `/v1/responses` when selected. All engines run through core.
@@ -52,6 +60,11 @@ text recipe first and then each trial in order, using the same benchmark command
 results are already available. If a run loses its controller after saving the baseline results and
 before deploying a candidate, `resume-candidates` continues from the same bundle and retains the
 recorded mode for restoration. It first checks that the live config still matches the baseline.
+
+Stage `vllm-looped` with `prepare` and build it with `scripts/build-images.sh --vllm-looped spark`.
+The candidate targets the same core routes as the current text mode. The trial runner restores
+Hibana NVFP4 and the prior mode after the test. The [live loop trial](bench/2026-12-04-vllm-looped/SUMMARY.md)
+records engine startup and the responses observed with both add-ons enabled.
 
 Stage `hibana-nvfp4-fp32` with `prepare` for a matched trial against the INT8 recurrent-state default.
 The experimental recipe lets the existing automatic GDN backend select CuTe prefill. The trial
