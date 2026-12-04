@@ -54,6 +54,23 @@ class ResidualVectorsTest(TestCase):
         torch.testing.assert_close(projected[:, 1:, 17] - projected[:, :1, 17], hidden[:, 1:, 17] - hidden[:, :1, 17])
         torch.testing.assert_close(projected[:, :, 21], hidden[:, :, 21])
 
+    @skipUnless(find_spec("torch"), "Torch is required for tensor projection tests")
+    def test_projection_keeps_exact_update_for_unit_and_nonunit_scales(self) -> None:
+        import torch
+
+        generator = torch.Generator().manual_seed(8)
+        direction = torch.nn.functional.normalize(torch.randn((43, 2560), generator=generator), dim=-1)
+        for dtype in (torch.bfloat16, torch.float32):
+            hidden = torch.randn((4, 4, 2560), generator=generator, dtype=dtype)
+            hidden[:, 0] *= 100
+            pooled = hidden.mean(dim=-2, dtype=torch.float32)
+            component = (pooled * direction[0]).sum(dim=-1, keepdim=True)
+            for scale in (1.0, 0.5, -0.5):
+                with self.subTest(dtype=dtype, scale=scale):
+                    original = (hidden - (component * direction[0] * scale).unsqueeze(-2)).to(dtype).flatten(-2)
+                    actual = rv.ResidualVectors(direction, scale).apply(4, hidden.flatten(-2))
+                    self.assertTrue(torch.equal(actual.view(torch.uint8), original.view(torch.uint8)))
+
 
 if __name__ == "__main__":
     main()

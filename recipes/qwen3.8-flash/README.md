@@ -16,6 +16,8 @@
 | `qwen3.8-flash:hibana-nvfp4` (model **`qwen3.8-flash`**, mode `text`, port 10013) | `karspark/hibana-nvfp4:1.4.0-r2` | 115 GiB admission budget. Runs alone | NVFP4 routed experts, 3-bit trunk decode copies, distilled MTP, 262,144 tokens per request and eight slots sharing a KV pool. |
 | `qwen3.8-flash:hibana-nvfp4-fp32` (experimental, port 10014) | `karspark/hibana-nvfp4:1.4.0-r2` | 115 GiB admission budget. Runs alone | Same weights and serving settings with FP32 Gated DeltaNet recurrent state. |
 | `qwen3.8-flash:vllm-looped` (experimental, port 10015) | `karspark/vllm-looped:0.34.0-r1` | 115 GiB admission budget. Runs alone | RadixArk NVFP4 base with a trained two-pass loop and refusal-ablation vectors. Text only, one slot, 262,144-token target. |
+| `qwen3.8-flash:vllm-looped-graph` (experimental, port 10016) | `karspark/vllm-looped:0.34.0-r1` | 115 GiB admission budget. Runs alone | Same loop and vectors with decode graph replay. |
+| `qwen3.8-flash:vllm-looped-mtp` (experimental, port 10017) | `karspark/vllm-looped:0.34.0-r2` | 115 GiB admission budget. Runs alone | Two passes, vectors, decode graphs, and native MTP using standard rejection. |
 
 ### Hibana weight pins
 
@@ -29,8 +31,8 @@ The vLLM loop trial reuses the RadixArk base and mounts two offline add-ons. The
 `alesha-pro/Looped-Qwen3.8-Flash-Next@6dd1db3e9e66ae80e29cfc816f604cc0960e0cec` in
 `qwen3.8-flash-next-loop-adapter` (281 MB). The vector pack is
 `Mambavtt/qwen3.8-flash-next-refusal-ablation-vectors@7b009deb2d3f21c5bb199366cb39e3ed129b4207`
-in `qwen3.8-flash-next-refusal-vectors` (419 kB). The trial uses a separate engine and disables
-prefix caching and speculative decoding while validating the combined forward pass.
+in `qwen3.8-flash-next-refusal-vectors` (419 kB). The vLLM trials disable prefix caching. The eager
+and graph-only recipes also disable speculative decoding.
 
 The `text` mode selects Hibana NVFP4. It serves OpenAI Chat Completions and Anthropic Messages. The
 Salient recipe supports `/v1/responses` when selected. All engines run through core.
@@ -65,6 +67,12 @@ Stage `vllm-looped` with `prepare` and build it with `scripts/build-images.sh --
 The candidate targets the same core routes as the current text mode. The trial runner restores
 Hibana NVFP4 and the prior mode after the test. The [live loop trial](bench/2026-12-04-vllm-looped/SUMMARY.md)
 records engine startup and the responses observed with both add-ons enabled.
+
+Stage `vllm-looped-graph` and `vllm-looped-mtp` to compare graph replay and native MTP while using
+the same base weights, loop, vectors, and context limit. The coding comparison uses matched
+`xhigh` prompts and the offline functional grader. Graph replay and MTP raised the combined
+recipe to 21.9 tok/s median. It passed 25/25 checks and took 240 seconds total to finish the
+three tasks. The Hibana default passed the same checks in 132 seconds. [Loop speed trial](bench/2026-12-04-vllm-looped-speed/SUMMARY.md)
 
 Stage `hibana-nvfp4-fp32` with `prepare` for a matched trial against the INT8 recurrent-state default.
 The experimental recipe lets the existing automatic GDN backend select CuTe prefill. The trial

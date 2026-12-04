@@ -82,5 +82,7 @@ class ResidualVectors:
         direction = self.directions[layer]
         pooled = streams.mean(dim=-2, dtype=direction.dtype)
         component = (pooled * direction).sum(dim=-1, keepdim=True)
-        update = (component * direction * self.scale).unsqueeze(-2)
-        return (streams - update).to(dtype=hidden.dtype).flatten(-2)
+        update = component * direction
+        if self.scale != 1.0:
+            update = update * self.scale
+        return (streams - update.unsqueeze(-2)).to(dtype=hidden.dtype).flatten(-2)

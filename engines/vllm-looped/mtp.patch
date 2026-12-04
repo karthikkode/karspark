@@ -1,0 +1,51 @@
+--- a/vllm_looped_qwen4_exp/modeling_looped_qwen4_exp.py
++++ b/vllm_looped_qwen4_exp/modeling_looped_qwen4_exp.py
+@@ -850,9 +850,26 @@
+             num_layers=len(trunk.layers), hidden_size=rcfg.hidden_size, streams=rcfg.hc_count, device=dev,
+         )
++        layer_fwd_params = set(inspect.signature(trunk.layers[0].forward).parameters)
++        uses_deferred_hc = "prev_block_output" in layer_fwd_params and "prev_injection" in layer_fwd_params
++        mtp_hidden_buffer = None
+         if rcfg.num_passes > 1 or vectors is not None:
+-            if vllm_config.speculative_config is not None:
+-                raise ValueError("The Flash-Next overlay recipe requires speculative decoding off")
+             if vllm_config.parallel_config.pipeline_parallel_size != 1 or trunk.use_hc_sequence_parallel:
+                 raise ValueError("The Flash-Next overlay recipe requires PP=1 and no sequence parallelism")
++            spec = vllm_config.speculative_config
++            if spec is not None:
++                if spec.method != "mtp" or spec.rejection_sample_method != "standard":
++                    raise ValueError("The Flash-Next overlay supports only native MTP with standard rejection sampling")
++                mtp_hidden_buffer = getattr(trunk, "_mtp_hidden_buffer", None)
++                mixer = trunk.hyper_connection_mixer
++                if (
++                    not uses_deferred_hc
++                    or not callable(getattr(mixer, "combine_and_mix", None))
++                    or not callable(getattr(mixer, "mix", None))
++                    or not callable(getattr(owner, "get_mtp_target_hidden_states", None))
++                    or mtp_hidden_buffer is None
++                    or mtp_hidden_buffer.ndim != 2
++                    or mtp_hidden_buffer.shape[1] != rcfg.hc_count * rcfg.hidden_size
++                ):
++                    raise ValueError("Native Qwen4Exp MTP requires the target's multi-stream hidden buffer")
+
+         layer_sig = inspect.signature(DecoderLayerCls.__init__)
+@@ -944,6 +961,4 @@
+
+         orig_trunk_forward = trunk.forward
+-        layer_fwd_params = set(inspect.signature(trunk.layers[0].forward).parameters)
+-        uses_deferred_hc = "prev_block_output" in layer_fwd_params and "prev_injection" in layer_fwd_params
+         has_ple_prefetch = hasattr(trunk, "_start_layer_ple_prefetch")
+
+@@ -1111,7 +1126,10 @@
+             if uses_deferred_hc and hasattr(ctrl.final_mixer, "combine_and_mix"):
+                 if bo is not None:
+-                    _, sample_h, _ = ctrl.final_mixer.combine_and_mix(hidden_states, bo, inj)
++                    multi_hidden, sample_h, _ = ctrl.final_mixer.combine_and_mix(hidden_states, bo, inj)
+                 else:
+-                    _, sample_h, _ = ctrl.final_mixer.mix(hidden_states)
++                    multi_hidden, sample_h, _ = ctrl.final_mixer.mix(hidden_states)
++                if mtp_hidden_buffer is not None:
++                    # Match the native trunk's pre-mixer HC state for the drafter.
++                    mtp_hidden_buffer[:multi_hidden.shape[0]].copy_(multi_hidden)
+                 return sample_h
+             return ctrl.final_mixer(hidden_states)

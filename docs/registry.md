@@ -61,6 +61,12 @@ It reached ready in 120.3 seconds and passed both live chat and the exact 262,14
 through core. The [combined trial](../recipes/qwen3.8-flash/bench/2026-12-04-vllm-looped/SUMMARY.md)
 records the text-only validation. Hibana NVFP4 remains the normal text recipe.
 
+`vllm-looped-graph` and `vllm-looped-mtp` are experimental Flash-Next recipes on loopback ports
+10016 and 10017. They keep the same weights and overlays, with graph replay and, for 10017,
+native MTP verification. Both retain one text slot and the 262,144-token setting. The three-task
+coding trial measured median decode of 14.7 and 21.9 tok/s, respectively, against 91.6 tok/s for
+the Hibana default. All three passed 25/25 checks. [Loop speed trial](../recipes/qwen3.8-flash/bench/2026-12-04-vllm-looped-speed/SUMMARY.md)
+
 These are admission budgets with matching media container RAM limits, not measured CUDA ceilings.
 Every media workload shares one GPU reservation. Core frees the idle ComfyUI family before fresh Fish
 inference and waits for 60 GiB available whole-box memory; Fish releases transient allocations between

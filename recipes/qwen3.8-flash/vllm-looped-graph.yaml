@@ -1,0 +1,37 @@
+# Isolate decode graph replay with the same two-pass loop and vectors.
+kind: text
+capabilities: [text]
+models: [qwen3.8-flash]
+served_name: qwen3.8-flash
+port: 10016
+memory_gib: 115
+slots: 1
+load_timeout_s: 1800
+stop_timeout_s: 60
+run: |
+  --gpus all --ipc host --shm-size 32g --ulimit memlock=-1:-1
+  --memory 112g --memory-swap 112g
+  -p 127.0.0.1:${PORT}:8000
+  -v ${models}/llm/qwen3.8-flash-next-hibana-base:/model:ro
+  -v ${models}/llm/qwen3.8-flash-next-loop-adapter:/loop:ro
+  -v ${models}/llm/qwen3.8-flash-next-refusal-vectors:/vectors:ro
+  -v ${engines}/vllm-looped/cache:/root/.cache
+  -e HF_HUB_OFFLINE=1 -e TRANSFORMERS_OFFLINE=1
+  -e PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+  -e VLLM_LOOPED_CKPT=/loop/ckpt_final.safetensors -e VLLM_LOOPED_NUM_PASSES=2
+  -e VLLM_LOOPED_CD_OMEGA=0.0 -e VLLM_LOOPED_OVERRIDE_DEFAULT_ARCH=0
+  -e KARSPARK_RESIDUAL_VECTOR_FILE=/vectors/refusal_directions-v4-late.npz
+  -e KARSPARK_RESIDUAL_VECTOR_SCALE=1
+  --entrypoint vllm
+  karspark/vllm-looped:0.34.0-r1
+  serve /model --host 0.0.0.0 --port 8000 --served-model-name qwen3.8-flash
+  --hf-overrides '{"architectures":["LoopedQwen4ExpForCausalLM"]}'
+  --language-model-only --tensor-parallel-size 1 --quantization modelopt --dtype bfloat16
+  --load-format safetensors
+  --engram-config '{"disk_offload":true}'
+  --compilation-config '{"mode":0,"cudagraph_mode":"FULL_DECODE_ONLY","cudagraph_capture_sizes":[1]}'
+  --enable-chunked-prefill --no-enable-prefix-caching --no-enable-flashinfer-autotune --cudagraph-metrics
+  --max-model-len 262144 --max-num-seqs 1 --max-num-batched-tokens 2048
+  --gpu-memory-utilization 0.82 --kv-cache-dtype fp8_e4m3
+  --reasoning-parser qwen3 --enable-auto-tool-choice --tool-call-parser qwen3_xml
+  --default-chat-template-kwargs '{"enable_thinking":false}'

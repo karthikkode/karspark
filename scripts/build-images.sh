@@ -112,6 +112,7 @@ prefetch_vllm_looped() {
     trap 'rm -rf -- "$work"' EXIT
     tar -xzf "$archive" -C "$work" --strip-components=1
     git -C "$work" apply "$dir/pinned-plugin.patch"
+    git -C "$work" apply "$dir/mtp.patch"
     cp "$dir/residual_vectors.py" "$work/vllm_looped_qwen4_exp/"
     uv build --wheel --no-python-downloads --build-constraints "$dir/build-constraints.txt" \
       --require-hashes --out-dir "$work/dist" "$work"
@@ -133,7 +134,7 @@ IMAGES=(
 case "$BUILD_SELECTION" in
   w3|deps) IMAGES=("karspark/hibana:1.4.0-r3|engines/hibana|prefetch_hibana|") ;;
   nvfp4|nvfp4-cache) IMAGES=("$HIBANA_NVFP4_BUILD") ;;
-  looped) IMAGES=("karspark/vllm-looped:0.34.0-r1|engines/vllm-looped|prefetch_vllm_looped|") ;;
+  looped) IMAGES=("karspark/vllm-looped:0.34.0-r2|engines/vllm-looped|prefetch_vllm_looped|") ;;
 esac
 for line in "${IMAGES[@]}"; do
   IFS='|' read -r tag ctx pre args target <<<"$line"
