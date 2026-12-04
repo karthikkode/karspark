@@ -52,8 +52,9 @@ first and then each trial in order, using the same benchmark command for all thr
 results are already available.
 
 The [December 4 short coding trial](bench/2026-12-04-hibana-nvfp4/SUMMARY.md) measured three `xhigh`
-requests per baseline at 110.2 tok/s median for Hibana W3 and 44.1 tok/s for Salient. The NVFP4 hybrid
-hit the host-memory guard during first-start compilation. Its CPU-only kernel prewarm completed.
+requests per recipe at 110.2 tok/s median for Hibana W3, 95.3 tok/s for the NVFP4 hybrid, and 44.1 tok/s
+for Salient. Both Hibana variants passed all 25 unit checks. The hybrid loaded in 59.0 seconds after
+the CPU-only kernel prewarm.
 
 The [December 3 paired trial](bench/2026-12-03-hibana-paired/SUMMARY.md) measured 147.3 vs 58.4 tok/s
 single-client greedy decode and 241.8 vs 95.0 tok/s total at four clients (Hibana vs Salient). Both passed

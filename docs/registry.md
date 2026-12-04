@@ -36,8 +36,9 @@ routing under CUDA graphs. First-start FlashInfer compilation hit the memory gua
 loaded. The CPU-only prewarm completed afterward and produced the shared kernel cache.
 
 The [December 4 max-effort coding trial](../recipes/qwen3.8-flash/bench/2026-12-04-hibana-nvfp4/SUMMARY.md)
-measured 110.2 tok/s median across three tasks for Hibana W3 and 44.1 tok/s for Salient. The hybrid
-needs the post-prewarm trial for a speed measurement.
+measured 110.2 tok/s median for Hibana W3, 95.3 tok/s for the prewarmed NVFP4 hybrid, and 44.1 tok/s
+for Salient. Both Hibana recipes passed all 25 unit checks. W3 cleared 100 tok/s on all three tasks.
+The hybrid cleared 100 tok/s on one task and reached readiness in 59.0 seconds with the cached kernel.
 
 These are admission budgets with matching media container RAM limits, not measured CUDA ceilings.
 Every media workload shares one GPU reservation. Core frees the idle ComfyUI family before fresh Fish
