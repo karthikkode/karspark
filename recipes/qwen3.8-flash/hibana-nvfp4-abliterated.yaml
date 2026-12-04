@@ -18,4 +18,5 @@ run: |
   -v ${models}/llm/qwen3.8-flash-next-refusal-vectors:/vectors:ro
   -e KARSPARK_RESIDUAL_VECTOR_FILE=/vectors/refusal_directions-v4-late.npz -e KARSPARK_RESIDUAL_VECTOR_SCALE=0.5
   -e HF_HUB_OFFLINE=1 -e PARALLEL=8 -e CONTEXT=262144 -e HIBANA_SPEC_DEPTHS=2:7,4:6,8:4
-  karspark/hibana-nvfp4-abliterated:1.4.0-r1
+  -e KARSPARK_NVFP4_EXPERT_OVERLAP=1 -e KARSPARK_NVFP4_SMALL_MOE=1
+  karspark/hibana-nvfp4-abliterated:1.4.0-r4

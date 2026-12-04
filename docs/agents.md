@@ -105,9 +105,9 @@ Use `status`, `queue`, `get_job`, `list_jobs`, `job_events`, `list_models` and `
 - In the [December Flash-Next trial](../recipes/qwen3.8-flash/bench/2026-12-03-hibana-paired/SUMMARY.md),
   Salient decoded at a median 58.4 tok/s on one greedy client. The trial includes raw Hibana results
   using the same prompts and settings.
-- The native Hibana NVFP4 text recipe with abliteration decoded at a median of 92 tok/s on three
-  max-reasoning coding tasks. Eight simultaneous short chats passed the smoke check.
-  [Native abliteration trial](../recipes/qwen3.8-flash/bench/2026-12-04-hibana-nvfp4-abliterated/SUMMARY.md)
+- The Hibana NVFP4 text recipe with abliteration decoded at a median of 103.6 tok/s (97.6–106.1)
+  on six single-session max-reasoning coding requests. Eight simultaneous short chats passed the
+  smoke check. [Small-batch NVFP4 trial](../recipes/qwen3.8-flash/bench/2026-12-04-hibana-nvfp4-small-moe/SUMMARY.md)
 - In the [262K Hibana NVFP4 trial](../recipes/qwen3.8-flash/bench/2026-12-04-hibana-262k/SUMMARY.md),
   a fresh 236K prompt took about 84 s to first token and an append-only follow-up took 0.63 s. Keep
   prior messages intact to reuse their cached prefix. Plan for two near-full active sessions or four

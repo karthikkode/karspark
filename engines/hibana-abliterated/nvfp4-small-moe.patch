@@ -1,0 +1,76 @@
+diff --git a/hibana/model/flashnext/moe.py b/hibana/model/flashnext/moe.py
+index 345b9ac..f62dba5 100644
+--- a/hibana/model/flashnext/moe.py
++++ b/hibana/model/flashnext/moe.py
+@@ -129,7 +129,7 @@ class MoeLayer:
+     def bytes(self) -> int:
+         return self.expert_bytes + self.router.numel() * 2 + self.shared_gate_up.bytes + self.shared_down.bytes
+
+-    def route(self, x: torch.Tensor, ctx) -> tuple[torch.Tensor, torch.Tensor]:
++    def route(self, x: torch.Tensor, ctx, *, skip_empty: bool = False) -> tuple[torch.Tensor, torch.Tensor]:
+         logits = x @ self.router.T
+         if self.keep and ctx.mode in ("decode", "verify"):
+             if not self.budget:
+@@ -141,12 +141,12 @@ class MoeLayer:
+             # depth verifies the deepest any request wants), so every row of a real request is real.
+             slots, steps = (ctx.slots, 1) if ctx.mode == "decode" else (ctx.seq_slots, ctx.verify_steps)
+             return route_budget(logits, self.topk, self.guarantee(logits.shape[0], steps), self.budget, slots, steps,
+-                                repeat=self.w3 is None, per_request=self.per_request, min_cap=self.MIN_CAP)
++                                repeat=self.w3 is None and not skip_empty, per_request=self.per_request, min_cap=self.MIN_CAP)
+         if x.shape[0] <= 64:
+             from hibana.kernels.flashnext_fused import route_topk
+             if ctx.mode in ("decode", "verify"):  # a graph's padded requests (dummy slot 0) read no extra experts
+                 slots, steps = (ctx.slots, 1) if ctx.mode == "decode" else (ctx.seq_slots, ctx.verify_steps)
+-                return route_topk(logits, self.topk, slots, steps, repeat=self.w3 is None)
++                return route_topk(logits, self.topk, slots, steps, repeat=self.w3 is None and not skip_empty)
+             return route_topk(logits, self.topk)
+         probs = torch.softmax(logits.float(), dim=-1)
+         weights, ids = torch.topk(probs, self.topk, dim=-1)
+@@ -167,11 +167,18 @@ class MoeLayer:
+         cap = min(self.budget, max(self.MIN_CAP, self.per_request * (rows // steps))) if self.per_request else self.budget
+         return max(min(self.MIN_GUARANTEE, self.keep), min(self.keep, 2 * cap // rows))
+
+-    def routed(self, x: torch.Tensor, ids: torch.Tensor, weights: torch.Tensor) -> torch.Tensor:
++    def routed(self, x: torch.Tensor, ids: torch.Tensor, weights: torch.Tensor, *, small_kernel: bool = False) -> torch.Tensor:
+         """The routed experts' weighted sum for x [M, H] bf16 -> bf16 [M, H]."""
+         if self.w3 is not None:
+             from hibana.kernels.w3_moe import w3_moe
+             return w3_moe(self.w3, x, ids, weights)
++        if small_kernel:
++            from hibana.model.flashnext._small_nvfp4_moe import decode
++
++            return decode(
++                x, ids, weights, self.w13, self.s13.view(torch.uint8), self.g1, self.a13,
++                self.w2, self.s2.view(torch.uint8), self.g2, self.a2, True,
++            )
+         from flashinfer.fused_moe import cutlass_fused_moe
+         m = x.shape[0]
+         routed = cutlass_fused_moe(
+@@ -207,9 +214,12 @@ class MoeLayer:
+                 shared = self.shared_down(self.shared_gate_up(x), act=ACT_SILU_MUL)
+             return moe_combine_pairs(pairs, ids.to(torch.int32).contiguous(), weights.float().contiguous(), shared, x, self.shared_gate_vec,
+                                      self.w3.base, self.w3.experts)
+-        overlap = (
+-            x.is_cuda and ctx.mode in ("decode", "verify") and 1 <= x.shape[0] <= 16
+-            and os.environ.get("KARSPARK_NVFP4_EXPERT_OVERLAP") == "1"
++        decode_rows = x.is_cuda and ctx.mode in ("decode", "verify")
++        overlap = decode_rows and 1 <= x.shape[0] <= 16 and os.environ.get("KARSPARK_NVFP4_EXPERT_OVERLAP") == "1"
++        small_kernel = (
++            decode_rows and 1 <= x.shape[0] <= 9 and (self.hidden, self.inter, self.topk) == (2560, 640, 10)
++            and os.environ.get("KARSPARK_NVFP4_SMALL_MOE") == "1"
++            and torch.cuda.get_device_capability(x.device) == (12, 1)
+         )
+         if overlap:
+             main = torch.cuda.current_stream(x.device)
+@@ -217,8 +227,9 @@ class MoeLayer:
+             side.wait_stream(main)
+             with torch.cuda.stream(side):
+                 shared = self.shared_down(self.shared_gate_up(x), act=ACT_SILU_MUL)
+-        ids, weights = self.route(x, ctx)
+-        routed = self.routed(x, ids, weights)
++        # The small kernel accepts an out-of-range expert ID for a slot with zero weight.
++        ids, weights = self.route(x, ctx, skip_empty=small_kernel)
++        routed = self.routed(x, ids, weights, small_kernel=small_kernel)
+         if overlap:
+             main.wait_stream(side)
+         else:

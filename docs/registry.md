@@ -57,8 +57,12 @@ the measured boot. The normal text preset uses INT8 state.
 The `qwen3.8-flash:hibana-nvfp4-abliterated` recipe on port 10019 uses the native Hibana NVFP4
 image with 43 residual vectors at scale 0.5 on the single-pass target. It has the same 115 GiB
 admission budget, eight slots, draft, vision, and 262,144-token setting as the NVFP4 control.
-It measured 92.0 tok/s median over three coding tasks, passed all 25 checks, and verified the
-exact context boundary. [Native abliteration trial](../recipes/qwen3.8-flash/bench/2026-12-04-hibana-nvfp4-abliterated/SUMMARY.md)
+Its r4 image overlaps the shared expert and uses a specialized NVFP4 kernel for small decode and
+verify batches. It measured 103.6 tok/s median (97.6–106.1) over six single-session coding
+requests versus 90.1 tok/s on r1. It passed all 50 coding checks, the exact context boundary,
+and the eight-session short-chat test.
+[Small-batch NVFP4 trial](../recipes/qwen3.8-flash/bench/2026-12-04-hibana-nvfp4-small-moe/SUMMARY.md)
+· [Original abliteration trial](../recipes/qwen3.8-flash/bench/2026-12-04-hibana-nvfp4-abliterated/SUMMARY.md)
 
 Removed from the recipe catalog on December 4: `vllm-looped`, `vllm-looped-graph`,
 `vllm-looped-mtp`, and `vllm-looped-titus`. Both 281 MB loop checkpoints were removed from the Spark.

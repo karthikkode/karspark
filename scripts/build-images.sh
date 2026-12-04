@@ -122,15 +122,27 @@ prefetch_vllm_looped() {
 }
 
 stage_hibana_abliterated() {
-  local dir="$ROOT/engines/hibana-abliterated/.dl"
+  local dir="$ROOT/engines/hibana-abliterated/.dl" file path digest
+  local upstream="https://raw.githubusercontent.com/SSHdotCodes/qwen-3.8-flash-next-pro6000/8e5be4440eeea37d31994b0845d1344201de7741"
   ssh "$HOST" "docker image inspect $HIBANA_NVFP4_TAG >/dev/null"
   mkdir -p "$dir"
   cp "$ROOT/engines/vllm-looped/residual_vectors.py" "$dir/pinned_residual_vectors.py"
+  while read -r file path digest; do
+    if [[ ! -s "$dir/$file" ]]; then
+      curl --retry 2 -fsSL "$upstream/$path" -o "$dir/$file.part"
+      printf '%s  %s\n' "$digest" "$dir/$file.part" | sha256sum --status --check
+      mv "$dir/$file.part" "$dir/$file"
+    fi
+    printf '%s  %s\n' "$digest" "$dir/$file" | sha256sum --status --check
+  done <<'PINS'
+qf_moe.cu serve/qwenfast/qf_moe.cu 158649bd31de55e60bcb170ccd1ac491e691e579ef8e4e35857099c1a4a75d08
+qf-LICENSE LICENSE cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+PINS
 }
 
 # tag | build context | prefetch fn | build args | optional build target
 HIBANA_NVFP4_BUILD="$HIBANA_NVFP4_TAG|engines/hibana|prefetch_hibana||hibana-nvfp4"
-HIBANA_ABLITERATED_BUILD="karspark/hibana-nvfp4-abliterated:1.4.0-r1|engines/hibana-abliterated|stage_hibana_abliterated||"
+HIBANA_ABLITERATED_BUILD="karspark/hibana-nvfp4-abliterated:1.4.0-r4|engines/hibana-abliterated|stage_hibana_abliterated||"
 IMAGES=(
   "karspark/hf-cli:2.2.0-xet1.7.0|engines/hf-cli||"
   "karspark/core:0.1.0-r38|core|prefetch_core|"

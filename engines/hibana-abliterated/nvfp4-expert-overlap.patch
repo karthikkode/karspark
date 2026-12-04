@@ -1,0 +1,26 @@
+diff --git a/hibana/model/flashnext/moe.py b/hibana/model/flashnext/moe.py
+index e24b551..345b9ac 100644
+--- a/hibana/model/flashnext/moe.py
++++ b/hibana/model/flashnext/moe.py
+@@ -207,7 +207,20 @@ class MoeLayer:
+                 shared = self.shared_down(self.shared_gate_up(x), act=ACT_SILU_MUL)
+             return moe_combine_pairs(pairs, ids.to(torch.int32).contiguous(), weights.float().contiguous(), shared, x, self.shared_gate_vec,
+                                      self.w3.base, self.w3.experts)
++        overlap = (
++            x.is_cuda and ctx.mode in ("decode", "verify") and 1 <= x.shape[0] <= 16
++            and os.environ.get("KARSPARK_NVFP4_EXPERT_OVERLAP") == "1"
++        )
++        if overlap:
++            main = torch.cuda.current_stream(x.device)
++            side = _get_shared_stream(x.device)
++            side.wait_stream(main)
++            with torch.cuda.stream(side):
++                shared = self.shared_down(self.shared_gate_up(x), act=ACT_SILU_MUL)
+         ids, weights = self.route(x, ctx)
+         routed = self.routed(x, ids, weights)
+-        shared = self.shared_down(self.shared_gate_up(x), act=ACT_SILU_MUL)  # SiLU-mul inside the down projection's quantization
++        if overlap:
++            main.wait_stream(side)
++        else:
++            shared = self.shared_down(self.shared_gate_up(x), act=ACT_SILU_MUL)
+         return moe_combine(routed, shared, x, self.shared_gate_vec)
