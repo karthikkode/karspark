@@ -75,6 +75,11 @@ history at commit `f64547d`.
   - Prefix caching needed two vLLM patches on sm_121: vllm#48375 (drop the last cached page under MTP) and
     vllm#53142 (mamba block-size seed). Bake them in with a Dockerfile, not `docker commit`.
   - Failed to start: FULL cudagraphs, PLE CPU offload, fp8 KV cache. FP8-hybrid checkpoint: no win, reverted.
+- **Recurrent depth on Flash-Next (December 4).** The best two-pass vLLM recipe passed 25/25 coding
+  checks and produced 57% fewer tokens than stock Hibana on three matched tasks. It still took 240 s
+  against 132 s. The Titus merge decoded at 22.5 tok/s and took 283 s. Looping may pay off more in
+  smaller models. These Spark trials measure Flash-Next end to end across different engines and
+  leave the effect of model size open. [Loop speed trial](../recipes/qwen3.8-flash/bench/2026-12-04-vllm-looped-speed/SUMMARY.md) · [Titus trial](../recipes/qwen3.8-flash/bench/2026-12-04-vllm-looped-titus/SUMMARY.md)
 - **Qwen3.8-27B NVFP4 (dense)**: vLLM with MTP (3 tokens), or SGLang + DFlash2 at ~50 tok/s on code. The
   prose cost is 2–3× on any drafter.
 - Put a **keepalive proxy** in front of agent clients. Tool-call parsers buffer arguments and go silent for

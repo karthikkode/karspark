@@ -4,10 +4,11 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 HIBANA=qwen3.8-flash:hibana-fast
 HYBRID=qwen3.8-flash:hibana-nvfp4
+ABLITERATED=qwen3.8-flash:hibana-nvfp4-abliterated
 
 usage() {
   printf '%s\n' 'Usage:' \
-    '  scripts/hibana-trial.sh prepare <deployed-git-ref> <new-bundle-dir> [hibana-fast|hibana-nvfp4|hibana-nvfp4-fp32|vllm-looped|vllm-looped-graph|vllm-looped-mtp|vllm-looped-titus ...]' \
+    '  scripts/hibana-trial.sh prepare <deployed-git-ref> <new-bundle-dir> [hibana-fast|hibana-nvfp4|hibana-nvfp4-fp32|hibana-nvfp4-abliterated ...]' \
     '  scripts/hibana-trial.sh prepare-release <deployed-git-ref> <new-bundle-dir>' \
     '  scripts/hibana-trial.sh run <bundle-dir> <ssh-host> -- <benchmark-command> [args...]' \
     '  scripts/hibana-trial.sh run-candidates <bundle-dir> <ssh-host> -- <benchmark-command> [args...]' \
@@ -22,7 +23,7 @@ load_variants() {
   VARIANTS=()
   for variant in "$@"; do
     case "$variant" in
-      hibana-fast|hibana-nvfp4|hibana-nvfp4-fp32|vllm-looped|vllm-looped-graph|vllm-looped-mtp|vllm-looped-titus) ;;
+      hibana-fast|hibana-nvfp4|hibana-nvfp4-fp32|hibana-nvfp4-abliterated) ;;
       *) usage ;;
     esac
     for previous in "${VARIANTS[@]}"; do
@@ -102,16 +103,17 @@ PY
 }
 
 prepare_release() {
-  local revision="$1" bundle="$2"
+  local revision="$1" bundle="$2" recipe
   stage_baseline "$revision" "$bundle"
   mkdir "$bundle/trial"
   (cd "$ROOT" && tar -cf - config recipes/*/*.yaml) | tar -C "$bundle/trial" -xf -
   (cd "$ROOT/core" && uv run --frozen --quiet python -m karspark.config "$(realpath "$bundle/trial")")
-  if [[ "$(configured_text_recipe "$bundle/trial")" != "$HYBRID" ]]; then
-    echo "the release must select $HYBRID in text mode" >&2
+  recipe=$(configured_text_recipe "$bundle/trial")
+  if [[ "$recipe" != "$HYBRID" && "$recipe" != "$ABLITERATED" ]]; then
+    echo "the release must select $HYBRID or $ABLITERATED in text mode" >&2
     return 1
   fi
-  printf '%s\n' "${HYBRID#*:}" > "$bundle/variants"
+  printf '%s\n' "${recipe#*:}" > "$bundle/variants"
   touch "$bundle/release"
 }
 
@@ -317,7 +319,7 @@ run() {
       echo "build $image on the Spark before starting the trial" >&2
       return 1
     }
-    if [[ "$image" == karspark/hibana-nvfp4:* ]] && ! remote 'test -s ~/engines/hibana/cache/flashinfer/0.6.17/121a/cached_ops/fused_moe_120/fused_moe_120.so'; then
+    if [[ "$image" == karspark/hibana-nvfp4:* || "$image" == karspark/hibana-nvfp4-abliterated:* ]] && ! remote 'test -s ~/engines/hibana/cache/flashinfer/0.6.17/121a/cached_ops/fused_moe_120/fused_moe_120.so'; then
       echo 'Build the hybrid kernel cache with scripts/build-images.sh --hibana-nvfp4-cache before the trial.' >&2
       return 1
     fi
@@ -388,7 +390,9 @@ else
   load_variants "${HIBANA#*:}"
 fi
 if [[ "$ACTION" == promote ]]; then
-  [[ -f "$BUNDLE/release" && ${#VARIANTS[@]} == 1 && ${VARIANTS[0]} == "$HYBRID" ]] || usage
+    [[ -f "$BUNDLE/release" && ${#VARIANTS[@]} == 1 ]] || usage
+    [[ ${VARIANTS[0]} == "$HYBRID" || ${VARIANTS[0]} == "$ABLITERATED" ]] || usage
+    [[ "$(configured_text_recipe "$BUNDLE/trial")" == "${VARIANTS[0]}" ]] || usage
 fi
 TRIAL_DIGESTS=()
 for index in "${!VARIANTS[@]}"; do

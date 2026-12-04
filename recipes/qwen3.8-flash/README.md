@@ -13,12 +13,9 @@
 |---|---|---|---|
 | `qwen3.8-flash:vllm-salient` (baseline, port 10011) | [vllm-salient](../../engines/vllm-salient/README.md) build 2026-10-14-77154ca6 | ~100 GiB (0.80 util, 112g cap). Runs alone | MTP up to 6 drafts with a confidence stop (3 under load), FP8 KV, prefix caching, `qwen3_xml` tools, `qwen3` reasoning, thinking **off** by default, max 6 concurrent sequences |
 | `qwen3.8-flash:hibana-fast` (experimental, port 10012) | `karspark/hibana:1.4.0-r3` | 110 GiB admission budget. Runs alone | 3-bit experts, FP8 trunk, distilled MTP, four slots, 262K context. 339.6 s first load on Spark. |
-| `qwen3.8-flash:hibana-nvfp4` (model **`qwen3.8-flash`**, mode `text`, port 10013) | `karspark/hibana-nvfp4:1.4.0-r2` | 115 GiB admission budget. Runs alone | NVFP4 routed experts, 3-bit trunk decode copies, distilled MTP, 262,144 tokens per request and eight slots sharing a KV pool. |
+| `qwen3.8-flash:hibana-nvfp4` (control, port 10013) | `karspark/hibana-nvfp4:1.4.0-r2` | 115 GiB admission budget. Runs alone | NVFP4 routed experts, 3-bit trunk decode copies, distilled MTP, 262,144 tokens per request and eight slots sharing a KV pool. |
 | `qwen3.8-flash:hibana-nvfp4-fp32` (experimental, port 10014) | `karspark/hibana-nvfp4:1.4.0-r2` | 115 GiB admission budget. Runs alone | Same weights and serving settings with FP32 Gated DeltaNet recurrent state. |
-| `qwen3.8-flash:vllm-looped` (experimental, port 10015) | `karspark/vllm-looped:0.34.0-r1` | 115 GiB admission budget. Runs alone | RadixArk NVFP4 base with a trained two-pass loop and refusal-ablation vectors. Text only, one slot, 262,144-token target. |
-| `qwen3.8-flash:vllm-looped-graph` (experimental, port 10016) | `karspark/vllm-looped:0.34.0-r1` | 115 GiB admission budget. Runs alone | Same loop and vectors with decode graph replay. |
-| `qwen3.8-flash:vllm-looped-mtp` (experimental, port 10017) | `karspark/vllm-looped:0.34.0-r2` | 115 GiB admission budget. Runs alone | Two passes, vectors, decode graphs, and native MTP using standard rejection. |
-| `qwen3.8-flash:vllm-looped-titus` (experimental, port 10018) | `karspark/vllm-looped:0.34.0-r2` | 115 GiB admission budget. Runs alone | Merged Titus two-pass adapter with the matched MTP and residual-vector settings. |
+| `qwen3.8-flash:hibana-nvfp4-abliterated` (model **`qwen3.8-flash`**, mode `text`, port 10019) | `karspark/hibana-nvfp4-abliterated:1.4.0-r1` | 115 GiB admission budget. Runs alone | Same native Hibana recipe with 43 residual projection vectors on the single-pass target. |
 
 ### Hibana weight pins
 
@@ -28,21 +25,14 @@
 | `yemara/Qwen3.8-Flash-Next-NVFP4-sharar-w3-qad@5c4c62a62853caebea8cedda7fbed952efa1effe` | `qwen3.8-flash-next-hibana-w3` | 50.9 GB |
 | `prestonlogan/Qwen3.8-Flash-Next-MTP-Draft-Head@cd86f87746e3bd7a44404a5e12e541646cff82c5` | `qwen3.8-flash-next-hibana-draft` | 1.2 GB |
 
-The vLLM loop trial reuses the RadixArk base and mounts two offline add-ons. The loop adapter is
-`alesha-pro/Looped-Qwen3.8-Flash-Next@6dd1db3e9e66ae80e29cfc816f604cc0960e0cec` in
-`qwen3.8-flash-next-loop-adapter` (281 MB). The vector pack is
+The abliteration recipe uses the same Hibana weights and mounts the vector pack
 `Mambavtt/qwen3.8-flash-next-refusal-ablation-vectors@7b009deb2d3f21c5bb199366cb39e3ed129b4207`
-in `qwen3.8-flash-next-refusal-vectors` (419 kB). The vLLM trials disable prefix caching. The eager
-and graph-only recipes also disable speculative decoding.
+in `qwen3.8-flash-next-refusal-vectors` (419 kB) at scale 0.5. Build its derivative image on the Spark
+with `scripts/build-images.sh --hibana-nvfp4-abliterated spark`.
+The live test passed 25/25 coding checks at 92.0 tok/s median and verified the exact 262,144-token
+boundary. [Native abliteration trial](bench/2026-12-04-hibana-nvfp4-abliterated/SUMMARY.md)
 
-The Titus arm mounts `sliderforthewin/Looped-Qwen3.8-Flash-Next@e494c4da2b1461e128e3034f1a006148dbd50d9f`
-at `qwen3.8-flash-next-titus-loop-adapter` (281 MB). It fetches `ckpt_final.safetensors` and
-`ckpt_final.json`, reuses the same base and vectors, and uses the `vllm-looped-mtp` settings.
-The Titus trial measured 22.5 tok/s median with both overlays active. It passed 25/25 coding
-checks and took 283 seconds on the three tasks, versus 240 seconds for the saved alesha-pro control
-with the same requests. [Titus trial](bench/2026-12-04-vllm-looped-titus/SUMMARY.md)
-
-The `text` mode selects Hibana NVFP4. It serves OpenAI Chat Completions and Anthropic Messages. The
+The `text` mode selects Hibana NVFP4 with abliteration. It serves OpenAI Chat Completions and Anthropic Messages. The
 Salient recipe supports `/v1/responses` when selected. All engines run through core.
 
 The NVFP4 variant reuses the same three weight mounts and kernel cache. It keeps the RadixArk routed
@@ -71,16 +61,9 @@ results are already available. If a run loses its controller after saving the ba
 before deploying a candidate, `resume-candidates` continues from the same bundle and retains the
 recorded mode for restoration. It first checks that the live config still matches the baseline.
 
-Stage `vllm-looped` with `prepare` and build it with `scripts/build-images.sh --vllm-looped spark`.
-The candidate targets the same core routes as the current text mode. The trial runner restores
-Hibana NVFP4 and the prior mode after the test. The [live loop trial](bench/2026-12-04-vllm-looped/SUMMARY.md)
-records engine startup and the responses observed with both add-ons enabled.
-
-Stage `vllm-looped-graph` and `vllm-looped-mtp` to compare graph replay and native MTP while using
-the same base weights, loop, vectors, and context limit. The coding comparison uses matched
-`xhigh` prompts and the offline functional grader. Graph replay and MTP raised the combined
-recipe to 21.9 tok/s median. It passed 25/25 checks and took 240 seconds total to finish the
-three tasks. The Hibana default passed the same checks in 132 seconds. [Loop speed trial](bench/2026-12-04-vllm-looped-speed/SUMMARY.md)
+The December 4 loop recipes are retired. The alesha-pro arm used 57% fewer tokens than Hibana
+NVFP4 on three matched coding tasks and took 240 s against 132 s. Titus took 283 s. All three
+passed the same 25 checks. [Initial loop trial](bench/2026-12-04-vllm-looped/SUMMARY.md) · [Loop speed trial](bench/2026-12-04-vllm-looped-speed/SUMMARY.md) · [Titus trial](bench/2026-12-04-vllm-looped-titus/SUMMARY.md)
 
 Stage `hibana-nvfp4-fp32` with `prepare` for a matched trial against the INT8 recurrent-state default.
 The experimental recipe lets the existing automatic GDN backend select CuTe prefill. The trial

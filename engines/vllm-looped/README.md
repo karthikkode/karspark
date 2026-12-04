@@ -1,5 +1,8 @@
 # Looped Flash-Next on vLLM
 
+This engine documents the retired vLLM loop trials. Their recipe files are available in git
+history, and the vector loader is shared with the native Hibana abliteration build.
+
 `karspark/vllm-looped:0.34.0-r1` uses the official Linux ARM64 vLLM 0.34.0 image at
 `sha256:e40eb98263fa13418dda684147d73e8ec4a2b0e056a37e955dc189cd1b11dd16` and the
 [Looped Qwen4Exp plugin](https://github.com/jasontitus/loopedqwen-next/tree/f5a65e6eec17505dc26b862bc91209a13ab86bf5).

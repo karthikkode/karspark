@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build the deployment images on the Spark from this repo (skips ones already present).
-#   scripts/build-images.sh [--force] [--hibana | --hibana-nvfp4 | --hibana-nvfp4-cache | --hibana-deps | --vllm-looped] [ssh-host]
+#   scripts/build-images.sh [--force] [--hibana | --hibana-nvfp4 | --hibana-nvfp4-abliterated | --hibana-nvfp4-cache | --hibana-deps | --vllm-looped] [ssh-host]
 # The image switches select one image or fill its dependency cache.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -11,6 +11,7 @@ while [[ "${1:-}" == --* ]]; do
     --force) FORCE=1 ;;
     --hibana) BUILD_SELECTION=w3 ;;
     --hibana-nvfp4) BUILD_SELECTION=nvfp4 ;;
+    --hibana-nvfp4-abliterated) BUILD_SELECTION=nvfp4-abliterated ;;
     --hibana-nvfp4-cache) BUILD_SELECTION=nvfp4-cache ;;
     --hibana-deps) BUILD_SELECTION=deps ;;
     --vllm-looped) BUILD_SELECTION=looped ;;
@@ -120,8 +121,16 @@ prefetch_vllm_looped() {
   )
 }
 
+stage_hibana_abliterated() {
+  local dir="$ROOT/engines/hibana-abliterated/.dl"
+  ssh "$HOST" "docker image inspect $HIBANA_NVFP4_TAG >/dev/null"
+  mkdir -p "$dir"
+  cp "$ROOT/engines/vllm-looped/residual_vectors.py" "$dir/pinned_residual_vectors.py"
+}
+
 # tag | build context | prefetch fn | build args | optional build target
 HIBANA_NVFP4_BUILD="$HIBANA_NVFP4_TAG|engines/hibana|prefetch_hibana||hibana-nvfp4"
+HIBANA_ABLITERATED_BUILD="karspark/hibana-nvfp4-abliterated:1.4.0-r1|engines/hibana-abliterated|stage_hibana_abliterated||"
 IMAGES=(
   "karspark/hf-cli:2.2.0-xet1.7.0|engines/hf-cli||"
   "karspark/core:0.1.0-r38|core|prefetch_core|"
@@ -130,10 +139,12 @@ IMAGES=(
   "karspark/fish-drama-3:3.0.0-r14|engines/fish-drama-3|prefetch_fish_drama3|"
   "karspark/vllm-salient:2026-10-14-77154ca6|engines/vllm-salient/upstream||BASE=vllm/vllm-openai@sha256:a7deff2c216def98c193352aca50fb03a2ee29231355b3033dc3789009f6d23e"
   "$HIBANA_NVFP4_BUILD"
+  "$HIBANA_ABLITERATED_BUILD"
 )
 case "$BUILD_SELECTION" in
   w3|deps) IMAGES=("karspark/hibana:1.4.0-r3|engines/hibana|prefetch_hibana|") ;;
   nvfp4|nvfp4-cache) IMAGES=("$HIBANA_NVFP4_BUILD") ;;
+  nvfp4-abliterated) IMAGES=("$HIBANA_ABLITERATED_BUILD") ;;
   looped) IMAGES=("karspark/vllm-looped:0.34.0-r2|engines/vllm-looped|prefetch_vllm_looped|") ;;
 esac
 for line in "${IMAGES[@]}"; do
@@ -143,6 +154,7 @@ for line in "${IMAGES[@]}"; do
   [ -n "$pre" ] && "$pre"
   ba=""; for a in $args; do ba+=" --build-arg $a"; done
   [[ -n "$target" ]] && ba+=" --target $target"
+  [[ "$ctx" == engines/hibana-abliterated ]] && ba+=" --network=none"
   # Build from a directory on the Spark: a context streamed over ssh stdin stalls BuildKit's session.
   dir="scratch/.build-$(echo "$tag" | tr ':/' '__')"
   tar_options=()

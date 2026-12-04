@@ -1,0 +1,45 @@
+--- a/hibana/model/flashnext/model.py
++++ b/hibana/model/flashnext/model.py
+@@ -27,6 +27,8 @@
+ from hibana.model.flashnext.linear import TrunkLinear
+ from hibana.model.flashnext.moe import MoeLayer, nvfp4_expert_names
+ from hibana.model.flashnext.ple import PleLayer
++from hibana.model.flashnext.pinned_residual_vectors import _DIRECTIONS_SHA256
++from hibana.model.flashnext.residual_vectors import ResidualVectors
+ from hibana.model.gdn_plan import prepare_gdn_prefill
+ from hibana.model.rope import PartialRotary
+ from hibana.target import FLASHNEXT, Target
+@@ -111,6 +113,17 @@
+         check_load_headroom((target.weight_load_peak_bytes - (_w3_expert_saving(target) if expert_layers else 0)) // tp.size
+                             + (1_100_000_000 if current().vision else 0))
+         self.device = torch.device(device)
++        self.residual_vectors = ResidualVectors.from_environment(
++            num_layers=target.num_layers, hidden_size=target.hidden_size, streams=target.hc_count, device=self.device,
++        )
++        if self.residual_vectors is not None:
++            self.arithmetic_identity = {
++                "residual_vectors_sha256": _DIRECTIONS_SHA256,
++                "residual_vector_scale": self.residual_vectors.scale,
++            }
++            if log:
++                log(f"  applied {len(self.residual_vectors.directions)} Flash-Next residual vectors "
++                    f"at scale {self.residual_vectors.scale:g} (single-pass target)")
+         cfg = target.load_model_config(snap)
+         types = target.layer_types_of(cfg)
+         self.target = target = target.shard(tp.size)
+@@ -261,9 +274,14 @@
+             out["embed"] = x
+             out["layers"] = []
+         normed = None
++        vectors = self.residual_vectors
+         for i, layer in enumerate(self.layers):
+             then = self.layers[i + 1] if i + 1 < len(self.layers) else None
+-            hyper, normed = layer.forward(hyper, input_ids, ctx, self.eos, normed, then)
++            project = vectors is not None and vectors.has_layer(layer.index)
++            # The next layer must normalize the projected hyper stream.
++            hyper, normed = layer.forward(hyper, input_ids, ctx, self.eos, normed, None if project else then)
++            if project:
++                hyper = vectors.apply(layer.index, hyper)
+             if layer.index in ctx.feature_request.layers:
+                 if "features" not in out:
+                     out["features"] = {}

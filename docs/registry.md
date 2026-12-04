@@ -15,7 +15,7 @@ and tested limits.
 | mode | recipes | declared budget |
 |---|---|---|
 | content (default) | fish-drama-3:speech + comfyui:comfy | 60 + 50 = 110 GiB |
-| text | qwen3.8-flash:hibana-nvfp4 | 115 GiB |
+| text | qwen3.8-flash:hibana-nvfp4-abliterated | 115 GiB |
 
 The experimental `qwen3.8-flash:hibana-fast` recipe (110 GiB admission budget, four slots)
 completed a sequential comparison against Salient. It uses a separate RadixArk checkpoint and
@@ -54,23 +54,16 @@ CuTe prefill and reduced fresh 236K first-token time from 83.50 to 76.86 seconds
 the measured boot. The normal text preset uses INT8 state.
 [Paired trial](../recipes/qwen3.8-flash/bench/2026-12-04-hibana-fp32/SUMMARY.md)
 
-The experimental `qwen3.8-flash:vllm-looped` recipe (loopback port 10015) uses the installed RadixArk
-NVFP4 base with the alesha-pro two-pass adapter (281 MB) and the Mambavtt refusal-ablation vectors
-(419 kB). It declares a 115 GiB admission budget, one text slot and a 262,144-token target.
-It reached ready in 120.3 seconds and passed both live chat and the exact 262,144-token boundary
-through core. The [combined trial](../recipes/qwen3.8-flash/bench/2026-12-04-vllm-looped/SUMMARY.md)
-records the text-only validation. Hibana NVFP4 remains the normal text recipe.
+The `qwen3.8-flash:hibana-nvfp4-abliterated` recipe on port 10019 uses the native Hibana NVFP4
+image with 43 residual vectors at scale 0.5 on the single-pass target. It has the same 115 GiB
+admission budget, eight slots, draft, vision, and 262,144-token setting as the NVFP4 control.
+It measured 92.0 tok/s median over three coding tasks, passed all 25 checks, and verified the
+exact context boundary. [Native abliteration trial](../recipes/qwen3.8-flash/bench/2026-12-04-hibana-nvfp4-abliterated/SUMMARY.md)
 
-`vllm-looped-graph` and `vllm-looped-mtp` are experimental Flash-Next recipes on loopback ports
-10016 and 10017. They keep the same weights and overlays, with graph replay and, for 10017,
-native MTP verification. Both retain one text slot and the 262,144-token setting. The three-task
-coding trial measured median decode of 14.7 and 21.9 tok/s, respectively, against 91.6 tok/s for
-the Hibana default. All three passed 25/25 checks. [Loop speed trial](../recipes/qwen3.8-flash/bench/2026-12-04-vllm-looped-speed/SUMMARY.md)
-
-The experimental `vllm-looped-titus` recipe on loopback port 10018 uses the same 115 GiB admission
-budget, one text slot, MTP, vectors, and 262,144-token setting with Jason Titus's merged adapter.
-The trial measured 22.5 tok/s median, passed 25/25 coding checks, and verified the exact
-262,144-token boundary. [Titus trial](../recipes/qwen3.8-flash/bench/2026-12-04-vllm-looped-titus/SUMMARY.md)
+Removed from the recipe catalog on December 4: `vllm-looped`, `vllm-looped-graph`,
+`vllm-looped-mtp`, and `vllm-looped-titus`. Both 281 MB loop checkpoints were removed from the Spark.
+The fastest two-pass recipes took 240–283 seconds
+on the three matched coding tasks against 132 seconds on Hibana NVFP4. [Loop speed trial](../recipes/qwen3.8-flash/bench/2026-12-04-vllm-looped-speed/SUMMARY.md) · [Titus trial](../recipes/qwen3.8-flash/bench/2026-12-04-vllm-looped-titus/SUMMARY.md)
 
 These are admission budgets with matching media container RAM limits, not measured CUDA ceilings.
 Every media workload shares one GPU reservation. Core frees the idle ComfyUI family before fresh Fish

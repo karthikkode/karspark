@@ -11,9 +11,9 @@ the contract, [api.md](api.md) for HTTP, [mcp.md](mcp.md) for tools.
   layers, upscaling, background removal, depth and inpainting use one shared GPU slot.
 - **Text is for the owner:** `text` and `qwen3.8-flash` both select Flash-Next and require an owner/coding
   permission. Ordinary project keys receive 403. Plan and inspect results with your own model.
-  The [Hibana NVFP4 recipe](../recipes/qwen3.8-flash/README.md) serves the normal text route with a
-  262,144-token window per request and shared KV memory across concurrent requests. Use Chat Completions
-  or Anthropic Messages. Hibana does not implement OpenAI Responses.
+  The [Hibana NVFP4 recipe](../recipes/qwen3.8-flash/README.md) serves the normal text route with
+  abliteration vectors, a 262,144-token window per request, and shared KV memory across concurrent
+  requests. Use Chat Completions or Anthropic Messages. Hibana does not implement OpenAI Responses.
 - An authorised text request gives content five minutes to continue, then core pauses ComfyUI at a safe
   boundary or finishes Fish's chunk and switches. Content jobs wait during text and resume automatically
   after the 30-minute text idle hold. An owner may explicitly change modes sooner.
@@ -105,6 +105,9 @@ Use `status`, `queue`, `get_job`, `list_jobs`, `job_events`, `list_models` and `
 - In the [December Flash-Next trial](../recipes/qwen3.8-flash/bench/2026-12-03-hibana-paired/SUMMARY.md),
   Salient decoded at a median 58.4 tok/s on one greedy client. The trial includes raw Hibana results
   using the same prompts and settings.
+- The native Hibana NVFP4 text recipe with abliteration decoded at a median of 92 tok/s on three
+  max-reasoning coding tasks. Eight simultaneous short chats passed the smoke check.
+  [Native abliteration trial](../recipes/qwen3.8-flash/bench/2026-12-04-hibana-nvfp4-abliterated/SUMMARY.md)
 - In the [262K Hibana NVFP4 trial](../recipes/qwen3.8-flash/bench/2026-12-04-hibana-262k/SUMMARY.md),
   a fresh 236K prompt took about 84 s to first token and an append-only follow-up took 0.63 s. Keep
   prior messages intact to reuse their cached prefix. Plan for two near-full active sessions or four

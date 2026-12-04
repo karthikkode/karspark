@@ -5,7 +5,7 @@ Core has two active modes, configured in `config/modes.yaml`:
 | mode | engines | purpose |
 |---|---|---|
 | `content` (default) | `fish-drama-3:speech` + `comfyui:comfy` | narration, English/Telugu transcription, speaker similarity, images, LTX-2.5 video, layers, upscaling and utilities |
-| `text` | `qwen3.8-flash:hibana-nvfp4` | owner-authorised Flash-Next requests |
+| `text` | `qwen3.8-flash:hibana-nvfp4-abliterated` | owner-authorised Flash-Next requests |
 
 The [Hibana NVFP4 recipe](../recipes/qwen3.8-flash/README.md) serves a 262,144-token window, including
 generated output. Its eight request slots share one KV cache, so long independent contexts can queue
