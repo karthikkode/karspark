@@ -22,7 +22,7 @@ interactive version is at `/docs`.
 |---|---|
 | `POST /v1/chat/completions` | OpenAI chat; `stream` supported |
 | `POST /v1/completions` | OpenAI completions |
-| `POST /v1/responses` | OpenAI Responses |
+| `POST /v1/responses` | OpenAI Responses on compatible recipes such as Salient. The current Hibana text recipe does not implement this route. |
 | `POST /v1/messages` | Anthropic Messages; `stream` supported |
 | `POST /v1/messages/count_tokens` | Anthropic |
 
@@ -33,8 +33,9 @@ interactive version is at `/docs`.
   that starts repeating itself (the last 4000 characters are one block repeated 4+ times) ends with an
   error event; a text job fails with the same message and keeps its partial output. A non-streamed request
   returns `504` after 30 min.
-- The body is otherwise passed through to vLLM: `tools`, `response_format`, `chat_template_kwargs`
-  (`{"enable_thinking": true}`), `reasoning_effort`, and so on.
+- The body is otherwise passed through to Hibana, including `tools`, `response_format`,
+  `chat_template_kwargs` (`{"enable_thinking": true}`), and `reasoning_effort`. Each request can use up to
+  262,144 tokens including the rendered prompt, reasoning, and answer. Concurrent requests share KV memory.
 - Streams start immediately and send keepalives (`: keepalive` comments, or Anthropic `ping` events) while
   waiting for a slot or a mode switch, and whenever the engine is silent for 15 s. Disconnecting frees the
   slot and aborts generation.

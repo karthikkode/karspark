@@ -1,4 +1,4 @@
-# Experimental. The checked-in text mode continues to use vllm-salient.
+# Experimental comparison recipe. The checked-in text mode uses hibana-nvfp4.
 kind: text
 capabilities: [text]
 models: [qwen3.8-flash]

@@ -24,7 +24,8 @@ async def served(tmp_path, monkeypatch):
     cfg = config.load(REPO)
     runner = FakeRunner()
     comfy = FakeComfy(tmp_path, steps=3)
-    handlers = {"qwen3.8-flash:vllm-salient": FakeText("flash"), "qwen3.8-27b:vllm": FakeText("planner"),
+    text_recipe, = cfg.modes["text"].engines
+    handlers = {text_recipe: FakeText("flash"), "qwen3.8-27b:vllm": FakeText("planner"),
                 "muse-glimmer-30b:vllm-dflash": FakeText("planner"),
                 "qwen3-0.6b:vllm": FakeText("tiny"), "comfyui:comfy": comfy, "fish-drama-3:speech": FakeComfy(tmp_path)}
     k = Karspark(REPO, tmp_path, "x" * 40, runner=runner, http=httpx.AsyncClient(transport=transport(cfg, handlers, runner)),

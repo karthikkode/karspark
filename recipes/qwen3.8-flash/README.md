@@ -3,17 +3,17 @@
 | | |
 |---|---|
 | Model | Qwen3.8-Flash-Next: 176B MoE (125B main + 51B n-gram "PLE" table), ~6B active, 262K context, text + vision |
-| Weights | `nvidia/Qwen3.8-Flash-Next-NVFP4` @ `fc694b54fb0174e0913e6adf86691ef85a4ead47` → `~/models/llm/qwen3.8-flash-next-nvfp4` (132.7 GB) |
-| Fetch | `scripts/fetch-model.sh nvidia/Qwen3.8-Flash-Next-NVFP4 fc694b54fb0174e0913e6adf86691ef85a4ead47 llm/qwen3.8-flash-next-nvfp4` |
-| Why this recipe | [docs/plans/qwen3.8-flash-recipe.md](../../docs/plans/qwen3.8-flash-recipe.md) |
+| Default weights | RadixArk NVFP4 routed experts with calibrated decode projections and the distilled MTP draft. See the pins below. |
+| Salient baseline weights | `nvidia/Qwen3.8-Flash-Next-NVFP4` @ `fc694b54fb0174e0913e6adf86691ef85a4ead47` → `~/models/llm/qwen3.8-flash-next-nvfp4` (132.7 GB) |
+| Salient baseline fetch | `scripts/fetch-model.sh nvidia/Qwen3.8-Flash-Next-NVFP4 fc694b54fb0174e0913e6adf86691ef85a4ead47 llm/qwen3.8-flash-next-nvfp4` |
 
 ## Recipes
 
 | id | engine | memory | notes |
 |---|---|---|---|
-| `qwen3.8-flash:vllm-salient` (model **`qwen3.8-flash`**, mode `text`, port 10011) | [vllm-salient](../../engines/vllm-salient/README.md) build 2026-10-14-77154ca6 | ~100 GiB (0.80 util, 112g cap). Runs alone | MTP up to 6 drafts with a confidence stop (3 under load), FP8 KV, prefix caching, `qwen3_xml` tools, `qwen3` reasoning, thinking **off** by default, max 6 concurrent sequences |
+| `qwen3.8-flash:vllm-salient` (baseline, port 10011) | [vllm-salient](../../engines/vllm-salient/README.md) build 2026-10-14-77154ca6 | ~100 GiB (0.80 util, 112g cap). Runs alone | MTP up to 6 drafts with a confidence stop (3 under load), FP8 KV, prefix caching, `qwen3_xml` tools, `qwen3` reasoning, thinking **off** by default, max 6 concurrent sequences |
 | `qwen3.8-flash:hibana-fast` (experimental, port 10012) | `karspark/hibana:1.4.0-r3` | 110 GiB admission budget. Runs alone | 3-bit experts, FP8 trunk, distilled MTP, four slots, 262K context. 339.6 s first load on Spark. |
-| `qwen3.8-flash:hibana-nvfp4` (experimental, port 10013) | `karspark/hibana-nvfp4:1.4.0-r1` | 115 GiB provisional admission budget. Runs alone | NVFP4 routed experts, 3-bit trunk decode copies, distilled MTP, one slot, 64K context. |
+| `qwen3.8-flash:hibana-nvfp4` (model **`qwen3.8-flash`**, mode `text`, port 10013) | `karspark/hibana-nvfp4:1.4.0-r2` | 115 GiB admission budget. Runs alone | NVFP4 routed experts, 3-bit trunk decode copies, distilled MTP, 262,144 tokens per request and eight slots sharing a KV pool. |
 
 ### Hibana weight pins
 
@@ -23,9 +23,8 @@
 | `yemara/Qwen3.8-Flash-Next-NVFP4-sharar-w3-qad@5c4c62a62853caebea8cedda7fbed952efa1effe` | `qwen3.8-flash-next-hibana-w3` | 50.9 GB |
 | `prestonlogan/Qwen3.8-Flash-Next-MTP-Draft-Head@cd86f87746e3bd7a44404a5e12e541646cff82c5` | `qwen3.8-flash-next-hibana-draft` | 1.2 GB |
 
-The experimental recipe is available for an approved trial in the existing `text` mode. Karspark's
-normal `text` configuration selects Salient. Hibana serves OpenAI Chat Completions and Anthropic
-Messages. Clients using `/v1/responses` require Salient.
+The `text` mode selects Hibana NVFP4. It serves OpenAI Chat Completions and Anthropic Messages. The
+Salient recipe supports `/v1/responses` when selected. All engines run through core.
 
 The NVFP4 variant reuses the same three weight mounts and kernel cache. It keeps the RadixArk routed
 experts, along with Hibana's 3-bit trunk decode copies and fast draft verification. Its image includes
@@ -46,20 +45,30 @@ each recipe through core and restore the prior config and mode. The bundle recor
 load times and resource snapshots. The [benchmark README](../../bench/flash-next/README.md) describes
 the requests, grading, and raw result files.
 
-Append `hibana-fast hibana-nvfp4` to `prepare` to stage both experiments. The runner measures Salient
-first and then each trial in order, using the same benchmark command for all three arms. Use
+Append one or more recipe names to `prepare` to stage experiments. The runner measures the existing
+text recipe first and then each trial in order, using the same benchmark command for every arm. Use
 `run-candidates` with a bundle containing only the unfinished candidate when the matched baseline
 results are already available.
+
+For an approved default change, `prepare-release` stages the proposed repo config with the deployed
+baseline. `promote` deploys and validates the candidate, retains it after the validation command
+succeeds, and returns to the prior active mode. On failure it restores the baseline configuration.
 
 The [December 4 short coding trial](bench/2026-12-04-hibana-nvfp4/SUMMARY.md) measured three `xhigh`
 requests per recipe at 110.2 tok/s median for Hibana W3, 95.3 tok/s for the NVFP4 hybrid, and 44.1 tok/s
 for Salient. Both Hibana variants passed all 25 unit checks. The hybrid loaded in 59.0 seconds after
 the CPU-only kernel prewarm.
 
+The [262K release trial](bench/2026-12-04-hibana-262k/SUMMARY.md) verified the exact context boundary,
+live API compatibility, and a shared 656,208-token KV pool on the measured boot. Two near-full
+sessions and four half-window sessions reproduced full decode overlap on cached turns. A fifth
+half-window session overlapped briefly in a cold burst with one KV retraction. Eight sessions at
+about 32K input overlapped and passed their checks. See the report for cold versus cached latency
+and rates per session.
+
 The [December 3 paired trial](bench/2026-12-03-hibana-paired/SUMMARY.md) measured 147.3 vs 58.4 tok/s
-single-client greedy decode and 241.8 vs 95.0 tok/s total at four clients (Hibana vs Salient). Both passed
-the scored checks. Hibana lost coherence on the sampled technical-prose prompts. Salient remains the
-text-mode recipe for normal use.
+single-client greedy decode and 241.8 vs 95.0 tok/s total at four clients (Hibana W3 vs Salient). Both
+passed the scored checks. Hibana W3 lost coherence on the sampled technical-prose prompts.
 
 ## Using it
 
@@ -94,5 +103,5 @@ Raw results: [bench/2026-10-22-salient/](bench/2026-10-22-salient/SUMMARY.md). U
 Content is the default mode; this recipe runs alone only in `text`. Both `text` and `qwen3.8-flash`
 require owner/coding permission. A normal text request in content waits for a five-minute grace, safe
 media drain and model load. Text remains while queued/running, then holds for 30 minutes after completion.
-Explicit owner mode requests skip grace. The image/weights and 100 GiB budget are unchanged. Historical
-throughput above is not a benchmark of the new mode policy. See docs/modes.md and docs/registry.md.
+Explicit owner mode requests skip grace. The historical Salient numbers above were measured with
+that recipe. See [modes](../../docs/modes.md) and the [registry](../../docs/registry.md).

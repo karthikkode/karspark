@@ -114,6 +114,8 @@ The Flash-Next [Hibana trial](../recipes/qwen3.8-flash/README.md) stages a basel
 trial from the repo and deploys them through `scripts/deploy.sh --config-root`. Each trial selects its
 candidate in the existing `text` mode and keeps the other recipes registered so core can stop their
 containers during transitions. The runner verifies and restores the baseline config and prior mode.
+For an approved promotion, the runner can retain the tested release config after the validation
+command succeeds, then return to the previous active mode.
 
 ## Two-mode content release
 

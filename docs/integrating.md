@@ -38,15 +38,17 @@ allowed and is capped. Every job reports `priority` (effective) and `priority_re
 ## 3. Text: owner-authorised Flash-Next
 
 Project agents do ordinary planning with their own model. Both `model="text"` and
-`model="qwen3.8-flash"` require an owner/coding permission and select Flash-Next. The OpenAI and Anthropic
-APIs remain compatible; ordinary project keys receive 403 on synchronous and async text paths.
+`model="qwen3.8-flash"` require an owner/coding permission and select Flash-Next on Hibana NVFP4. Use
+OpenAI Chat Completions or Anthropic Messages. The Hibana recipe does not implement OpenAI Responses.
+Ordinary project keys receive 403 on synchronous and async text paths.
 
 An authorised request in content mode waits through one five-minute grace period, a safe media drain,
 and model loading. Streaming responses send keepalives. Set client/proxy deadlines accordingly (SDK
 read timeout defaults to 30 minutes). Non-streamed HTTP/MCP queue waits are bounded at 30 minutes;
 generation has a separate timeout. Use `POST /v1/jobs {"type":"text", "prompt":"..."}` or MCP
-`generate_text(as_job=true)` for work that must survive a disconnect/restart. Core adds no max_tokens
-cap unless requested, and stops repetitive loops. The old Qwen-27B planner is inactive.
+`generate_text(as_job=true)` for work that must survive a disconnect/restart. Core adds no `max_tokens`
+cap unless requested, and stops repetitive loops. The prompt and generated output share the model's
+262,144-token limit, and concurrent requests share its KV cache. The old Qwen-27B planner is inactive.
 
 ## 4. Media: jobs
 

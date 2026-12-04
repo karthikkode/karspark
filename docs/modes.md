@@ -5,11 +5,12 @@ Core has two active modes, configured in `config/modes.yaml`:
 | mode | engines | purpose |
 |---|---|---|
 | `content` (default) | `fish-drama-3:speech` + `comfyui:comfy` | narration, English/Telugu transcription, speaker similarity, images, LTX-2.5 video, layers, upscaling and utilities |
-| `text` | `qwen3.8-flash:vllm-salient` | owner-authorised Flash-Next requests |
+| `text` | `qwen3.8-flash:hibana-nvfp4` | owner-authorised Flash-Next requests |
 
-An approved [Hibana trial](../recipes/qwen3.8-flash/README.md) can temporarily select the experimental
-recipe in `text`. The trial runs one text engine at a time, then restores the measured Salient profile
-and prior mode. Use Chat Completions for the matched benchmark. Hibana has no Responses API route.
+The [Hibana NVFP4 recipe](../recipes/qwen3.8-flash/README.md) serves a 262,144-token window, including
+generated output. Its eight request slots share one KV cache, so long independent contexts can queue
+before a slot is available. Use Chat Completions or Anthropic Messages. Hibana does not implement
+OpenAI Responses. The Salient recipe is available for a staged comparison or rollback.
 
 Content starts on a cold boot. A core restart adopts healthy engines and preserves the active mode; it
 reattaches surviving media before dispatching new work. Fish and ComfyUI stay resident in content, but

@@ -32,7 +32,8 @@ async def env(tmp_path, monkeypatch):
     flash, planner, tiny = FakeText("flash"), FakeText("planner"), FakeText("tiny")
     comfy = FakeComfy(tmp_path)
     fish = FakeComfy(tmp_path)
-    handlers = {"qwen3.8-flash:vllm-salient": flash, "qwen3.8-27b:vllm": planner, "qwen3-0.6b:vllm": tiny,
+    text_recipe, = cfg.modes["text"].engines
+    handlers = {text_recipe: flash, "qwen3.8-27b:vllm": planner, "qwen3-0.6b:vllm": tiny,
                 "muse-glimmer-30b:vllm-dflash": planner,
                 "comfyui:comfy": comfy, "fish-drama-3:speech": fish}
     http = httpx.AsyncClient(transport=transport(cfg, handlers, runner))

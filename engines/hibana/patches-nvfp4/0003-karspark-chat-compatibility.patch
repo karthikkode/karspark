@@ -1,0 +1,107 @@
+Keep the established karspark Chat Completions contract on the NVFP4 image.
+OpenCode uses `reasoning` in both directions; preserve Hibana's `reasoning_content`
+spelling for existing clients. Let the image choose its public model alias.
+
+diff --git a/hibana/api/server.py b/hibana/api/server.py
+index c2a035b..4bc5aa3 100644
+--- a/hibana/api/server.py
++++ b/hibana/api/server.py
+@@ -118,7 +118,7 @@ def create_app(engine: EngineLoop, tok: SnapshotTokenizer, tmpl: ChatTemplate, d
+                vision=None) -> FastAPI:
+     """`vision`: the target's vision encoder (`model.vision`, engine/contracts.VisionEncoder) when it serves image
+     input, else None."""
+-    MODEL_ID = describe.get("model_path", targets.DEFAULT_TARGET.model_id)  # the served checkpoint id, reported as the model name
++    MODEL_ID = os.environ.get("HIBANA_SERVED_MODEL_NAME") or describe.get("model_path", targets.DEFAULT_TARGET.model_id)
+     markers = media.Markers(tok, vision) if vision is not None else None
+     sampling_defaults = _configured_sampling_defaults()
+
+@@ -259,7 +259,7 @@ def create_app(engine: EngineLoop, tok: SnapshotTokenizer, tmpl: ChatTemplate, d
+         `boundary` the token position where its last message starts: `SamplingParams.message_boundary`, 0 if unknown,
+         and the prompt's images for the engine: api/media.py, which with `decode` also checks that new ones decode).
+         The boundary costs one more render, of the conversation without its last message, and no second encode."""
+-        folded = fold_system_messages(_tool_arguments_as_objects(messages))
++        folded = fold_system_messages(_normalize_chat_history(messages))
+         images = []
+         if vision is not None:
+             folded, images = await asyncio.to_thread(media.prepare, folded, vision, decode)
+@@ -510,7 +510,7 @@ def create_app(engine: EngineLoop, tok: SnapshotTokenizer, tmpl: ChatTemplate, d
+         if not messages:
+             raise HTTPException(400, "messages required")
+         messages = _text_only(messages, images=vision is not None)
+-        kwargs, thinking = _template_kwargs(body)
++        kwargs, thinking = _template_kwargs(body, default_thinking=False)
+         tools = None if body.get("tool_choice") == "none" else body.get("tools")  # "none": generate without tool schemas
+         messages, stopped = _guard(messages, body)
+         if stopped is not None:
+@@ -554,7 +554,7 @@ def create_app(engine: EngineLoop, tok: SnapshotTokenizer, tmpl: ChatTemplate, d
+                             delta["role"] = "assistant"
+                             sent_role = True
+                         if r_delta:
+-                            delta["reasoning_content"] = r_delta
++                            delta["reasoning_content"] = delta["reasoning"] = r_delta
+                         if c_delta:
+                             delta["content"] = c_delta
+                         if calls:
+@@ -574,7 +574,7 @@ def create_app(engine: EngineLoop, tok: SnapshotTokenizer, tmpl: ChatTemplate, d
+         reasoning, content, calls = _split_chat(text, _think_marks(tok, out), in_reasoning, tools)
+         message: dict[str, Any] = {"role": "assistant", "content": content if content or not calls else None}
+         if reasoning:
+-            message["reasoning_content"] = reasoning
++            message["reasoning_content"] = message["reasoning"] = reasoning
+         if calls:
+             message["tool_calls"] = calls
+             reason = "tool_calls"
+@@ -614,7 +614,7 @@ def create_app(engine: EngineLoop, tok: SnapshotTokenizer, tmpl: ChatTemplate, d
+             reasoning, content, calls = _split_chat(text, _think_marks(tok, out), in_reasoning, tools)
+             message: dict[str, Any] = {"role": "assistant", "content": content if content or not calls else None}
+             if reasoning:
+-                message["reasoning_content"] = reasoning
++                message["reasoning_content"] = message["reasoning"] = reasoning
+                 reasoning_total += len(tok.encode(reasoning))
+             if calls:
+                 message["tool_calls"] = calls
+@@ -837,11 +837,14 @@ def fold_system_messages(messages: list[dict]) -> list[dict]:
+     return out
+
+
+-def _tool_arguments_as_objects(messages: list[dict]) -> list[dict]:
+-    """OpenAI clients send earlier tool calls' arguments as a JSON string; the
+-    template iterates them as a mapping. Returns messages with parsed copies."""
++def _normalize_chat_history(messages: list[dict]) -> list[dict]:
++    """Translate OpenAI assistant history to the fields used by the chat template."""
+     out = []
+     for message in messages:
++        if isinstance(message, dict) and message.get("role") == "assistant":
++            reasoning = message.get("reasoning")
++            if isinstance(reasoning, str) and "reasoning_content" not in message:
++                message = {**message, "reasoning_content": reasoning}
+         calls = message.get("tool_calls") if isinstance(message, dict) else None
+         if isinstance(calls, list) and any(isinstance((c or {}).get("function", {}).get("arguments"), str) for c in calls):
+             parsed = []
+diff --git a/hibana/api/validation.py b/hibana/api/validation.py
+index d1d0407..2a0bab2 100644
+--- a/hibana/api/validation.py
++++ b/hibana/api/validation.py
+@@ -118,18 +118,15 @@ def _stops(body: dict) -> list[str]:
+ _EFFORT = {"low": "low", "medium": "medium", "high": "xhigh", "xhigh": "xhigh", "max": "xhigh"}
+
+
+-def _template_kwargs(body: dict) -> tuple[dict, bool]:
+-    """chat_template_kwargs without enable_thinking, and the thinking switch (default on).
+-
+-    A client effort level (OpenAI `reasoning_effort`, Anthropic
+-    `output_config.effort`) selects the template's reasoning effort unless
+-    chat_template_kwargs sets it; unknown levels keep the template default."""
++def _template_kwargs(body: dict, *, default_thinking: bool = True) -> tuple[dict, bool]:
++    """Resolve template effort and let the client override the route's thinking default."""
+     kwargs = dict(body.get("chat_template_kwargs") or {})
+     config = body.get("output_config")
+     effort = body.get("reasoning_effort") or (config.get("effort") if isinstance(config, dict) else None)
+     if "reasoning_effort" not in kwargs and isinstance(effort, str) and effort.lower() in _EFFORT:
+         kwargs["reasoning_effort"] = _EFFORT[effort.lower()]
+-    return kwargs, bool(kwargs.pop("enable_thinking", True))
++    thinking = default_thinking or kwargs.get("reasoning_effort") in _EFFORT.values()
++    return kwargs, bool(kwargs.pop("enable_thinking", thinking))
+
+
+ def _output_spec(body: dict) -> tuple[str, object] | None:

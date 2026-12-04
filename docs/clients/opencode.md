@@ -38,9 +38,10 @@ Add to `~/.config/opencode/opencode.jsonc` under `"providers"` (the key comes fr
 and `"model": "karspark/qwen3.8-flash"` at the top level to make it the default.
 
 Notes:
-- `reasoningField: "reasoning"`: vLLM streams thinking as `delta.reasoning`.
-- Reasoning: thinking is **off** unless a request sends `reasoning_effort` (`low` | `medium` | `xhigh`, which
-  turns thinking on) or `chat_template_kwargs.enable_thinking: true` (defaults to `xhigh`). Anything else is
-  rejected by the model's template. Switch variants in opencode with the `variant_cycle` keybind.
+- `reasoningField: "reasoning"` carries thinking in the Chat Completions stream and in assistant history.
+  Hibana NVFP4 also accepts and emits `reasoning_content` for clients configured to use that field.
+- Thinking is **off** by default. Send `reasoning_effort` (`low` | `medium` | `xhigh`) or set
+  `chat_template_kwargs.enable_thinking: true` to enable it. An explicit thinking switch takes
+  precedence over the effort. Switch variants in opencode with the `variant_cycle` keybind.
 - The background service reads `KARSPARK_API_KEY` from the environment it was started in, so run
   `opencode service restart` from a shell that has the variable.

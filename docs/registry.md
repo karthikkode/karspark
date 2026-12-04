@@ -2,11 +2,11 @@
 
 Endpoint: **http://100.101.249.74:8080**. Core is the only public service; engines remain loopback-only.
 
-## Release state (2026-11-09)
+## Release state (2026-12-04)
 
-Core **r37**, Fish **r14** and ComfyUI **r20** implement the content-first service with English/Telugu ASR. The active modes
-are `content` (default) and owner-authorised `text`. The co-resident memory gate is enabled from the
-corrected live measurements below. The real 30-minute text hold, deployment adoption and automatic
+Core **r38**, Fish **r14** and ComfyUI **r21** implement the content-first service with English/Telugu ASR.
+The active modes are `content` (default) and owner-authorised `text`. The co-resident memory gate is
+enabled from the corrected live measurements below. The November release's 30-minute text hold, deployment adoption and automatic
 return passed: core began returning at 17:06:23.636 IST and content was ready at 17:12:40.389 IST.
 Queued Klein and fresh Fish work succeeded; final health showed an empty queue, no blocked engines
 and zero container restarts. See [content-validation.md](content-validation.md) for results, incidents
@@ -15,30 +15,37 @@ and tested limits.
 | mode | recipes | declared budget |
 |---|---|---|
 | content (default) | fish-drama-3:speech + comfyui:comfy | 60 + 50 = 110 GiB |
-| text | qwen3.8-flash:vllm-salient | 100 GiB |
+| text | qwen3.8-flash:hibana-nvfp4 | 115 GiB |
 
 The experimental `qwen3.8-flash:hibana-fast` recipe (110 GiB admission budget, four slots)
 completed a sequential comparison against Salient. It uses a separate RadixArk checkpoint and
-calibrated 3-bit copies. The checked-in `text` mode selects Salient. See the
+calibrated 3-bit copies. See the
 [Flash-Next recipe README](../recipes/qwen3.8-flash/README.md) for the pins and trial status.
 Experimental image `karspark/hibana:1.4.0-r3` compiles its FlashInfer kernels from the pinned CUDA
 sources on first use. The upstream prebuilt kernel wheel timed out during transfers. First-load timing
 includes compilation and warmup and is recorded separately from decode speed.
 The [December 3 trial](../recipes/qwen3.8-flash/bench/2026-12-03-hibana-paired/SUMMARY.md) measured
 339.6 s first load, 147.3 tok/s single-client greedy decode and 241.8 tok/s aggregate at four clients.
-Both recipes passed all scored checks. The sampled technical-prose regression and missing Responses
-endpoint keep Hibana experimental.
+Both recipes passed all scored checks. The sampled technical-prose regression keeps the W3 recipe
+experimental.
 
-The experimental `qwen3.8-flash:hibana-nvfp4` recipe reuses the installed RadixArk checkpoint and
-calibrated 3-bit trunk copies. It uses a provisional 115 GiB admission budget, one slot, and a 64K
-context for the staged coding comparison. The hybrid image carries the fixes for NVFP4 expert
-routing under CUDA graphs. First-start FlashInfer compilation hit the memory guard with weights
-loaded. The CPU-only prewarm completed afterward and produced the shared kernel cache.
+The `qwen3.8-flash:hibana-nvfp4` recipe uses the installed RadixArk checkpoint and calibrated 3-bit
+trunk copies. The release has a 115 GiB admission budget, a 262,144-token request window, and eight
+slots sharing the KV pool. Its image carries the fixes for NVFP4 expert routing under CUDA graphs and
+OpenCode chat compatibility. First-start FlashInfer compilation hit the memory guard with weights
+loaded during the 64K trial. The CPU-only prewarm produced the reusable kernel cache.
 
 The [December 4 max-effort coding trial](../recipes/qwen3.8-flash/bench/2026-12-04-hibana-nvfp4/SUMMARY.md)
 measured 110.2 tok/s median for Hibana W3, 95.3 tok/s for the prewarmed NVFP4 hybrid, and 44.1 tok/s
 for Salient. Both Hibana recipes passed all 25 unit checks. W3 cleared 100 tok/s on all three tasks.
 The hybrid cleared 100 tok/s on one task and reached readiness in 59.0 seconds with the cached kernel.
+
+The [262K release trial](../recipes/qwen3.8-flash/bench/2026-12-04-hibana-262k/SUMMARY.md) verified
+262,144 total tokens twice on the default r2 profile. The engine loaded in 79.3 seconds and allocated
+656,208 shared KV pages. Cached follow-ups measured median decode of 95.2 tok/s per session for two
+near-full sessions and 63.1 tok/s for four half-window sessions. Eight cached 32K sessions measured
+221.3 tok/s combined including first-token wait. The fifth half-window session caused one KV retraction,
+and the third near-full session queued. OpenAI Responses requires a compatible recipe such as Salient.
 
 These are admission budgets with matching media container RAM limits, not measured CUDA ceilings.
 Every media workload shares one GPU reservation. Core frees the idle ComfyUI family before fresh Fish
@@ -101,9 +108,9 @@ See [usage](transcription.md), [results and limits](transcription-validation.md)
 
 | recipe | models | port | runtime | measurements / behavior |
 |---|---|---|---|---|
-| qwen3.8-flash:vllm-salient | qwen3.8-flash, alias text | 10011 | karspark/vllm-salient:2026-10-14-77154ca6 | 100 GiB budget; historical ~265 s load; owner/coding access |
+| qwen3.8-flash:hibana-nvfp4 | qwen3.8-flash, alias text | 10013 | karspark/hibana-nvfp4:1.4.0-r2 | 115 GiB budget; 262,144 tokens per request; eight slots; owner/coding access |
 | fish-drama-3:speech | fish-drama-3 | 10054 | karspark/fish-drama-3:3.0.0-r14 | finish-only chunks, disabled reference cache, durable WAV/results, scratch cleanup; 1–700 text characters and reference ≤180 s, or no reference with an optional `voice_description` (r14) |
-| comfyui:comfy | FLUX.2, FLUX 3 Klein, Qwen layers, LTX-2.5, SeedVR2, ESRGAN, IndexTTS-2.5, BiRefNet, DA3, LaMa, Indic-Transcribe Core | 10020 | karspark/comfyui:0.42.4-r20 | 50 GiB budget; one family; on-demand ASR/TTS workers stop on eviction |
+| comfyui:comfy | FLUX.2, FLUX 3 Klein, Qwen layers, LTX-2.5, SeedVR2, ESRGAN, IndexTTS-2.5, BiRefNet, DA3, LaMa, Indic-Transcribe Core | 10020 | karspark/comfyui:0.42.4-r21 | 50 GiB budget; one family; on-demand ASR/TTS workers stop on eviction |
 
 Corrected r32/r13 co-resident measurements: LTX 1280×704, 5 s/24 fps with sound effects took 125.95 s
 with 98.12 GiB whole-box peak; Fish with a 176.03-second FP32 reference and 700 characters took 103.35 s

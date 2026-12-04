@@ -55,6 +55,6 @@ RUN for patch in /opt/karspark/patches-nvfp4/*.patch; do \
     done \
     && python -m compileall -q hibana
 
-ENV HIBANA_FLASHNEXT_EXPERTS=nvfp4 PARALLEL=1 CONTEXT=65536
+ENV HIBANA_FLASHNEXT_EXPERTS=nvfp4 PARALLEL=1 CONTEXT=65536 HIBANA_SERVED_MODEL_NAME=qwen3.8-flash
 
 FROM hibana-common AS hibana-w3

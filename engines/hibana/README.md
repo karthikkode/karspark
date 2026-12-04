@@ -27,6 +27,13 @@ The [December 3 Spark trial](../../recipes/qwen3.8-flash/bench/2026-12-03-hibana
 
 ## NVFP4 routed experts
 
-`scripts/build-images.sh --hibana-nvfp4` builds the separate `karspark/hibana-nvfp4:1.4.0-r1` image for `qwen3.8-flash:hibana-nvfp4`. It uses the same model mounts, offline launcher, and JIT cache. `HIBANA_FLASHNEXT_EXPERTS=nvfp4` selects the RadixArk routed expert weights while the `fast` profile retains W3 trunk and output projections for decode and the distilled MTP draft. The routed weight change adds about 17.2 GiB of resident memory. The trial image permits one request at a time and caps prompt plus output at 65,536 tokens. Load time, memory headroom and throughput need Spark measurements. [Pinned model loader](https://github.com/sharar-project/hibana/blob/d474b74d5a892b2cd1cc8fc50cb17946e2a539bb/hibana/model/flashnext/model.py#L97-L110) · [Weight sizing](https://github.com/sharar-project/hibana/blob/d474b74d5a892b2cd1cc8fc50cb17946e2a539bb/docs/w3-calibration.md#routed-experts-flash-next)
+`scripts/build-images.sh --hibana-nvfp4` builds `karspark/hibana-nvfp4:1.4.0-r2` for
+`qwen3.8-flash:hibana-nvfp4`. It uses the same model mounts, offline launcher, and JIT cache.
+`HIBANA_FLASHNEXT_EXPERTS=nvfp4` selects the RadixArk routed expert weights while `fast` retains W3
+decode projections and the distilled MTP draft. NVFP4 adds about 17.2 GiB of resident expert weights.
+The text recipe supplies `CONTEXT=262144` and `PARALLEL=8`, with verify depths of seven, six, and four
+at batches of two, four, and eight. Eight request slots share the auto-sized KV pool. The r2 API patch
+keeps Chat Completions thinking off by default, honours explicit effort, includes both OpenCode and
+native reasoning fields, and exposes `qwen3.8-flash` as the stream model name. [Pinned model loader](https://github.com/sharar-project/hibana/blob/d474b74d5a892b2cd1cc8fc50cb17946e2a539bb/hibana/model/flashnext/model.py#L97-L110) · [Weight sizing](https://github.com/sharar-project/hibana/blob/d474b74d5a892b2cd1cc8fc50cb17946e2a539bb/docs/w3-calibration.md#routed-experts-flash-next)
 
 The NVFP4 stage inherits the split-K attention fix and adds both upstream routed-expert fixes. Budgeted CUDA graph routing fills unused expert slots with distinct IDs in real and padded rows, which avoids NaNs in FlashInfer NVFP4 MoE. [Distinct-expert fix](https://github.com/sharar-project/hibana/commit/df5c1c2043c422b0177e1c1b686dab13c0d909c3) · [Padded-row fix](https://github.com/sharar-project/hibana/commit/615f2a5c0251fd38ca576b99d92281d79a1f1ef1)

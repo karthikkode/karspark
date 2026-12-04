@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build the deployment images on the Spark from this repo (skips ones already present).
 #   scripts/build-images.sh [--force] [--hibana | --hibana-nvfp4 | --hibana-nvfp4-cache | --hibana-deps] [ssh-host]
-# The Hibana switches build one experimental image or fill its shared dependency cache.
+# The Hibana switches build one image or fill its shared dependency cache.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 FORCE=0
@@ -18,6 +18,7 @@ while [[ "${1:-}" == --* ]]; do
   shift
 done
 HOST="${1:-spark}"
+HIBANA_NVFP4_TAG=karspark/hibana-nvfp4:1.4.0-r2
 
 # Inputs that must not be downloaded from the Spark (GitHub crawls at ~30 KB/s there): fetch on the laptop.
 prefetch_core() {
@@ -95,6 +96,7 @@ PINS
 }
 
 # tag | build context | prefetch fn | build args | optional build target
+HIBANA_NVFP4_BUILD="$HIBANA_NVFP4_TAG|engines/hibana|prefetch_hibana||hibana-nvfp4"
 IMAGES=(
   "karspark/hf-cli:2.2.0-xet1.7.0|engines/hf-cli||"
   "karspark/core:0.1.0-r38|core|prefetch_core|"
@@ -102,10 +104,11 @@ IMAGES=(
   "karspark/comfyui:0.42.4-r21|engines/comfyui|prefetch_indic_asr|"
   "karspark/fish-drama-3:3.0.0-r14|engines/fish-drama-3|prefetch_fish_drama3|"
   "karspark/vllm-salient:2026-10-14-77154ca6|engines/vllm-salient/upstream||BASE=vllm/vllm-openai@sha256:a7deff2c216def98c193352aca50fb03a2ee29231355b3033dc3789009f6d23e"
+  "$HIBANA_NVFP4_BUILD"
 )
 case "$HIBANA" in
   w3|deps) IMAGES=("karspark/hibana:1.4.0-r3|engines/hibana|prefetch_hibana|") ;;
-  nvfp4|nvfp4-cache) IMAGES=("karspark/hibana-nvfp4:1.4.0-r1|engines/hibana|prefetch_hibana||hibana-nvfp4") ;;
+  nvfp4|nvfp4-cache) IMAGES=("$HIBANA_NVFP4_BUILD") ;;
 esac
 for line in "${IMAGES[@]}"; do
   IFS='|' read -r tag ctx pre args target <<<"$line"
@@ -117,7 +120,7 @@ for line in "${IMAGES[@]}"; do
   # Build from a directory on the Spark: a context streamed over ssh stdin stalls BuildKit's session.
   dir="scratch/.build-$(echo "$tag" | tr ':/' '__')"
   tar_options=()
-  if [[ -n "$HIBANA" ]]; then
+  if [[ "$ctx" == engines/hibana ]]; then
     tar_options+=(--exclude='*.whl' --exclude='*.whl.part')
   fi
   if [[ "$HIBANA" == deps ]]; then
@@ -134,8 +137,9 @@ for line in "${IMAGES[@]}"; do
 done
 
 if [[ "$HIBANA" == nvfp4-cache ]]; then
-  ssh "$HOST" 'bash -s' <<'REMOTE'
+  ssh "$HOST" "bash -s -- '$HIBANA_NVFP4_TAG'" <<'REMOTE'
 set -euo pipefail
+image=$1
 container=ks-qwen3.8-flash-hibana-nvfp4
 if [[ $(docker inspect --format '{{.State.Running}}' "$container" 2>/dev/null || true) == true ]]; then
   echo 'Stop the hybrid through core before building into its shared kernel cache.' >&2
@@ -151,7 +155,7 @@ docker run --rm -i --name karspark-hibana-nvfp4-prewarm --pull never --runtime=r
   --cpus=4 --memory=40g --memory-swap=40g --cap-drop ALL --security-opt=no-new-privileges \
   -v "$HOME/engines/hibana/cache:/root/.cache" \
   -e NVIDIA_VISIBLE_DEVICES=void -e CUDA_VISIBLE_DEVICES= -e FLASHINFER_CUDA_ARCH_LIST=12.1a -e MAX_JOBS=2 \
-  --entrypoint python karspark/hibana-nvfp4:1.4.0-r1 -u - <<'PY'
+  --entrypoint python "$image" -u - <<'PY'
 from flashinfer.jit.fused_moe import gen_cutlass_fused_moe_sm120_module
 
 spec = gen_cutlass_fused_moe_sm120_module()

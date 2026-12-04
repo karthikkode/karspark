@@ -159,7 +159,8 @@ async def test_failed_batch_transaction_rolls_back_rows_and_manifest(env):
 
 
 async def test_failed_text_load_is_visible_and_needs_explicit_retry(env):
-    env.runner.fail.add('qwen3.8-flash:vllm-salient')
+    text_recipe, = env.k.cfg.modes['text'].engines
+    env.runner.fail.add(text_recipe)
     await env.c.post('/v1/mode', json={'mode': 'text'}, headers=env.owner)
     await env.until(lambda: env.k.sched.switch_error is not None and not env.k.sched.switching)
     assert env.k.sched.state.current == 'content'
@@ -273,7 +274,8 @@ async def test_invalid_fish_sampling_rejects_atomic_batch_before_publication(env
 async def test_pausing_or_cancelling_text_waiting_for_slot_withdraws_lease(env):
     await go_text(env)
     owner = await env.k.keys.verify(OWNER)
-    slots = env.k.cfg.recipes['qwen3.8-flash:vllm-salient'].slots
+    text_recipe, = env.k.cfg.modes['text'].engines
+    slots = env.k.cfg.recipes[text_recipe].slots
     leases = [await env.k.sched.acquire_text(owner, 'qwen3.8-flash', 0, f'hold-{n}', True) for n in range(slots)]
     job = (await env.c.post('/v1/jobs', json={'type': 'text', 'prompt': 'must wait'}, headers=env.owner)).json()
     await env.until(lambda: any(w.item.id == job['id'] for w in env.k.sched.text_waiters))

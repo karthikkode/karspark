@@ -11,5 +11,5 @@ modes:
     engines: ["fish-drama-3:speech", "comfyui:comfy"]
   text:
     coding: true            # owner / explicit coding scope only, including the text alias
-    engines: ["qwen3.8-flash:vllm-salient"]
+    engines: ["qwen3.8-flash:hibana-nvfp4"]
     text: qwen3.8-flash

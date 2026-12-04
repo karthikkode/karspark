@@ -1,11 +1,11 @@
-# Experimental. The checked-in text mode continues to use vllm-salient.
+# Flash-Next text mode. Concurrent requests share the engine's KV pool.
 kind: text
 capabilities: [text]
 models: [qwen3.8-flash]
 served_name: qwen3.8-flash
 port: 10013
-memory_gib: 115          # provisional admission budget, to validate on the Spark
-slots: 1
+memory_gib: 115
+slots: 8
 load_timeout_s: 1800
 stop_timeout_s: 60
 run: |
@@ -15,5 +15,5 @@ run: |
   -v ${models}/llm/qwen3.8-flash-next-hibana-w3:/model/w3:ro
   -v ${models}/llm/qwen3.8-flash-next-hibana-draft:/model/draft:ro
   -v ${engines}/hibana/cache:/root/.cache
-  -e HF_HUB_OFFLINE=1
-  karspark/hibana-nvfp4:1.4.0-r1
+  -e HF_HUB_OFFLINE=1 -e PARALLEL=8 -e CONTEXT=262144 -e HIBANA_SPEC_DEPTHS=2:7,4:6,8:4
+  karspark/hibana-nvfp4:1.4.0-r2
