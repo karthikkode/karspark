@@ -7,7 +7,7 @@ HYBRID=qwen3.8-flash:hibana-nvfp4
 
 usage() {
   printf '%s\n' 'Usage:' \
-    '  scripts/hibana-trial.sh prepare <deployed-git-ref> <new-bundle-dir> [hibana-fast|hibana-nvfp4|hibana-nvfp4-fp32|vllm-looped|vllm-looped-graph|vllm-looped-mtp ...]' \
+    '  scripts/hibana-trial.sh prepare <deployed-git-ref> <new-bundle-dir> [hibana-fast|hibana-nvfp4|hibana-nvfp4-fp32|vllm-looped|vllm-looped-graph|vllm-looped-mtp|vllm-looped-titus ...]' \
     '  scripts/hibana-trial.sh prepare-release <deployed-git-ref> <new-bundle-dir>' \
     '  scripts/hibana-trial.sh run <bundle-dir> <ssh-host> -- <benchmark-command> [args...]' \
     '  scripts/hibana-trial.sh run-candidates <bundle-dir> <ssh-host> -- <benchmark-command> [args...]' \
@@ -22,7 +22,7 @@ load_variants() {
   VARIANTS=()
   for variant in "$@"; do
     case "$variant" in
-      hibana-fast|hibana-nvfp4|hibana-nvfp4-fp32|vllm-looped|vllm-looped-graph|vllm-looped-mtp) ;;
+      hibana-fast|hibana-nvfp4|hibana-nvfp4-fp32|vllm-looped|vllm-looped-graph|vllm-looped-mtp|vllm-looped-titus) ;;
       *) usage ;;
     esac
     for previous in "${VARIANTS[@]}"; do

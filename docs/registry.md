@@ -67,6 +67,11 @@ native MTP verification. Both retain one text slot and the 262,144-token setting
 coding trial measured median decode of 14.7 and 21.9 tok/s, respectively, against 91.6 tok/s for
 the Hibana default. All three passed 25/25 checks. [Loop speed trial](../recipes/qwen3.8-flash/bench/2026-12-04-vllm-looped-speed/SUMMARY.md)
 
+The experimental `vllm-looped-titus` recipe on loopback port 10018 uses the same 115 GiB admission
+budget, one text slot, MTP, vectors, and 262,144-token setting with Jason Titus's merged adapter.
+The trial measured 22.5 tok/s median, passed 25/25 coding checks, and verified the exact
+262,144-token boundary. [Titus trial](../recipes/qwen3.8-flash/bench/2026-12-04-vllm-looped-titus/SUMMARY.md)
+
 These are admission budgets with matching media container RAM limits, not measured CUDA ceilings.
 Every media workload shares one GPU reservation. Core frees the idle ComfyUI family before fresh Fish
 inference and waits for 60 GiB available whole-box memory; Fish releases transient allocations between

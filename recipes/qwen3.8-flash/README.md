@@ -18,6 +18,7 @@
 | `qwen3.8-flash:vllm-looped` (experimental, port 10015) | `karspark/vllm-looped:0.34.0-r1` | 115 GiB admission budget. Runs alone | RadixArk NVFP4 base with a trained two-pass loop and refusal-ablation vectors. Text only, one slot, 262,144-token target. |
 | `qwen3.8-flash:vllm-looped-graph` (experimental, port 10016) | `karspark/vllm-looped:0.34.0-r1` | 115 GiB admission budget. Runs alone | Same loop and vectors with decode graph replay. |
 | `qwen3.8-flash:vllm-looped-mtp` (experimental, port 10017) | `karspark/vllm-looped:0.34.0-r2` | 115 GiB admission budget. Runs alone | Two passes, vectors, decode graphs, and native MTP using standard rejection. |
+| `qwen3.8-flash:vllm-looped-titus` (experimental, port 10018) | `karspark/vllm-looped:0.34.0-r2` | 115 GiB admission budget. Runs alone | Merged Titus two-pass adapter with the matched MTP and residual-vector settings. |
 
 ### Hibana weight pins
 
@@ -33,6 +34,13 @@ The vLLM loop trial reuses the RadixArk base and mounts two offline add-ons. The
 `Mambavtt/qwen3.8-flash-next-refusal-ablation-vectors@7b009deb2d3f21c5bb199366cb39e3ed129b4207`
 in `qwen3.8-flash-next-refusal-vectors` (419 kB). The vLLM trials disable prefix caching. The eager
 and graph-only recipes also disable speculative decoding.
+
+The Titus arm mounts `sliderforthewin/Looped-Qwen3.8-Flash-Next@e494c4da2b1461e128e3034f1a006148dbd50d9f`
+at `qwen3.8-flash-next-titus-loop-adapter` (281 MB). It fetches `ckpt_final.safetensors` and
+`ckpt_final.json`, reuses the same base and vectors, and uses the `vllm-looped-mtp` settings.
+The Titus trial measured 22.5 tok/s median with both overlays active. It passed 25/25 coding
+checks and took 283 seconds on the three tasks, versus 240 seconds for the saved alesha-pro control
+with the same requests. [Titus trial](bench/2026-12-04-vllm-looped-titus/SUMMARY.md)
 
 The `text` mode selects Hibana NVFP4. It serves OpenAI Chat Completions and Anthropic Messages. The
 Salient recipe supports `/v1/responses` when selected. All engines run through core.
