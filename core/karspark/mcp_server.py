@@ -61,6 +61,7 @@ Draft small and upscale only keepers. Fix seeds when editing prompts. Klein copi
 attach a character only if they belong in that shot; for clean anime avoid painterly/watercolor/texture,
 use smooth flat cel colours, crisp line art, no grain, no paper texture.
 status/queue/get_job/list_jobs/job_events/list_models/usage expose state with project ownership filtering.
+Download job outputs within 48 hours of completion. Job history carries artifacts_expired_at after file cleanup.
 User pauses require resume_job; system pauses resume automatically. Thermal holds mean wait for cooling.
 Failed mode loads require owner recovery rather than endless resubmits. Coldcall/realtime routes, the
 Qwen-27B planner and native-audio audit modes are retired. Keepalives apply to streaming text; for durable
@@ -386,6 +387,8 @@ def _preview(raw: bytes, mime: str):
 
 async def _result(k, p, view):
     """A finished image job -> small preview images + the job (full size at outputs[].url); otherwise the job."""
+    if view.get("artifacts_expired_at") is not None:
+        return view
     if view["state"] == "succeeded" and view["kind"] == "transcription":
         for output in view.get("outputs") or []:
             if output.get("name") == "transcript.json":

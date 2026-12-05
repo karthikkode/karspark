@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import asyncio
 import glob
-import shutil
+import logging
 import time
 
 from .engines import mem_available_gib
+
+log = logging.getLogger(__name__)
 
 
 THERMAL_ZONES = "/sys/class/thermal/thermal_zone*/temp"
@@ -72,21 +74,42 @@ class Resources:
             await asyncio.sleep(self.interval)
 
 
+class ArtifactCleanup:
+    """One sweep at a time, whether started by maintenance or by the owner."""
+
+    def __init__(self, k):
+        self.k = k
+        self.lock = asyncio.Lock()
+
+    async def run(self, trigger: str) -> dict:
+        k = self.k
+        async with self.lock:
+            now = k.clock()
+            cutoff = now - k.cfg.sched.job_artifact_days * 86400
+            counts = await k.jobs.expire_artifacts(cutoff, now)
+            counts["uploads_expired"] = 0
+            for upload in await k.files.expired_uploads():
+                try:
+                    await k.files.delete(upload)
+                except OSError:
+                    log.exception("Could not remove expired upload %s", upload["id"])
+                    counts["errors"] += 1
+                else:
+                    counts["uploads_expired"] += 1
+            k.log.scheduler_event("artifact_cleanup", trigger=trigger, cutoff=cutoff, **counts)
+            return {"cutoff": cutoff, **counts}
+
+
 async def maintenance(k, every_s=3600):
-    """Hourly: delete expired files and finished jobs' folders past retention; trim the logs."""
+    """Expire artifacts and trim analytics according to their respective retention policies."""
+    await asyncio.sleep(60)
     while True:
-        await asyncio.sleep(60)
         try:
-            for f in await k.files.expired():
-                await k.files.delete(f)
-            now = time.time()
-            for j in await k.db.all("SELECT j.id, j.key_id, j.finished, k.tier FROM jobs j LEFT JOIN keys k USING (key_id) "
-                                    "WHERE j.state IN ('succeeded','failed','cancelled') AND j.finished IS NOT NULL"):
-                tier = k.cfg.tiers.get(j["tier"] or "", None)
-                days = tier.retention_days if tier else 7
-                if now - j["finished"] > days * 86400 and k.jobs.dir(j["id"]).exists():
-                    shutil.rmtree(k.jobs.dir(j["id"]), ignore_errors=True)
+            await k.artifact_cleanup.run("scheduled")
+        except Exception:
+            log.exception("Artifact cleanup failed")
+        try:
             await k.log.cleanup(k.cfg.sched.bodies_days, k.cfg.sched.meta_days)
-        except Exception as e:
-            print(f"[maintenance] {e!r}", flush=True)
+        except Exception:
+            log.exception("Audit log cleanup failed")
         await asyncio.sleep(every_s)

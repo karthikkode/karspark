@@ -36,7 +36,7 @@ from .files import Files
 from .jobs import JobError, JobStore
 from .keys import Keys
 from .ratelimit import RateLimiter
-from .resources import Resources, hottest_c, maintenance
+from .resources import ArtifactCleanup, Resources, hottest_c, maintenance
 from .scheduler import Scheduler
 from .service import Service
 from .workers import Workers
@@ -61,7 +61,7 @@ class Karspark:
         self.keys = Keys(self.db, self.cfg.tiers, pepper)
         self.ratelimit = RateLimiter()
         self.jobs = JobStore(self.db, self.log, data, clock)
-        self.files = Files(self.db, data, clock)
+        self.files = Files(self.db, data, clock, job_artifact_days=self.cfg.sched.job_artifact_days)
         kw = {"mem_free": mem_free} if mem_free else {}
         self.engines = EngineManager(self.cfg.recipes, runner or DockerRunner(host_paths()), self.log, self.http,
                                      poll_s=poll_s, on_change=lambda e: self.bus.publish("status", {"engine": e.recipe.id}),
@@ -71,6 +71,7 @@ class Karspark:
                                self.workers, clock, tick_s,
                                thermal=thermal or (hottest_c if background else (lambda: None)))
         self.resources = Resources(self.log)
+        self.artifact_cleanup = ArtifactCleanup(self)
         self.svc = Service(self)
         self.adopt, self.background = adopt, background
         self.tasks: list[asyncio.Task] = []

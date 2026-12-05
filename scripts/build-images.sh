@@ -145,7 +145,7 @@ HIBANA_NVFP4_BUILD="$HIBANA_NVFP4_TAG|engines/hibana|prefetch_hibana||hibana-nvf
 HIBANA_ABLITERATED_BUILD="karspark/hibana-nvfp4-abliterated:1.4.0-r4|engines/hibana-abliterated|stage_hibana_abliterated||"
 IMAGES=(
   "karspark/hf-cli:2.2.0-xet1.7.0|engines/hf-cli||"
-  "karspark/core:0.1.0-r38|core|prefetch_core|"
+  "karspark/core:0.1.0-r40|core|prefetch_core|"
   "karspark/bench:4|bench||"
   "karspark/comfyui:0.42.4-r21|engines/comfyui|prefetch_indic_asr|"
   "karspark/fish-drama-3:3.0.0-r14|engines/fish-drama-3|prefetch_fish_drama3|"

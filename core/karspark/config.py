@@ -95,6 +95,7 @@ class SchedulerCfg:
     keepalive_s: int
     bodies_days: int
     meta_days: int
+    job_artifact_days: int = 2
     thermal_start_below_c: float = 80.0   # media jobs start only while the hottest thermal zone is below this
     thermal_pause_c: float = 92.0         # a running media job pauses (progress kept) at or above this
     text_grace_s: int = 300
@@ -238,6 +239,7 @@ def load(root: Path) -> Config:
             keepalive_s=int(sd.get("keepalive_s", 15)),
             bodies_days=int(sd.get("bodies_days", 30)),
             meta_days=int(sd.get("meta_days", 365)),
+            job_artifact_days=sd.get("job_artifact_days", 2),
             thermal_start_below_c=float(sd.get("thermal", {}).get("start_below_c", 80)),
             thermal_pause_c=float(sd.get("thermal", {}).get("pause_c", 92)),
             text_grace_s=int(md.get("text_grace_s", 300)),
@@ -256,6 +258,8 @@ def load(root: Path) -> Config:
         errors.append("family_max_wait_s needs positive P1, P2 and P3 values")
     if not 1 <= sched.batch_max_items <= 100:
         errors.append("batch_max_items must be 1..100")
+    if type(sched.job_artifact_days) is not int or sched.job_artifact_days < 1:
+        errors.append("job_artifact_days must be a positive integer")
     if sched.default_mode not in modes:
         errors.append(f"config/modes.yaml: default_mode {sched.default_mode!r} is not a mode")
     for k in JOB_KINDS:

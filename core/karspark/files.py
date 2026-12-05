@@ -43,8 +43,9 @@ def sniff(raw: bytes) -> tuple[str, str]:
 
 
 class Files:
-    def __init__(self, db: DB, data_dir: Path, clock=time.time):
+    def __init__(self, db: DB, data_dir: Path, clock=time.time, *, job_artifact_days: int = 2):
         self.db, self.data, self.clock = db, data_dir, clock
+        self.job_artifact_s = job_artifact_days * 86400
 
     async def save(self, principal, name: str, raw: bytes, job_id=None, mime=None) -> dict:
         limit = principal.tier.max_upload_mb * 1024 * 1024
@@ -69,15 +70,28 @@ class Files:
 
     async def _register(self, principal, fid, name, rel, size, mime, job_id):
         now = self.clock()
+        retention = self.job_artifact_s if job_id else principal.tier.retention_days * 86400
         row = {"id": fid, "key_id": principal.key_id, "job_id": job_id, "name": name, "path": str(rel), "size": size,
-               "mime": mime, "created": now, "expires": now + principal.tier.retention_days * 86400}
+               "mime": mime, "created": now, "expires": now + retention}
         await self.db.insert("files", row)
         return row
 
     async def get(self, principal, fid) -> dict:
-        f = await self.db.one("SELECT * FROM files WHERE id = ?", (fid,))
+        f = await self.db.one("SELECT f.*, j.finished AS job_finished FROM files f LEFT JOIN jobs j ON j.id = f.job_id "
+                              "WHERE f.id = ?", (fid,))
         if not f or (f["key_id"] != principal.key_id and not principal.is_owner):
             raise JobError("no such file", 404)
+        return self._job_expiry(f)
+
+    async def list(self, principal, limit):
+        rows = await self.db.all("SELECT f.*, j.finished AS job_finished FROM files f LEFT JOIN jobs j ON j.id = f.job_id "
+                                 "WHERE f.key_id = ? ORDER BY f.created DESC LIMIT ?", (principal.key_id, min(limit, 500)))
+        return [self._job_expiry(f) for f in rows]
+
+    def _job_expiry(self, f):
+        finished = f.pop("job_finished")
+        if finished is not None:
+            f["expires"] = finished + self.job_artifact_s
         return f
 
     def path(self, f) -> Path:
@@ -119,8 +133,8 @@ class Files:
             raise JobError(f"{stem}: expected {want}, got {mime}")
         return dst.name
 
-    async def expired(self):
-        return await self.db.all("SELECT * FROM files WHERE expires < ?", (self.clock(),))
+    async def expired_uploads(self):
+        return await self.db.all("SELECT * FROM files WHERE job_id IS NULL AND expires <= ?", (self.clock(),))
 
     async def delete(self, f):
         p = self.path(f)

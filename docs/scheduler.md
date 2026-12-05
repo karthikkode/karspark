@@ -115,4 +115,8 @@ SQLite preserves jobs, durations and mode state. Startup reattaches surviving me
 checks unsupported models, and adopts matching recipe hashes. Synchronous text calls do not survive a
 restart; durable text jobs re-establish their grace from queue entry. Jobs time out by running time;
 paused/queued time does not count. Pausing or cancelling a text job waiting for a slot withdraws its
-pending lease before publishing the new state; it cannot start later from a stale waiter. Files retain the existing per-tier expiration rules.
+pending lease before publishing the new state; it cannot start later from a stale waiter.
+
+Hourly maintenance expires artifacts from finished jobs after `job_artifact_days` (48 hours by
+default). Job history stays in SQLite, and standalone uploads follow their tier retention. See
+[retention](logging.md#retention) for the manual sweep and audit event.

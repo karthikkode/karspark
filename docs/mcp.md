@@ -34,6 +34,9 @@ image (at most 768 px, JPEG or PNG with alpha, under 600 KB in total so one repl
 event limit of MCP clients) plus the job, whose `outputs[].url` is the full-size file. Anything still running comes back as the job with `eta_s`; carry on
 with `wait_job`.
 
+Files from finished jobs expire after 48 hours by default. On an expired job, `wait_job` returns the
+job history and its `artifacts_expired_at` timestamp.
+
 | tool | defaults |
 |---|---|
 | `generate_text(prompt, system?, max_tokens?, reasoning_effort?, temperature?, model="text", images?, json_schema?, priority?, as_job=false, wait_s=50, idempotency_key?)` | owner-authorised Flash-Next on Hibana NVFP4, with a 262,144-token prompt-plus-output window. Returns `{text, reasoning, usage}`. Core adds no output cap unless you pass `max_tokens`. Allows 30 minutes each for queue wait and generation. `as_job=true` runs it as a text job instead (pausable, subject to running-time limit, answer in `outputs[0].text`). `json_schema` (a JSON Schema object): the answer is JSON matching it, enforced while decoding. `images` (file_id/base64): the owner-authorised Flash-Next sees them |

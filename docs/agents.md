@@ -33,6 +33,8 @@ Flash-Next is the only callable text model. The coldcall, planner, and audio-aud
 3. Upload references once and reuse file IDs. For dependent stages, collect the needed outputs, then
    submit the next ready stage. A batch is not a dependency graph and cannot reference future outputs.
 4. Collect with `wait_job`, a webhook or SSE. Do not poll tightly or submit replacements for slow jobs.
+   Save output files within 48 hours of completion. Once the hourly cleanup runs, job history shows
+   `artifacts_expired_at` and file URLs expire.
 5. Read `waiting_for` and `eta_s` when explaining a wait. ETA may be null when a duration/load/thermal
    delay or text session is unknown. That does not mean the job was rejected or needs another submit.
 

@@ -111,6 +111,9 @@ Validation errors identify `jobs[index]`; validation/storage failure publishes n
 Batches are not dependency graphs. Submit images together, collect their outputs, then submit videos
 that reference them. Single submits remain supported; core, not agents, chooses efficient ordering.
 
+Download or move job outputs to project storage within 48 hours of completion by default. The job
+response retains the result metadata after the hourly sweep and sets `artifacts_expired_at`.
+
 ### Fish Drama 3
 
 The default speech model remains IndexTTS-2.5 for compatibility. Explicit `model="fish-drama-3"` requires

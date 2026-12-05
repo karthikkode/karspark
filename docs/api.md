@@ -118,6 +118,7 @@ named speaker barely articulated. The prompt sets the size of a laugh; the audio
                                       // | succeeded | failed | cancelled
   "priority": 2, "priority_req": 1,   // effective (after the ceiling and aging) / as asked
   "project": "my-project", "created": 1792736000.1, "started": 1792736120.4, "finished": null,
+  "artifacts_expired_at": null,        // Unix timestamp once retained files have been cleared
   "run_s": 41.2,                      // GPU time so far (paused time not counted)
   "progress": {"stage": "ltx-s1.0", "step": 5, "total": 8},
   "outputs": [{"file_id": "file_...", "name": "video_00001_.mp4", "mime": "video/mp4", "size": 2311042,
@@ -131,6 +132,10 @@ named speaker barely articulated. The prompt sets the size of a laugh; the audio
 by itself). Text jobs: `outputs[0].text` holds the answer; `progress.partial_chars` and `progress.reasoning_chars` grow
 while it runs. A text job that used its whole budget (your `max_tokens`, or the context) reasoning and wrote no answer
 fails with that message; one stopped for looping says so.
+
+Job inputs, outputs, and checkpoints expire by default 48 hours after the job finishes. The hourly
+sweep sets `artifacts_expired_at` and removes the file records. The job response retains its status,
+timings, and historical output metadata. Expired download links return 404.
 
 | route | |
 |---|---|
@@ -159,7 +164,8 @@ parameters.
 | `GET /v1/files/{id}` · `/content` | metadata · bytes |
 | `DELETE /v1/files/{id}` | delete |
 
-Files and job outputs are kept for your tier's `retention_days`.
+Standalone uploads follow your tier's `retention_days`. Job output expiry is based on the job's
+completion time and `job_artifact_days` in `config/scheduler.yaml`.
 
 ## Mode, status, models, usage
 
@@ -182,6 +188,7 @@ Files and job outputs are kept for your tier's `retention_days`.
 | `GET /admin/logs/requests?key=&model=&since=&status=&path=&limit=` | request log |
 | `GET /admin/logs/requests/{request_id}` | one request with full bodies |
 | `GET /admin/logs/scheduler?since=` | mode switches, preemptions, rate limits, key changes |
+| `POST /admin/cleanup` | owner-only artifact sweep using the configured retention, with counts of expired jobs and files |
 | `POST /admin/engines/{recipe}/restart` | restart an engine of the current mode |
 | `GET /metrics` | Prometheus text |
 

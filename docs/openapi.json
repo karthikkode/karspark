@@ -62,6 +62,22 @@
  },
  "openapi": "3.1.0",
  "paths": {
+  "/admin/cleanup": {
+   "post": {
+    "operationId": "cleanup_artifacts_admin_cleanup_post",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Run the configured artifact retention sweep (owner only)"
+   }
+  },
   "/admin/engines/{recipe_id}/restart": {
    "post": {
     "operationId": "restart_engine_admin_engines__recipe_id__restart_post",

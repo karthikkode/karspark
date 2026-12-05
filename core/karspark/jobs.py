@@ -9,6 +9,8 @@ States (docs/api.md):
 from __future__ import annotations
 
 import asyncio
+import logging
+import re
 import shutil
 import time
 import uuid
@@ -18,6 +20,7 @@ from .db import DB
 
 FINAL = ("succeeded", "failed", "cancelled")
 ACTIVE = ("running", "pausing", "preempting", "cancelling")
+log = logging.getLogger(__name__)
 
 
 class JobError(Exception):
@@ -141,3 +144,38 @@ class JobStore:
 
     def drop_checkpoints(self, job_id):
         shutil.rmtree(self.dir(job_id) / "ckpt", ignore_errors=True)
+
+    async def expire_artifacts(self, cutoff: float, now: float) -> dict[str, int]:
+        rows = await self.db.all("SELECT id FROM jobs WHERE finished <= ? AND artifacts_expired_at IS NULL "
+                                 "AND state IN ('succeeded','failed','cancelled') ORDER BY finished", (cutoff,))
+        counts = {"jobs_expired": 0, "job_folders_removed": 0, "output_files_expired": 0, "errors": 0}
+        for offset in range(0, len(rows), 100):
+            batch = [row["id"] for row in rows[offset:offset + 100]]
+            expired, removed = await asyncio.to_thread(self._remove_artifact_folders, batch)
+            if expired:
+                counts["output_files_expired"] += await self.db.record_artifact_expiry(expired, now)
+            counts["jobs_expired"] += len(expired)
+            counts["job_folders_removed"] += removed
+            counts["errors"] += len(batch) - len(expired)
+        return counts
+
+    def _remove_artifact_folders(self, job_ids: list[str]) -> tuple[list[str], int]:
+        expired = []
+        removed = 0
+        for jid in job_ids:
+            if not re.fullmatch(r"job_[0-9a-f]{16}", jid):
+                log.error("Invalid job ID in artifact cleanup; skipping")
+                continue
+            path = self.dir(jid)
+            try:
+                shutil.rmtree(path)
+                removed += 1
+            except FileNotFoundError:
+                if path.exists():
+                    log.warning("Job folder changed during artifact cleanup; retrying %s on the next sweep", jid)
+                    continue
+            except OSError:
+                log.exception("Could not remove job artifacts for %s", jid)
+                continue
+            expired.append(jid)
+        return expired, removed

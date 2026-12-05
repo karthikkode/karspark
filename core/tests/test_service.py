@@ -488,3 +488,52 @@ async def test_text_job_sees_images_and_follows_a_json_schema(env):
     assert parts[0]["image_url"]["url"].startswith("data:image/png;base64,") and parts[-1]["text"] == "does it match?"
     r = await env.c.post("/v1/jobs", json={"type": "text", "prompt": "x", "json_schema": "nope"}, headers=std)
     assert r.status_code == 400 and "json_schema" in r.text
+
+
+async def test_cleanup_expires_finished_job_files_and_preserves_job_history(env):
+    k = env.k
+    owner = await k.keys.verify(OWNER)
+    png = b"\x89PNG\r\n\x1a\n" + b"0" * 64
+    standalone = await k.files.save(owner, "reference.png", png)
+    expired_upload = await k.files.save(owner, "expired.png", png)
+    await k.db.update("files", "id", expired_upload["id"], {"expires": env.clock()})
+    old = k.jobs.prepare(owner, "image", "flux2-dev", {}, None, idem_key="old-job")
+    recent = k.jobs.prepare(owner, "image", "flux2-dev", {}, None)
+    paused = k.jobs.prepare(owner, "image", "flux2-dev", {}, None)
+    await k.jobs.publish([old, recent, paused])
+    path = k.jobs.dir(old["id"]) / "out" / "image.png"
+    path.parent.mkdir()
+    path.write_bytes(png)
+    output = await k.files.register_output(owner, old["id"], path)
+    await k.db.update("files", "id", output["id"], {"expires": env.clock() + 30 * 86400})
+    await k.files.resolve_input(owner, output["id"], k.jobs.dir(paused["id"]) / "in", "reference")
+    cutoff = env.clock() - 2 * 86400
+    await k.jobs.set(old["id"], "succeeded", finished=cutoff, outputs=[{"file_id": output["id"]}])
+    await k.jobs.set(recent["id"], "failed", created=cutoff - 1, finished=cutoff + 1)
+    await k.jobs.set(paused["id"], "paused", created=cutoff - 1)
+
+    meta = await env.c.get(f"/v1/files/{output['id']}", headers=env.owner)
+    assert meta.json()["expires"] == env.clock()
+    _, admin_key = await k.keys.create("admin-only", "standard", scopes=["admin"])
+    denied = await env.c.post("/admin/cleanup", headers={"Authorization": f"Bearer {admin_key}"})
+    assert denied.status_code == 403
+
+    cleaned = await env.c.post("/admin/cleanup", headers=env.owner)
+    assert cleaned.status_code == 200
+    assert cleaned.json() == {"cutoff": cutoff, "jobs_expired": 1, "job_folders_removed": 1,
+                              "output_files_expired": 1, "uploads_expired": 1, "errors": 0}
+    assert not k.jobs.dir(old["id"]).exists()
+    assert (k.jobs.dir(paused["id"]) / "in" / "reference.png").read_bytes() == png
+    assert k.jobs.dir(recent["id"]).is_dir()
+    assert k.files.path(standalone).is_file()
+    assert not k.files.path(expired_upload).exists()
+
+    history = (await env.c.get(f"/v1/jobs/{old['id']}", headers=env.owner)).json()
+    assert history["state"] == "succeeded" and history["artifacts_expired_at"] == env.clock()
+    assert history["outputs"][0]["file_id"] == output["id"]
+    assert (await k.jobs.by_idem(owner, "old-job"))["id"] == old["id"]
+    assert (await env.c.get(f"/v1/files/{output['id']}/content", headers=env.owner)).status_code == 404
+    assert (await k.artifact_cleanup.run("scheduled"))["jobs_expired"] == 0
+    await k.log.flush()
+    sweeps = [row for row in await k.log.scheduler_events() if row["kind"] == "artifact_cleanup"]
+    assert [row["data"]["trigger"] for row in sweeps] == ["scheduled", "manual"]

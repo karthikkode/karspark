@@ -93,6 +93,13 @@ async def log_scheduler(request: Request, since: float = 0, limit: int = 100, p=
     return {"object": "list", "data": await request.app.state.k.log.scheduler_events(since, limit)}
 
 
+@router.post("/admin/cleanup", summary="Run the configured artifact retention sweep (owner only)")
+async def cleanup_artifacts(request: Request, p=Depends(admin)):
+    if not p.is_owner:
+        raise HTTPException(403, "owner only")
+    return await request.app.state.k.artifact_cleanup.run("manual")
+
+
 @router.post("/admin/engines/{recipe_id}/restart")
 async def restart_engine(request: Request, recipe_id: str, p=Depends(admin)):
     k = request.app.state.k

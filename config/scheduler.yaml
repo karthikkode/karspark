@@ -23,6 +23,7 @@ thermal:                                  # hottest ACPI thermal zone (nvidia-sm
   pause_c: 92                             # a running media job pauses at its next step (progress kept), resumes once cool
 bodies_days: 30                           # request/response bodies in logs.db
 meta_days: 365                            # request metadata and events
+job_artifact_days: 2                      # inputs, outputs and checkpoints after a job finishes
 # Applied to ComfyUI family replacements, not to every media job. Text transitions take precedence.
 family_settle_s: 60
 family_min_stay_s: 120

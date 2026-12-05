@@ -18,8 +18,12 @@ Not logged: `/health`, `/metrics`, `/ui/static`. API keys are never logged (only
 
 ## Retention
 
-`config/scheduler.yaml`: bodies 30 days (`bodies_days`), everything else 365 days (`meta_days`). An hourly
-maintenance task trims the logs and deletes expired files and job folders (per tier `retention_days`).
+`config/scheduler.yaml` keeps request and response bodies for 30 days (`bodies_days`) and request
+metadata and events for 365 days (`meta_days`). Every hour, maintenance also clears inputs, outputs,
+and checkpoints from jobs that finished at least 48 hours earlier (`job_artifact_days`). Job records,
+idempotency, and analytics remain available. Standalone uploads expire on their own tier schedule
+(`retention_days`). An owner can run the artifact sweep through `POST /admin/cleanup`. Each sweep
+records an `artifact_cleanup` scheduler event with its cutoff and counts.
 
 ## Reading it
 
