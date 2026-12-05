@@ -20,7 +20,7 @@ the contract, [api.md](api.md) for HTTP, [mcp.md](mcp.md) for tools.
 
 See [registry.md](registry.md) for the deployed versions and [content-validation.md](content-validation.md)
 for measured workloads, transition timings and limits.
-Retired coldcall, planner and audio-audit modes are not available. Do not call their old routes/models.
+Flash-Next is the only callable text model. The coldcall, planner, and audio-audit routes are retired.
 
 ## Submit and collect
 

@@ -1,18 +1,21 @@
-# muse-glimmer-30b (planner challenger, lost the bake-off; in no mode)
+# muse-glimmer-30b (historical planner challenger)
+
+**Recipe removed from the repository (2026-12-06).** The base and draft weight directories on Spark are
+pending deletion after deployment. See the [registry](../../docs/registry.md#planner-retirement).
 
 | | |
 |---|---|
-| Purpose | the bake-off challenger to `qwen3.8-27b` for the always-on LLM in mode `creative`: story planning, FLUX/LTX prompts, long-form writing, driving the karspark MCP tools. Only one planner fits next to ComfyUI, so the bake-off winner goes into `creative`; the other stays an unused recipe |
+| Purpose | Challenged `qwen3.8-27b` for the former `creative` mode: story planning, FLUX/LTX prompts, long-form writing, and driving the karspark MCP tools |
 | Weights | `nvidia/Muse-Glimmer-30B-NVFP4` @ `47818374517751c48c55cde2621594926b1888b6` → `~/models/llm/muse-glimmer-30b-nvfp4` (24 GB: NVFP4 MLP, FP8 attention, BF16 vision encoder) |
 | Drafter | `meta-models/Muse-Glimmer-30B-assistant` @ `c676cce91658f9568aaf264a416211e2782735b7` → `~/models/llm/muse-glimmer-30b-assistant` (4.8 GB BF16; DFlash, 5 layers, 16-token blocks) |
 | Fetch | `scripts/fetch-model.sh nvidia/Muse-Glimmer-30B-NVFP4 47818374517751c48c55cde2621594926b1888b6 llm/muse-glimmer-30b-nvfp4` and `scripts/fetch-model.sh meta-models/Muse-Glimmer-30B-assistant c676cce91658f9568aaf264a416211e2782735b7 llm/muse-glimmer-30b-assistant` |
 | Why this model | best open model under 40B on EQ-Bench Creative Writing v3 (1798 vs Qwen3.8-27B 1671); dense 29.6B with vision; 131K context; 2 KV heads and sliding-window attention on 3 of every 4 layers, so the KV cache is tiny. Weaker than Qwen 27B on agentic benchmarks (its own card says so), which is why it is the challenger and not the default |
 
-## Recipes
+## Historical recipe
 
 | id | engine | memory | notes |
 |---|---|---|---|
-| `muse-glimmer-30b:vllm-dflash` (model `muse-glimmer-30b`, port 10031, **no mode yet**) | [vllm-salient](../../engines/vllm-salient/README.md) image (vLLM 0.32.0rc1 nightly) | 0.30 util ≈ 36 GiB, 44g cap; creative with it = 111 GiB | **benched, in no mode**: DFlash drafter with 15 speculative tokens, FP8 KV, prefix caching, chunked prefill, `muse_glimmer` tool and reasoning parsers, 128K ctx, 4 sequences |
+| `muse-glimmer-30b:vllm-dflash` (model `muse-glimmer-30b`, port 10031) | [vllm-salient](../../engines/vllm-salient/README.md) image (vLLM 0.32.0rc1 nightly) | 0.30 util ≈ 36 GiB, 44g cap; creative with it = 111 GiB | DFlash drafter with 15 speculative tokens, FP8 KV, prefix caching, chunked prefill, `muse_glimmer` tool and reasoning parsers, 128K ctx, 4 sequences |
 
 Checked in the image without a GPU (2026-10-23): `MuseGlimmerForConditionalGeneration` and the assistant
 (`MuseGlimmerAssistantModel` → `DFlashQwen3ForCausalLM`) are registered, both `muse_glimmer` parsers exist,
@@ -44,7 +47,3 @@ Glimmer writes better prose (specific and grounded, fewer clichés) and is faste
 that picks the wrong tool wastes GPU jobs, and its miss was the same in both runs. The `busy` variant (next to a
 running video job) was skipped: the box had powered off under sustained load earlier that day.
 Reconsider it if a later Glimmer release, or a stricter system prompt, fixes tool choice.
-
-## Bring it back
-Put it in `creative` instead of `qwen3.8-27b:vllm` (`config/modes.yaml`), run `scripts/deploy.sh`, switch
-to creative, then run `scripts/bakeoff.sh muse-glimmer-30b <label>`.

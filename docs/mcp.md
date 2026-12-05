@@ -66,7 +66,7 @@ with `wait_job`.
 | `list_jobs(state?, type?, mine=true, limit=20)` | jobs with priority, progress (stage, step x/y), `eta_s` |
 | `queue(engine?)` | the order the scheduler will run waiting work in, and why |
 | `job_events(job_id)` | a job's timeline |
-| `list_models()` | every model, its capability and mode, whether it is loaded, defaults |
+| `list_models()` | callable models, their capabilities and modes, whether they are loaded, and defaults |
 | `usage(since?)` | your requests, tokens and jobs (owner: per project) |
 | `recent_requests(limit=20, project?, model?)` | owner only: the latest request log rows |
 

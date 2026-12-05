@@ -48,7 +48,8 @@ read timeout defaults to 30 minutes). Non-streamed HTTP/MCP queue waits are boun
 generation has a separate timeout. Use `POST /v1/jobs {"type":"text", "prompt":"..."}` or MCP
 `generate_text(as_job=true)` for work that must survive a disconnect/restart. Core adds no `max_tokens`
 cap unless requested, and stops repetitive loops. The prompt and generated output share the model's
-262,144-token limit, and concurrent requests share its KV cache. The old Qwen-27B planner is inactive.
+262,144-token limit, and concurrent requests share its KV cache. The Qwen 27B and Muse Glimmer planner
+recipes have been removed from the repository.
 
 ## 4. Media: jobs
 

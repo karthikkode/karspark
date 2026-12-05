@@ -37,8 +37,10 @@ up from 90.1 tok/s on r1. It passed 50/50 coding checks and verified the exact 2
 The `text` mode selects Hibana NVFP4 with abliteration. It serves OpenAI Chat Completions and Anthropic Messages. The
 Salient recipe supports `/v1/responses` when selected. All engines run through core.
 
-The NVFP4 variant reuses the same three weight mounts and kernel cache. It keeps the RadixArk routed
-experts, along with Hibana's 3-bit trunk decode copies and fast draft verification. Its image includes
+The NVFP4 recipes, including the default abliteration recipe, require all three weight mounts. The
+RadixArk checkpoint supplies the NVFP4 routed experts, the W3 checkpoint supplies the calibrated
+3-bit trunk decode weights, and the MTP checkpoint supplies the draft head. At startup, Hibana checks
+the pinned W3 revision under `/model/w3`. Its NVFP4 image includes
 the NVFP4 budgeted-routing fixes. Use `scripts/build-images.sh --hibana-nvfp4-cache` before a trial to
 build the image and compile FlashInfer's NVFP4 expert kernel with the model unloaded. Compiling this
 kernel with the weights resident can trigger the engine's host-memory guard.

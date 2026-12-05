@@ -144,7 +144,7 @@ can be missed. Older isolated-engine measurements remain historical and are not 
 
 ## Retained inactive recipes and history
 
-Qwen-27B, Muse Glimmer, Qwen-0.6B, realtime voice, Gemma listener, Whisper large-v3-turbo, Whisper Telugu
+Qwen-0.6B, realtime voice, Gemma listener, Whisper large-v3-turbo, Whisper Telugu
 small and audio take comparison retain their recipes/weights but have no active mode. They are not
 advertised or callable. No weights, keys or images were deleted during this migration. Coldcall keys
 remain stored but unauthorised until the owner explicitly reassigns a supported tier.
@@ -168,18 +168,28 @@ The clock cap was installed on 2026-10-24 after two hard power-offs; it and core
 required. The legacy gateway was removed on 2026-10-23. Disk image inventory has not been re-audited;
 no claim is made that only the current image tags remain on the box.
 
+### Planner retirement
+
+The Muse Glimmer and Qwen 27B planner recipes were removed from the repository on 2026-12-06 after
+their earlier retirement from the service's modes. Deployment and weight removal on Spark are pending.
+After deploying, confirm both recipes are absent from the installed configuration before deleting the
+three directories below. The shared `vllm-salient` image also serves the retained Flash-Next baseline.
+
+| Retired recipe | Weights pending removal under `~/models/llm/` | Disk usage |
+|---|---|---:|
+| `muse-glimmer-30b:vllm-dflash` | `muse-glimmer-30b-nvfp4` and `muse-glimmer-30b-assistant` | 27.8 GiB |
+| `qwen3.8-27b:vllm` | `qwen3.8-27b-nvfp4` | 21.8 GiB |
+
 ## Weights on disk
 
 | weights | dir | size | for |
 |---|---|---|---|
 | `bodhan-ai/indic-transcribe-core@e083ab7d` | `~/models/audio/indic-transcribe-core` | 4.89 GB selected files | `comfyui:comfy` transcription worker |
 | `nvidia/Qwen3.8-Flash-Next-NVFP4@fc694b54` | `~/models/llm/qwen3.8-flash-next-nvfp4` | 132.7 GB | `qwen3.8-flash:vllm-salient` |
-| `RadixArk/Qwen3.8-Flash-Next-NVFP4@7b719225` | `~/models/llm/qwen3.8-flash-next-hibana-base` | 135.25 GB | `qwen3.8-flash:hibana-fast` |
-| `yemara/Qwen3.8-Flash-Next-NVFP4-sharar-w3-qad@5c4c62a6` | `~/models/llm/qwen3.8-flash-next-hibana-w3` | 50.91 GB | `qwen3.8-flash:hibana-fast` |
-| `prestonlogan/Qwen3.8-Flash-Next-MTP-Draft-Head@cd86f877` | `~/models/llm/qwen3.8-flash-next-hibana-draft` | 1.21 GB | `qwen3.8-flash:hibana-fast` (verified and converted to safetensors) |
+| `RadixArk/Qwen3.8-Flash-Next-NVFP4@7b719225` | `~/models/llm/qwen3.8-flash-next-hibana-base` | 135.25 GB | Base checkpoint for all Hibana Flash-Next recipes |
+| `yemara/Qwen3.8-Flash-Next-NVFP4-sharar-w3-qad@5c4c62a6` | `~/models/llm/qwen3.8-flash-next-hibana-w3` | 50.91 GB | Required by the active `qwen3.8-flash:hibana-nvfp4-abliterated` recipe for 3-bit trunk decode, and by all other Hibana Flash-Next recipes |
+| `prestonlogan/Qwen3.8-Flash-Next-MTP-Draft-Head@cd86f877` | `~/models/llm/qwen3.8-flash-next-hibana-draft` | 1.21 GB | Draft head for all Hibana Flash-Next recipes (verified and converted to safetensors) |
 | `Qwen/Qwen3-0.6B@c1899de2` | `~/models/llm/qwen3-0.6b` | 1.5 GB | `qwen3-0.6b:vllm` |
-| `unsloth/Qwen3.8-27B-NVFP4@f0b7c9e7` | `~/models/llm/qwen3.8-27b-nvfp4` | 23.4 GB | `qwen3.8-27b:vllm` (downloaded 2026-10-23) |
-| `nvidia/Muse-Glimmer-30B-NVFP4@47818374` + `meta-models/Muse-Glimmer-30B-assistant@c676cce9` | `~/models/llm/muse-glimmer-30b-{nvfp4,assistant}` | 24 + 4.8 GB | `muse-glimmer-30b:vllm-dflash` (downloaded 2026-10-23) |
 | `black-forest-labs/FLUX.2-dev-NVFP4@142b87e7` (pure NVFP4) | `~/models/image/flux2-dev-nvfp4` | 21.0 GB | `flux2-dev` |
 | `Comfy-Org/flux2-dev@ed33133c` (Mistral FP4 TE, Turbo LoRA v2, VAE) | `~/models/image/flux2-dev-comfy` | 15.4 GB | `flux2-dev`, `flux2-refine` |
 | `Lightricks/LTX-2.5@49b093a3` (distilled int8-convrot, Gemma-4 12B int8 TE, VAEs, 2× upscaler) | `~/models/video/ltx-2.5` | 39.7 GB | `ltx-2.5` |

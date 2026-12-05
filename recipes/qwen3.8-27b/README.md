@@ -1,8 +1,7 @@
 # qwen3.8-27b (creative-mode planner)
 
-**Inactive in the two-mode service:** retained recipe and weights for history, in no active mode and not
-callable through core. Dedicated legacy modes are retired. Measurements and descriptions below are
-historical; restoring this recipe needs a separate routing/memory review. See [registry](../../docs/registry.md).
+**Recipe removed from the repository (2026-12-06).** The weight directory on Spark is pending deletion
+after deployment. See the [registry](../../docs/registry.md#planner-retirement).
 
 | | |
 |---|---|
@@ -11,11 +10,11 @@ historical; restoring this recipe needs a separate routing/memory review. See [r
 | Fetch | `scripts/fetch-model.sh unsloth/Qwen3.8-27B-NVFP4 f0b7c9e722f5565102fff8481c99e4d86ae099c7 llm/qwen3.8-27b-nvfp4` |
 | Why this model | EQ-Bench Creative Writing v3: 1671 (Muse-Glimmer-30B 1798, gemma-4-31B 1368); Longform 53.3; stronger on agentic/tool-calling benchmarks than Glimmer, mature vLLM support, built-in MTP. Won the 2026-10-23 bake-off against Glimmer on tool calls |
 
-## Recipes
+## Historical recipe
 
 | id | engine | memory | notes |
 |---|---|---|---|
-| `qwen3.8-27b:vllm` (model `qwen3.8-27b`, mode `creative`, port 10030) | [vllm-salient](../../engines/vllm-salient/README.md) image (confirmed: loads as Qwen3-VL, so it has vision) | 0.31 util ≈ 38 GiB, 46g cap (0.30 left 9.04 GiB KV, under the 9.29 GiB one 256K request needs) | **deployed**, 249 s cold: MTP 3 tokens, FP8 KV, prefix caching, `qwen3_xml` tools, `qwen3` reasoning, 256K ctx (the model's full context; 9.29 GiB of FP8 KV per full-length request), 4 sequences |
+| `qwen3.8-27b:vllm` (model `qwen3.8-27b`, former mode `creative`, port 10030) | [vllm-salient](../../engines/vllm-salient/README.md) image (confirmed: loads as Qwen3-VL, so it has vision) | 0.31 util ≈ 38 GiB, 46g cap (0.30 left 9.04 GiB KV, under the 9.29 GiB one 256K request needs) | 249 s cold: MTP 3 tokens, FP8 KV, prefix caching, `qwen3_xml` tools, `qwen3` reasoning, 256K ctx (9.29 GiB of FP8 KV per full-length request), 4 sequences |
 
 ## Bake-off (2026-10-23, `bench/2026-10-23-bakeoff{,-b}/`)
 

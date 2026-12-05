@@ -29,12 +29,11 @@ async def env(tmp_path, monkeypatch):
     e.temp = None  # hottest thermal zone the scheduler sees (None = no sensor)
     from karspark import config
     cfg = config.load(REPO)
-    flash, planner, tiny = FakeText("flash"), FakeText("planner"), FakeText("tiny")
+    flash, tiny = FakeText("flash"), FakeText("tiny")
     comfy = FakeComfy(tmp_path)
     fish = FakeComfy(tmp_path)
     text_recipe, = cfg.modes["text"].engines
-    handlers = {text_recipe: flash, "qwen3.8-27b:vllm": planner, "qwen3-0.6b:vllm": tiny,
-                "muse-glimmer-30b:vllm-dflash": planner,
+    handlers = {text_recipe: flash, "qwen3-0.6b:vllm": tiny,
                 "comfyui:comfy": comfy, "fish-drama-3:speech": fish}
     http = httpx.AsyncClient(transport=transport(cfg, handlers, runner))
     k = Karspark(REPO, tmp_path, PEPPER, runner=runner, http=http, clock=clock, adopt=True, background=False,
