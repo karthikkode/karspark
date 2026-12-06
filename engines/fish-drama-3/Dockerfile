@@ -1,6 +1,6 @@
 # Native ARM64 build of the pinned upstream Fish Speech runtime.
 FROM ghcr.io/astral-sh/uv:0.8.15@sha256:a5727064a0de127bdb7c9d3c1383f3a9ac307d9f2d8a391edc7896c54289ced0 AS uv
-FROM karspark/comfyui:0.42.4-r17 AS spark-triton
+FROM karspark/comfyui:0.42.4-r21 AS spark-triton
 FROM nvidia/cuda@sha256:864500b5c1419e9a5df1ca80e6d8f99a09d083cc7833ec1a1aa71dff7d534a8b
 COPY --from=uv /uv /usr/local/bin/uv
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -16,6 +16,13 @@ COPY upstream/fish_speech ./fish_speech
 COPY upstream/tools ./tools
 ENV PATH="/opt/fish-speech/.venv/bin:$PATH" PYTHONPATH=/opt/fish-speech
 RUN touch .project-root
+COPY prefix_cache.py ./fish_speech/models/text2semantic/fish_omni/prefix_cache.py
+COPY prefix-cache.patch /tmp/prefix-cache.patch
+COPY batch-decode.patch batch-worker.patch /tmp/
+RUN patch --batch -p1 < /tmp/prefix-cache.patch \
+    && patch --batch -p1 < /tmp/batch-decode.patch \
+    && patch --batch -p1 < /tmp/batch-worker.patch
+COPY batch_decode.py batch_worker.py ./fish_speech/models/text2semantic/fish_omni/
 
 # Use Spark's tested GB10 Triton. Fish Drama 3 uses its JIT kernels directly and does not enable torch.compile.
 COPY --from=spark-triton /usr/local/lib/python3.12/site-packages/triton .venv/lib/python3.12/site-packages/triton

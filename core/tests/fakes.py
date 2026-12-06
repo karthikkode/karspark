@@ -89,6 +89,7 @@ class FakeComfy:
         self.data, self.steps = data, steps
         self.jobs = {}
         self.runs = []      # (job_id, start_step)
+        self.batches = []
         self.frees = 0
         self.hold = False   # True: don't advance (simulates a long step)
 
@@ -99,6 +100,13 @@ class FakeComfy:
         if p == "/v1/free":
             self.frees += 1
             return httpx.Response(200, json={"ok": True})
+        if p == "/v1/run_batch":
+            bodies = json.loads(req.content)["jobs"]
+            self.batches.append(bodies)
+            for body in bodies:
+                response = self.handle(httpx.Request("POST", req.url.copy_with(path="/v1/run"), json=body))
+                assert response.status_code == 202
+            return httpx.Response(202, json={"job_ids": [body["job_id"] for body in bodies]})
         if p == "/v1/run":
             b = json.loads(req.content)
             j = self.jobs.get(b["job_id"])

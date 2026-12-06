@@ -561,3 +561,90 @@ def test_talking_graph_freezes_audio_and_muxes_the_uploaded_track():
                            {**ctx, "talk_size": (576, 1024)})
     assert {(n["inputs"]["width"], n["inputs"]["height"]) for n in ge.values()
             if n["class_type"] == "ImageScale"} == {(576, 1024)}
+
+
+async def test_fish_batch_has_one_reservation_and_cancelled_lane_does_not_stop_peers(env):
+    env.fish.hold = True
+    body = await fish_body(env)
+    response = await env.c.post('/v1/jobs/batch', json={
+        'jobs': [{**body, 'text': f'Line {i}', 'seed': 11+i} for i in range(4)],
+    }, headers=env.owner)
+    assert response.status_code == 201, response.text
+    ids = [job['id'] for job in response.json()['data']]
+    await env.until(lambda: len(env.fish.batches) == 1)
+    assert {job['job_id'] for job in env.fish.batches[0]} == set(ids)
+    assert sorted(job['params']['seed'] for job in env.fish.batches[0]) == [11, 12, 13, 14]
+    assert env.comfy.frees == 1
+    image = (await env.c.post('/v1/jobs', json={'type': 'image', 'prompt': 'after group'}, headers=env.owner)).json()
+    nstarts = len(env.runner.starts)
+    r = await env.c.post(f'/v1/jobs/{ids[0]}/cancel', headers=env.owner)
+    assert r.json()['state'] == 'cancelling'
+    assert env.fish.jobs[ids[0]]['cancel']
+    env.clock.advance(121)
+    await env.k.sched.tick()
+    assert not env.comfy.runs and len(env.runner.starts) == nstarts
+    assert all(not env.fish.jobs[jid]['cancel'] for jid in ids[1:])
+    env.fish.hold = False
+    await env.until(lambda: _state(env, ids[0], 'cancelled'))
+    for jid in ids[1:]:
+        row = await env.until(lambda: _state(env, jid, 'succeeded'))
+        assert len(row['outputs']) == 1
+    await env.until(lambda: _state(env, image['id'], 'succeeded'))
+
+
+async def test_fish_batch_does_not_group_incompatible_sampling_or_wait_for_more(env):
+    body = await fish_body(env)
+    r = await env.c.post('/v1/jobs/batch', json={
+        'jobs': [{**body, 'text': f'Line {i}', 'temperature': .8 if i == 3 else .7} for i in range(4)],
+    }, headers=env.owner)
+    assert r.status_code == 201, r.text
+    for job in r.json()['data']:
+        await env.until(lambda: _state(env, job['id'], 'succeeded'))
+    assert not env.fish.batches and len(env.fish.runs) == 4
+
+
+async def test_all_cancelled_fish_lanes_force_stop_once(env):
+    env.fish.hold = True
+    body = await fish_body(env)
+    response = await env.c.post('/v1/jobs/batch', json={'jobs': [body] * 4}, headers=env.owner)
+    assert response.status_code == 201, response.text
+    ids = [job['id'] for job in response.json()['data']]
+    await env.until(lambda: len(env.fish.batches) == 1)
+    nstarts = env.runner.starts.count('fish-drama-3:speech')
+    for jid in ids:
+        r = await env.c.post(f'/v1/jobs/{jid}/cancel', headers=env.owner)
+        assert r.json()['state'] == 'cancelling'
+    env.clock.advance(121)
+    for jid in ids:
+        await env.until(lambda: _state(env, jid, 'cancelled'))
+    await env.until(lambda: env.k.engines.ready('fish-drama-3:speech'))
+    assert env.runner.starts.count('fish-drama-3:speech') == nstarts + 1
+
+
+async def test_fish_restart_only_follows_backend_lanes_actually_admitted(env):
+    import httpx
+
+    old = env.k.sched
+    await old.stop()
+    env.temp = 85  # no new work may start while we inspect adoption
+    env.fish.hold = True
+    body = await fish_body(env)
+    response = await env.c.post('/v1/jobs/batch', json={'jobs': [body] * 4}, headers=env.owner)
+    assert response.status_code == 201, response.text
+    ids = [job['id'] for job in response.json()['data']]
+    for jid in ids:
+        job = await env.k.jobs.get(jid)
+        await env.k.jobs.set(jid, "running", actor="test", attempts=1, started=env.clock())
+        if jid in ids[:2]:
+            env.fish.handle(httpx.Request("POST", "http://fish/v1/run", json=env.k.workers._media_body(job)))
+    env.k.sched = type(old)(old.cfg, old.db, old.jobs, old.files, old.engines, old.log,
+                            old.bus, old.keys, old.workers, old.clock, old.tick_s, old.thermal)
+    await env.k.sched.start(adopt=True)
+    assert set(env.k.sched.runs) == set(ids[:2])
+    for jid in ids[2:]:
+        assert await _state(env, jid, "queued")
+    assert env.comfy.frees == 0
+    env.fish.hold = False
+    for jid in ids[:2]:
+        await env.until(lambda: _state(env, jid, "succeeded"))
+    assert not env.fish.batches and len(env.fish.runs) == 2

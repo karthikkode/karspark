@@ -1,0 +1,677 @@
+{
+  "date": "2026-12-05",
+  "host": "edgexpert-bd12",
+  "mode": "content",
+  "validation": "owner-approved co-resident release gate",
+  "recipes": {
+    "fish-drama-3:speech": {
+      "slots": 4,
+      "memory_gib": 60
+    },
+    "comfyui:comfy": {
+      "slots": 1,
+      "memory_gib": 50
+    }
+  },
+  "telemetry_method": {
+    "period_s": 1,
+    "memory": "/proc/meminfo MemTotal minus MemAvailable, GiB",
+    "thermal": "maximum over all ACPI thermal zones, degrees C"
+  },
+  "test_inputs": {
+    "speech": {
+      "project": "prepnavi",
+      "chunks": [
+        "c3-01",
+        "c3-02",
+        "c3-03",
+        "c3-04"
+      ],
+      "seed_per_job": 11,
+      "reference_seconds": 84.32,
+      "reference_encoding": "BF16",
+      "submission": "one atomic /v1/jobs/batch per four chunks; one shared reference ID and exact transcript"
+    },
+    "klein": {
+      "size": "1344x768",
+      "steps": 16,
+      "seed": 11
+    },
+    "esrgan": {
+      "source": "Klein output",
+      "scale": 2
+    },
+    "ltx": {
+      "source": "Klein output",
+      "method": "image-to-video",
+      "size": "1280x704",
+      "duration_s_requested": 5,
+      "fps": 24,
+      "audio": "sfx",
+      "seed": 11
+    }
+  },
+  "candidate": {
+    "telemetry": {
+      "from_utc": "2026-12-05T05:12:16.264+00:00",
+      "to_utc": "2026-12-05T05:17:56.931+00:00",
+      "samples": 341,
+      "sample_max_gap_s": 1.001,
+      "peak_used_gib": 97.335,
+      "peak_acpi_c": 83.8
+    },
+    "wall_s": 340.667,
+    "registered_files_deleted_and_verified": 12,
+    "jobs": {
+      "warmup-c3-01": {
+        "id": "job_3757850dc07f463c",
+        "state": "succeeded",
+        "model": "fish-drama-3",
+        "attempts": 1,
+        "started_utc": "2026-12-05T05:12:16.264+00:00",
+        "finished_utc": "2026-12-05T05:13:15.945+00:00",
+        "active_s": 59.68,
+        "probe": {
+          "size_bytes": 2564140,
+          "streams": [
+            {
+              "codec_type": "audio",
+              "codec_name": "pcm_s16le",
+              "sample_rate": "44100",
+              "channels": 1,
+              "duration": "29.071383",
+              "r_frame_rate": "0/0"
+            }
+          ],
+          "duration_s": 29.071383,
+          "rms_dbfs": -17.49,
+          "saturated_samples": 0
+        }
+      },
+      "warmup-c3-02": {
+        "id": "job_bddf335a012e4442",
+        "state": "succeeded",
+        "model": "fish-drama-3",
+        "attempts": 1,
+        "started_utc": "2026-12-05T05:12:16.264+00:00",
+        "finished_utc": "2026-12-05T05:13:15.946+00:00",
+        "active_s": 59.68,
+        "probe": {
+          "size_bytes": 2301996,
+          "streams": [
+            {
+              "codec_type": "audio",
+              "codec_name": "pcm_s16le",
+              "sample_rate": "44100",
+              "channels": 1,
+              "duration": "26.099229",
+              "r_frame_rate": "0/0"
+            }
+          ],
+          "duration_s": 26.099229,
+          "rms_dbfs": -16.55,
+          "saturated_samples": 0
+        }
+      },
+      "warmup-c3-03": {
+        "id": "job_de68fcfb604a409f",
+        "state": "succeeded",
+        "model": "fish-drama-3",
+        "attempts": 1,
+        "started_utc": "2026-12-05T05:12:16.264+00:00",
+        "finished_utc": "2026-12-05T05:13:15.947+00:00",
+        "active_s": 59.68,
+        "probe": {
+          "size_bytes": 2363436,
+          "streams": [
+            {
+              "codec_type": "audio",
+              "codec_name": "pcm_s16le",
+              "sample_rate": "44100",
+              "channels": 1,
+              "duration": "26.795828",
+              "r_frame_rate": "0/0"
+            }
+          ],
+          "duration_s": 26.795828,
+          "rms_dbfs": -17.32,
+          "saturated_samples": 0
+        }
+      },
+      "warmup-c3-04": {
+        "id": "job_6cf6fc0b5aa94e45",
+        "state": "succeeded",
+        "model": "fish-drama-3",
+        "attempts": 1,
+        "started_utc": "2026-12-05T05:12:16.264+00:00",
+        "finished_utc": "2026-12-05T05:13:15.947+00:00",
+        "active_s": 59.68,
+        "probe": {
+          "size_bytes": 2502700,
+          "streams": [
+            {
+              "codec_type": "audio",
+              "codec_name": "pcm_s16le",
+              "sample_rate": "44100",
+              "channels": 1,
+              "duration": "28.374785",
+              "r_frame_rate": "0/0"
+            }
+          ],
+          "duration_s": 28.374785,
+          "rms_dbfs": -17.3,
+          "saturated_samples": 0
+        }
+      },
+      "klein": {
+        "id": "job_3f797715ce82419b",
+        "state": "succeeded",
+        "model": "flux3-klein",
+        "attempts": 1,
+        "started_utc": "2026-12-05T05:13:17.489+00:00",
+        "finished_utc": "2026-12-05T05:13:32.835+00:00",
+        "active_s": 15.345,
+        "probe": {
+          "size_bytes": 1827714,
+          "streams": [
+            {
+              "codec_type": "video",
+              "codec_name": "png",
+              "width": 1344,
+              "height": 768,
+              "r_frame_rate": "25/1"
+            }
+          ]
+        }
+      },
+      "esrgan": {
+        "id": "job_cc2c5f41b24b4af1",
+        "state": "succeeded",
+        "model": "esrgan-anime",
+        "attempts": 1,
+        "started_utc": "2026-12-05T05:13:33.226+00:00",
+        "finished_utc": "2026-12-05T05:13:36.075+00:00",
+        "active_s": 2.848,
+        "probe": {
+          "size_bytes": 4435230,
+          "streams": [
+            {
+              "codec_type": "video",
+              "codec_name": "png",
+              "width": 2688,
+              "height": 1536,
+              "r_frame_rate": "25/1"
+            }
+          ]
+        }
+      },
+      "ltx": {
+        "id": "job_fb6b3c66f1d34ca2",
+        "state": "succeeded",
+        "model": "ltx-2.5",
+        "attempts": 1,
+        "started_utc": "2026-12-05T05:14:32.923+00:00",
+        "finished_utc": "2026-12-05T05:16:40.526+00:00",
+        "active_s": 127.6,
+        "probe": {
+          "size_bytes": 1908908,
+          "streams": [
+            {
+              "codec_type": "video",
+              "codec_name": "h264",
+              "width": 1280,
+              "height": 704,
+              "duration": "5.041667",
+              "r_frame_rate": "24/1",
+              "nb_frames": "121"
+            },
+            {
+              "codec_type": "audio",
+              "codec_name": "aac",
+              "sample_rate": "48000",
+              "channels": 2,
+              "duration": "5.010000",
+              "r_frame_rate": "0/0",
+              "nb_frames": "236"
+            }
+          ],
+          "duration_s": 5.041667
+        }
+      },
+      "c3-01": {
+        "id": "job_b198930feab24963",
+        "state": "succeeded",
+        "model": "fish-drama-3",
+        "attempts": 1,
+        "started_utc": "2026-12-05T05:16:43.568+00:00",
+        "finished_utc": "2026-12-05T05:17:56.931+00:00",
+        "active_s": 73.362,
+        "probe": {
+          "size_bytes": 2564140,
+          "streams": [
+            {
+              "codec_type": "audio",
+              "codec_name": "pcm_s16le",
+              "sample_rate": "44100",
+              "channels": 1,
+              "duration": "29.071383",
+              "r_frame_rate": "0/0"
+            }
+          ],
+          "duration_s": 29.071383,
+          "rms_dbfs": -17.49,
+          "saturated_samples": 0
+        }
+      },
+      "c3-02": {
+        "id": "job_32a1a82c9c334572",
+        "state": "succeeded",
+        "model": "fish-drama-3",
+        "attempts": 1,
+        "started_utc": "2026-12-05T05:16:43.568+00:00",
+        "finished_utc": "2026-12-05T05:17:56.931+00:00",
+        "active_s": 73.361,
+        "probe": {
+          "size_bytes": 2301996,
+          "streams": [
+            {
+              "codec_type": "audio",
+              "codec_name": "pcm_s16le",
+              "sample_rate": "44100",
+              "channels": 1,
+              "duration": "26.099229",
+              "r_frame_rate": "0/0"
+            }
+          ],
+          "duration_s": 26.099229,
+          "rms_dbfs": -16.55,
+          "saturated_samples": 0
+        }
+      },
+      "c3-03": {
+        "id": "job_ef4a031c18d84351",
+        "state": "succeeded",
+        "model": "fish-drama-3",
+        "attempts": 1,
+        "started_utc": "2026-12-05T05:16:43.568+00:00",
+        "finished_utc": "2026-12-05T05:17:56.931+00:00",
+        "active_s": 73.361,
+        "probe": {
+          "size_bytes": 2363436,
+          "streams": [
+            {
+              "codec_type": "audio",
+              "codec_name": "pcm_s16le",
+              "sample_rate": "44100",
+              "channels": 1,
+              "duration": "26.795828",
+              "r_frame_rate": "0/0"
+            }
+          ],
+          "duration_s": 26.795828,
+          "rms_dbfs": -17.32,
+          "saturated_samples": 0
+        }
+      },
+      "c3-04": {
+        "id": "job_f8c27151bb9445b6",
+        "state": "succeeded",
+        "model": "fish-drama-3",
+        "attempts": 1,
+        "started_utc": "2026-12-05T05:16:43.569+00:00",
+        "finished_utc": "2026-12-05T05:17:56.931+00:00",
+        "active_s": 73.361,
+        "probe": {
+          "size_bytes": 2502700,
+          "streams": [
+            {
+              "codec_type": "audio",
+              "codec_name": "pcm_s16le",
+              "sample_rate": "44100",
+              "channels": 1,
+              "duration": "28.374785",
+              "r_frame_rate": "0/0"
+            }
+          ],
+          "duration_s": 28.374785,
+          "rms_dbfs": -17.3,
+          "saturated_samples": 0
+        }
+      }
+    },
+    "workloads": {
+      "warmup": {
+        "jobs": [
+          "warmup-c3-01",
+          "warmup-c3-02",
+          "warmup-c3-03",
+          "warmup-c3-04"
+        ],
+        "telemetry": {
+          "from_utc": "2026-12-05T05:12:16.264+00:00",
+          "to_utc": "2026-12-05T05:13:15.947+00:00",
+          "samples": 60,
+          "sample_max_gap_s": 1.0,
+          "peak_used_gib": 65.944,
+          "peak_acpi_c": 73.0
+        },
+        "wall_s": 59.683,
+        "start_spread_s": 0.000267,
+        "all_four_overlap_s": 59.681
+      },
+      "speech_after_ltx": {
+        "jobs": [
+          "c3-01",
+          "c3-02",
+          "c3-03",
+          "c3-04"
+        ],
+        "telemetry": {
+          "from_utc": "2026-12-05T05:16:43.568+00:00",
+          "to_utc": "2026-12-05T05:17:56.931+00:00",
+          "samples": 73,
+          "sample_max_gap_s": 1.001,
+          "peak_used_gib": 84.016,
+          "peak_acpi_c": 76.5
+        },
+        "wall_s": 73.364,
+        "start_spread_s": 0.000874,
+        "all_four_overlap_s": 73.362
+      },
+      "klein": {
+        "jobs": [
+          "klein"
+        ],
+        "telemetry": {
+          "from_utc": "2026-12-05T05:13:17.489+00:00",
+          "to_utc": "2026-12-05T05:13:32.835+00:00",
+          "samples": 16,
+          "sample_max_gap_s": 1.0,
+          "peak_used_gib": 65.894,
+          "peak_acpi_c": 79.0
+        }
+      },
+      "esrgan": {
+        "jobs": [
+          "esrgan"
+        ],
+        "telemetry": {
+          "from_utc": "2026-12-05T05:13:33.226+00:00",
+          "to_utc": "2026-12-05T05:13:36.075+00:00",
+          "samples": 3,
+          "sample_max_gap_s": 1.0,
+          "peak_used_gib": 65.783,
+          "peak_acpi_c": 69.7
+        }
+      },
+      "ltx": {
+        "jobs": [
+          "ltx"
+        ],
+        "telemetry": {
+          "from_utc": "2026-12-05T05:14:32.923+00:00",
+          "to_utc": "2026-12-05T05:16:40.526+00:00",
+          "samples": 127,
+          "sample_max_gap_s": 1.0,
+          "peak_used_gib": 97.335,
+          "peak_acpi_c": 83.8
+        }
+      }
+    },
+    "containers": {
+      "karspark-core": {
+        "container_id": "ce9b0860ffeba360bcd9d9ecf5edad0d5c16478145b9ac5c03ccf8f0fe3bb343",
+        "image": "karspark/core:0.1.0-r39",
+        "image_id": "sha256:80f4ea3c9f2750527b8eb82891b322b745056a08a38192c73700a1a022cc4b0e",
+        "started_utc": "2026-12-05T05:06:27.468437352Z",
+        "oom_killed": false,
+        "restart_count": 0,
+        "memory_cap_bytes": 0,
+        "memory_swap_cap_bytes": 0
+      },
+      "ks-comfyui-comfy": {
+        "container_id": "d9ccc271572f14d3d1fceb3e8bf5fef322d78bd41e228488d95012a913dd24b9",
+        "image": "karspark/comfyui:0.42.4-r21",
+        "image_id": "sha256:5bb1d8dc35bd4447c82dad6664e5dc77256fbc0519099087d3a155dcc159e794",
+        "started_utc": "2026-12-04T13:42:54.126517698Z",
+        "oom_killed": false,
+        "restart_count": 0,
+        "memory_cap_bytes": 53687091200,
+        "memory_swap_cap_bytes": 53687091200
+      },
+      "ks-fish-drama-3-speech": {
+        "container_id": "df4a5e9b33b8d7206e533d91d0839937be8523596c1c6ab55a57677d792aa415",
+        "image": "karspark/fish-drama-3:3.0.0-r21",
+        "image_id": "sha256:dbdcd18247eab7197fc9189ffa45f9b7069dd90d2cd058084cadb0df0fb793eb",
+        "started_utc": "2026-12-05T05:06:30.650794749Z",
+        "oom_killed": false,
+        "restart_count": 0,
+        "memory_cap_bytes": 64424509440,
+        "memory_swap_cap_bytes": 64424509440
+      }
+    },
+    "startup_load_s": 340.8,
+    "startup_telemetry": {
+      "from_utc": "2026-12-05T05:06:30.650+00:00",
+      "to_utc": "2026-12-05T05:12:10.204+00:00",
+      "samples": 339,
+      "sample_max_gap_s": 1.0,
+      "peak_used_gib": 71.718,
+      "peak_acpi_c": 69.8
+    },
+    "comfy_cached_family_after_ltx": "ltx-2.5",
+    "visual_checks": {
+      "klein_luma_stddev": 41.29,
+      "esrgan_luma_stddev": 41.841,
+      "ltx_frame_mean_abs_diff_0_to_4": 7.872
+    },
+    "job_artifacts_removed": true,
+    "other_jobs_with_overlapping_active_intervals": 0,
+    "fish_batch_log": [
+      "2026-12-05T05:12:19.532028912Z 2026-12-05 05:12:19.531 | INFO     | fish_speech.models.text2semantic.fish_omni.batch_decode:for_batch:60 - Drama 3 batch 4 graphs captured in 1.62s"
+    ],
+    "engine_oom_or_exit_events": []
+  },
+  "release": {
+    "telemetry": {
+      "from_utc": "2026-12-05T05:19:17.006+00:00",
+      "to_utc": "2026-12-05T05:20:09.400+00:00",
+      "samples": 52,
+      "sample_max_gap_s": 1.0,
+      "peak_used_gib": 63.998,
+      "peak_acpi_c": 72.8
+    },
+    "wall_s": 52.394,
+    "registered_files_deleted_and_verified": 5,
+    "jobs": {
+      "c3-01": {
+        "id": "job_413d3f561e4b49c0",
+        "state": "succeeded",
+        "model": "fish-drama-3",
+        "attempts": 1,
+        "started_utc": "2026-12-05T05:19:17.006+00:00",
+        "finished_utc": "2026-12-05T05:20:09.400+00:00",
+        "active_s": 52.394,
+        "probe": {
+          "size_bytes": 2564140,
+          "streams": [
+            {
+              "codec_type": "audio",
+              "codec_name": "pcm_s16le",
+              "sample_rate": "44100",
+              "channels": 1,
+              "duration": "29.071383",
+              "r_frame_rate": "0/0"
+            }
+          ],
+          "duration_s": 29.071383,
+          "rms_dbfs": -17.49,
+          "saturated_samples": 0
+        }
+      },
+      "c3-02": {
+        "id": "job_4fc6f85c538a4b45",
+        "state": "succeeded",
+        "model": "fish-drama-3",
+        "attempts": 1,
+        "started_utc": "2026-12-05T05:19:17.006+00:00",
+        "finished_utc": "2026-12-05T05:20:09.400+00:00",
+        "active_s": 52.394,
+        "probe": {
+          "size_bytes": 2301996,
+          "streams": [
+            {
+              "codec_type": "audio",
+              "codec_name": "pcm_s16le",
+              "sample_rate": "44100",
+              "channels": 1,
+              "duration": "26.099229",
+              "r_frame_rate": "0/0"
+            }
+          ],
+          "duration_s": 26.099229,
+          "rms_dbfs": -16.55,
+          "saturated_samples": 0
+        }
+      },
+      "c3-03": {
+        "id": "job_22d90ef2236f485b",
+        "state": "succeeded",
+        "model": "fish-drama-3",
+        "attempts": 1,
+        "started_utc": "2026-12-05T05:19:17.006+00:00",
+        "finished_utc": "2026-12-05T05:20:09.400+00:00",
+        "active_s": 52.393,
+        "probe": {
+          "size_bytes": 2363436,
+          "streams": [
+            {
+              "codec_type": "audio",
+              "codec_name": "pcm_s16le",
+              "sample_rate": "44100",
+              "channels": 1,
+              "duration": "26.795828",
+              "r_frame_rate": "0/0"
+            }
+          ],
+          "duration_s": 26.795828,
+          "rms_dbfs": -17.32,
+          "saturated_samples": 0
+        }
+      },
+      "c3-04": {
+        "id": "job_fbecc7204a814fc1",
+        "state": "succeeded",
+        "model": "fish-drama-3",
+        "attempts": 1,
+        "started_utc": "2026-12-05T05:19:17.006+00:00",
+        "finished_utc": "2026-12-05T05:20:09.400+00:00",
+        "active_s": 52.393,
+        "probe": {
+          "size_bytes": 2502700,
+          "streams": [
+            {
+              "codec_type": "audio",
+              "codec_name": "pcm_s16le",
+              "sample_rate": "44100",
+              "channels": 1,
+              "duration": "28.374785",
+              "r_frame_rate": "0/0"
+            }
+          ],
+          "duration_s": 28.374785,
+          "rms_dbfs": -17.3,
+          "saturated_samples": 0
+        }
+      }
+    },
+    "workloads": {
+      "release_speech": {
+        "jobs": [
+          "c3-01",
+          "c3-02",
+          "c3-03",
+          "c3-04"
+        ],
+        "telemetry": {
+          "from_utc": "2026-12-05T05:19:17.006+00:00",
+          "to_utc": "2026-12-05T05:20:09.400+00:00",
+          "samples": 52,
+          "sample_max_gap_s": 1.0,
+          "peak_used_gib": 63.998,
+          "peak_acpi_c": 72.8
+        },
+        "wall_s": 52.394,
+        "start_spread_s": 0.000358,
+        "all_four_overlap_s": 52.394
+      }
+    },
+    "containers": {
+      "karspark-core": {
+        "container_id": "d655e613630aae0c8c118ba9e786d90d249908836e289345a5b8226f6b5ca3d5",
+        "image": "karspark/core:0.1.0-r39",
+        "image_id": "sha256:80f4ea3c9f2750527b8eb82891b322b745056a08a38192c73700a1a022cc4b0e",
+        "started_utc": "2026-12-05T05:19:07.509799144Z",
+        "oom_killed": false,
+        "restart_count": 0,
+        "memory_cap_bytes": 0,
+        "memory_swap_cap_bytes": 0
+      },
+      "ks-comfyui-comfy": {
+        "container_id": "d9ccc271572f14d3d1fceb3e8bf5fef322d78bd41e228488d95012a913dd24b9",
+        "image": "karspark/comfyui:0.42.4-r21",
+        "image_id": "sha256:5bb1d8dc35bd4447c82dad6664e5dc77256fbc0519099087d3a155dcc159e794",
+        "started_utc": "2026-12-04T13:42:54.126517698Z",
+        "oom_killed": false,
+        "restart_count": 0,
+        "memory_cap_bytes": 53687091200,
+        "memory_swap_cap_bytes": 53687091200
+      },
+      "ks-fish-drama-3-speech": {
+        "container_id": "df4a5e9b33b8d7206e533d91d0839937be8523596c1c6ab55a57677d792aa415",
+        "image": "karspark/fish-drama-3:3.0.0-r21",
+        "image_id": "sha256:dbdcd18247eab7197fc9189ffa45f9b7069dd90d2cd058084cadb0df0fb793eb",
+        "started_utc": "2026-12-05T05:06:30.650794749Z",
+        "oom_killed": false,
+        "restart_count": 0,
+        "memory_cap_bytes": 64424509440,
+        "memory_swap_cap_bytes": 64424509440
+      }
+    },
+    "live_mcp_batch_instructions": true,
+    "live_status_four_running": [
+      {
+        "id": "job_413d3f561e4b49c0",
+        "state": "running",
+        "model": "fish-drama-3",
+        "started_utc": "2026-12-05T05:19:17.006+00:00"
+      },
+      {
+        "id": "job_4fc6f85c538a4b45",
+        "state": "running",
+        "model": "fish-drama-3",
+        "started_utc": "2026-12-05T05:19:17.006+00:00"
+      },
+      {
+        "id": "job_22d90ef2236f485b",
+        "state": "running",
+        "model": "fish-drama-3",
+        "started_utc": "2026-12-05T05:19:17.006+00:00"
+      },
+      {
+        "id": "job_fbecc7204a814fc1",
+        "state": "running",
+        "model": "fish-drama-3",
+        "started_utc": "2026-12-05T05:19:17.006+00:00"
+      }
+    ],
+    "predeploy_checks": {
+      "core_tests_passed": 127,
+      "comfyui_cpu_checks_passed": 46,
+      "fish_adapter_lifecycle": "passed",
+      "transcription_adapter_lifecycle": "passed",
+      "speaker_adapter_lifecycle": "passed"
+    },
+    "job_artifacts_removed": true
+  }
+}

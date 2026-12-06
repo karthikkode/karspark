@@ -1,6 +1,6 @@
 # Two active modes. See docs/modes.md. Combined content memory validation is a release gate.
 default_mode: content
-content_memory_validated: true  # ASR/LTX/Fish handoffs: docs/transcription-validation.md (2026-11-09)
+content_memory_validated: true  # Fish r21 + ComfyUI r21 live handoffs: docs/content-validation.md (2026-12-05)
 transcription_validated: true  # industry-sample validation for user trial; outputs remain unreviewed
 text_grace_s: 300           # first waiting text request starts this countdown; media continues meanwhile
 text_hold_s: 1800           # after the last text request finishes, return to content

@@ -59,7 +59,11 @@ with its exact `voice_text` transcript (up to 4,000 characters), or no voice at 
 optional `voice_description` (up to 500 characters, e.g. "young American woman, mid-20s, warm, playful")
 designs a new voice. A designed voice is not stable across seeds or wordings: for a recurring character,
 render one 20–30 s clip, keep its file ID and exact text, and clone every later line from it. Inline
-tags such as `[whisper]` or `[laughs]` work in either mode. Seed and sampling controls are optional. It
+tags such as `[whisper]` or `[laughs]` work in either mode. Consecutive chunks using the same voice
+and transcript can reuse reference encoding and prompt prefill. For a narration run, upload the voice
+once and submit all ready chunks together with `submit_batch` or `POST /v1/jobs/batch`. Fish can decode
+four compatible chunks at once when they share the same file ID, exact transcript, encoder and sampling
+settings, key and effective priority. Smaller groups run one at a time. Seed and sampling controls are optional. Fish
 finishes each chunk before yielding; there is no mid-chunk pause guarantee. IndexTTS retains its built-in
 `narrator-male` voice and existing cloning parameters. Videos are silent by default; `audio="sfx"` adds
 sound effects, never a narrator. Mix narration externally.
@@ -100,6 +104,8 @@ Use `status`, `queue`, `get_job`, `list_jobs`, `job_events`, `list_models` and `
 - Measured content workloads: Klein 512²/4 steps ~11 s, helpers at 2048² ~2–4 s, LTX
   1280×704/5 s with SFX ~126 s, Fish 700 characters with a 176-second FP32 reference ~103 s,
   speaker similarity ~2.4 s for 3 takes and ~40 s for 435 takes (2.2 h of audio) in one job.
+  Fish r21 finished four 26–29 s takes from one 84-second BF16 reference in 73.36 s after LTX
+  cache eviction. Individual jobs can still use the single-lane cache.
   Load/cooling waits are additional. See [content-validation.md](content-validation.md) for exact
   runtimes, memory peaks, tested sizes and limitations before estimating a project.
 - In the [December Flash-Next trial](../recipes/qwen3.8-flash/bench/2026-12-03-hibana-paired/SUMMARY.md),
@@ -133,4 +139,7 @@ Submit ready independent jobs early (submit_batch where useful), reuse file IDs,
 keys. Core owns ordering, batching and mode switches. Collect with wait_job/webhooks; do not tight-poll
 or duplicate slow work. Explain waiting_for and eta_s, which may be unknown. Text mode is owner-controlled;
 content resumes automatically. Use LTX-2.5 for video and Fish explicitly for reference-conditioned or described-voice chunks.
+For Fish, upload the reference once and submit ready narration chunks together with the same transcript
+and sampling settings. Core can decode four compatible jobs at a time, taking turns with ComfyUI.
+A seeded take can change with batch peers; listen and choose takes by their output, not the seed alone.
 ```

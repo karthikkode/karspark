@@ -22,7 +22,8 @@ Normal ordering is:
 
 ## Family batching without indefinite starvation
 
-Only ComfyUI implements a family cache. Fish stays resident and never receives ComfyUI's `/v1/free`.
+Only ComfyUI implements a family cache. Fish stays resident and keeps its own bounded reference and
+prompt caches. It never receives ComfyUI's `/v1/free`.
 Core verifies cache eviction before admitting a different large ComfyUI family; an unknown adopted
 cache is evicted before new work, but never while reattaching an already-running job. Before a fresh
 Fish chunk, core also evicts any idle ComfyUI family. It checks the adapter's acknowledgement and waits
@@ -110,6 +111,20 @@ validation. A transaction stores rows and the optional batch retry manifest toge
 or storage publishes none of the new jobs. Per-item idempotency can reuse existing jobs. Duplicate item
 keys are rejected; a batch key with a different payload gets 409. Limits still apply to the aggregate.
 Single submits use the same preparation and serialized admission path.
+
+### Four-lane Fish dispatch
+
+With the r21 four-slot recipe, the selected Fish job can bring three already queued, compatible jobs
+into the **same** media reservation. They must be fresh speech jobs under the same key and effective
+priority class, using the same uploaded reference file, exact transcript and encoder/sampler settings.
+Core never waits to fill a group. Described voices, smaller groups, retries and different settings
+use the single-job path. Each lane has an independent seed, but batch composition can change the take.
+
+Core performs the idle-family eviction and headroom check once at group admission. A pause or cancel
+applies to one job, not the other lanes. The shared reservation remains held until every admitted
+lane confirms it stopped; one cancelled lane cannot force-stop the engine while peers still need it.
+Core checks each actual backend lane on restart before taking on new media. No other engine runs
+alongside the group, including during preparation and recovery.
 
 SQLite preserves jobs, durations and mode state. Startup reattaches surviving media before new dispatch,
 checks unsupported models, and adopts matching recipe hashes. Synchronous text calls do not survive a

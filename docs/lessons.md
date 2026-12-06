@@ -4,6 +4,14 @@ Everything here was learned the hard way on this box before the 2026-10-22 wipe.
 re-adding a model. The full pre-wipe audit (unit files, launch scripts, the prefix-cache patch) is in git
 history at commit `f64547d`.
 
+## Fish reference caching (2026-12-05)
+
+- Prime the DAC encoder before caching reference tokens. In an isolated GB10 test the first BF16
+  encode agreed with later encodes on 85.2% of codes despite identical cuDNN settings. One second of
+  silence before encoding the reference made the first and repeat codes identical. In a warmed
+  r15 process, a fresh encode recovered the r14 seed-11 WAV with both full and cached prefill.
+  r17 primes both reference encoder precisions at startup. See the [engine README](../engines/fish-drama-3/README.md).
+
 ## Talking video (2026-11-13)
 
 - **Generate the mouth from the audio; don't place audio on a silent clip.** LTX's mouth motion on a

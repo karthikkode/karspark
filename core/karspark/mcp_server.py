@@ -47,7 +47,10 @@ takes 1..700 text characters per chunk and either an uploaded voice with its exa
 chars) to clone, or no voice: then optional voice_description (up to 500 chars, e.g. "young American
 woman, mid-20s, warm, playful") designs a new voice. Described voices vary by seed and wording, so render
 a 20-30 s clip once, keep it, and clone later lines from it. Inline tags like [whisper] [laughs] work in
-text. Fish finishes a chunk before yielding. Small helper jobs also use the shared GPU slot.
+text. In the four-slot Fish recipe, core may decode four ready same-project jobs that reuse one
+reference file, transcript and sampling settings. The seed is per job, but batch peers can change the
+take. Each job still has separate pause, cancel and output. Fish finishes a chunk or group before
+yielding. Small helper jobs also use the shared GPU slot.
 transcribe_audio accepts an uploaded audio file and explicit language en (English output) or te
 (Telugu/mixed English, native Telugu script). It queues in content mode. Outputs are transcript.txt and
 transcript.json with raw text, chunk provenance and quality flags. Completed inference is not verified

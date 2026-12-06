@@ -67,9 +67,11 @@ they do not fit into this release without a separate routing/memory review.
 
 Content declares Fish **60 GiB** and ComfyUI **50 GiB** (110 GiB against the 115 GiB config ceiling),
 with matching container RAM caps and no additional container swap. These are admission budgets, not a
-measurement of CUDA use. Core serializes inference and family preparation, frees the idle ComfyUI
-family before Fish, and verifies available whole-box memory. Fish returns its transient CUDA cache
-between chunks. See [content-validation.md](content-validation.md) for tested inputs, measured peaks,
+measurement of CUDA use. Core serializes reservations and family preparation, frees the idle ComfyUI
+family before Fish, and verifies available whole-box memory. The four-slot Fish recipe uses one
+reservation for the whole compatible group; ComfyUI does not execute alongside that group. Between chunks, Fish returns transient CUDA
+allocations and retains at most one prompt-prefix snapshot on the model device. See
+[content-validation.md](content-validation.md) for tested inputs, measured peaks,
 thermal behavior and the OOM incident that led to this policy. API maxima beyond that envelope are
 not performance or memory guarantees. No H3 download or model replacement is part of this release.
 

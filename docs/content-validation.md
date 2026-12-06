@@ -119,3 +119,77 @@ automatic return took 376.8 s (Fish 361.6 s, ComfyUI 12.6 s). The fixed
 300-second grace does not include draining, stopping or loading Flash-Next. Content jobs wait during
 text mode and its 30-minute idle hold, then wait for content to load. Clients should submit durable
 jobs, reuse idempotency keys and read `waiting_for`/nullable ETA rather than setting short deadlines.
+
+## Fish reference-cache follow-up (2026-12-05)
+
+Core r38 adopted the live ComfyUI r21 container when Fish r17 was deployed. Through core, four
+84.32-second BF16-reference jobs reached EOS and each matched its r14 take's duration and samples.
+The three cache hits prefilled 141–147 rows in 0.30–0.31 s. Fish reported 46.2 GiB peak allocated
+GPU memory during semantic generation, up from 46.0 GiB. The `60 GiB` admission budget remains
+in force. See the [matched timings](../recipes/fish-drama-3/README.md#reference-cache-benchmark).
+
+## 2026-12-05 Fish four-lane candidate
+
+An offline r20 test container ran the pinned Drama 3 checkpoint beside the unchanged ComfyUI
+container. Its supervisor yielded the GPU to live work, and neither timed run overlapped a production
+job. The 12-chunk benchmark used one 84.32-second BF16-encoded reference, seed 11 for each job,
+FP8 experts, the r17 prefix cache and the FP32 waveform codec. The first baseline WAV also matched
+the previous deployed r17 take byte for byte.
+
+The timing includes reference encoding, prefill and writing all WAVs but excludes checkpoint load
+and graph setup. Single-lane wall time was 394.01 s, and three four-lane batches took 170.80 s.
+Peak CUDA allocations/reservations for those batches were 54.02/56.77 GiB (52.15/54.83 GiB solo).
+Paired corpus WER was 6.34% vs 6.23%, ECAPA mean was 0.897 vs 0.896, no lane reached its frame cap,
+and no new ending, silence, repeat or duration outliers were detected. The deployed r17 engine was
+restored. This offline comparison did not test live r21 jobs, simultaneous ComfyUI inference or
+maximum-length references. The gate was kept false until the live handoff check below.
+
+## 2026-12-05 Fish r21 co-resident release
+
+Core `karspark/core:0.1.0-r39` serves Fish `karspark/fish-drama-3:3.0.0-r21` with four slots
+and a 60 GiB budget. The original `karspark/comfyui:0.42.4-r21` container stayed resident with one
+slot and a 50 GiB budget and was never restarted. Core serializes GPU work across engines. This
+tests **co-residency and handoffs**, not simultaneous Fish and ComfyUI inference. The
+[JSON record](validation/2026-12-05-fish-r21-content.json) contains job times, output probes, image
+and container identities, and sample counts.
+
+The owner-approved `--validate-content` run first submitted four ready PrepNavi chapter 3 chunks
+(`c3-01`–`c3-04`) in one request using the same uploaded 84.32-second BF16-encoded voice reference,
+exact transcript, sampler settings and seed 11 per job. That captured the four-lane CUDA graphs
+before ComfyUI ran. Klein's PNG fed both ESRGAN and LTX. A second four-job group ran after LTX,
+exercising eviction of its cached family and the existing 60 GiB available-memory preflight.
+Both engines stayed resident throughout. Fish startup took 340.8 s and peaked at
+71.72 GiB and 69.8 °C separately.
+
+| Workload | Active seconds | Peak whole-box GiB | Hottest ACPI °C |
+|---|---:|---:|---:|
+| Fish four-lane, first group (includes graph capture) | 59.68 | 65.94 | 73.0 |
+| FLUX 3 Klein, 1344×768, 16 steps | 15.35 | 65.89 | 79.0 |
+| ESRGAN Anime ×2, 2688×1536 | 2.85 | 65.78 | 69.7 |
+| LTX-2.5 i2v, 1280×704, 5 s requested, 24 fps, SFX | 127.60 | 97.33 | 83.8 |
+| Fish four-lane, after LTX cache eviction | 73.36 | 84.02 | 76.5 |
+
+The workload window took 340.7 s and peaked at **97.33 GiB and 83.8 °C** across
+341 one-second samples, including handoffs. Memory is `MemTotal − MemAvailable`,
+not per-engine CUDA memory. No other jobs ran during the workload window. No job retried and no
+validation container exited, was OOM-killed or restarted during the run. A client long-poll timed
+out during LTX, but polling the original job confirmed its first-attempt success. Fish logged
+four-lane graph capture in 1.62 s. Both groups had four
+overlapping jobs with start spreads below 1 ms. Both PNGs, the MP4 with video and SFX audio, and
+all eight WAVs decoded successfully. The PNGs were nonblank and distinct LTX frames showed motion.
+The validation removed the registered uploads/outputs and the test jobs' working copies.
+
+This check supports the 60/50 GiB release budgets for the tested workload and reference.
+It does not extend the four-lane memory evidence to maximum-length or FP32-encoded references,
+longer video, or sustained mixed loads. One-second sampling may miss transient spikes. Seeded
+waveforms can change with batch peers. The owner listened to the earlier paired benchmark;
+the live run checked execution and output integrity, not subjective quality.
+
+After setting `content_memory_validated: true`, a normal `scripts/deploy.sh` restarted core and
+adopted both engine containers unchanged. The 127 core tests, 46 ComfyUI CPU checks and the Fish,
+transcription and speaker adapter lifecycle checks passed. A fresh atomic PrepNavi submission
+showed all four Fish jobs running in the same `/v1/status` response. Their start times were within
+0.36 ms, all four overlapped for 52.39 s, and every WAV decoded with no saturated PCM samples.
+This final speech check peaked at 64.00 GiB and 72.8 °C. The live MCP initialization returned the
+four-way batching instructions. Across both phases, all 17 Karspark test files and the working
+copies in the 15 test job directories were removed. No other project's jobs were cancelled.

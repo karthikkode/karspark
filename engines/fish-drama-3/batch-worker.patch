@@ -1,0 +1,20 @@
+--- a/fish_speech/models/text2semantic/inference.py
++++ b/fish_speech/models/text2semantic/inference.py
+@@ -1098,6 +1098,17 @@
+             response_queue = item.response_queue
+ 
+             try:
++                if "karspark_batch" in kwargs:
++                    from fish_speech.models.text2semantic.fish_omni.batch_worker import batch_worker
++
++                    try:
++                        response_queue.put(batch_worker(model, **kwargs["karspark_batch"]))
++                    except Exception as e:
++                        logger.error(traceback.format_exc())
++                        response_queue.put(e)
++                    finally:
++                        torch.cuda.empty_cache()
++                    continue
+                 for chunk in generate_long(
+                     model=model, decode_one_token=decode_one_token, **kwargs
+                 ):

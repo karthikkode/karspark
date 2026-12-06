@@ -120,8 +120,16 @@ wording; keep one 20–30 s clip per character and clone later lines from it. Su
 and a fixed unsigned 32-bit `seed` are forwarded to Fish. Temperature/top-p must be 0.1..1, top-k a
 nonnegative integer, epsilon cutoff 0..1 exclusive of 1, and fp32_encoder boolean; bad values reject at
 submission, including inside an atomic batch. Fish finishes the current chunk before yielding;
-there is no mid-chunk pause. References are limited to 180 seconds. Reference caching is disabled; transient CUDA allocations are
-returned after each chunk. Core frees idle ComfyUI families before Fish work and verifies headroom.
+there is no mid-chunk pause. References are limited to 180 seconds. Fish can reuse encoded audio and
+prefilled prompt rows across chunks with the same reference and transcript. Core frees idle ComfyUI
+families before Fish work and verifies headroom.
+
+Fish r21 can decode four ready jobs at a time when they share the same key, effective priority, uploaded
+voice file ID, exact transcript, encoder precision and sampler settings. Upload the voice once and use
+`POST /v1/jobs/batch` to make all ready narration chunks available together. Core does not wait to fill
+a group, and fewer than four compatible jobs run one at a time. Seeds remain per job, but a seeded take
+may change with its batch peers. Each job still owns its output and pause/cancel state. Transient CUDA
+allocations are returned at completion.
 
 ## 5. Controlling your jobs
 

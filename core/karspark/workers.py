@@ -39,6 +39,12 @@ class Workers:
         try:
             if job["kind"] == "text":
                 return await self._text(job, eng, run)
+            batch = getattr(run, "batch", None)
+            if batch is not None:
+                if batch.task is None:
+                    work = self._follow_batch(batch.runs, eng) if batch.adopted else self._speech_batch(batch.runs, eng)
+                    batch.task = asyncio.create_task(work)
+                return (await asyncio.shield(batch.task))[job["id"]]
             return await self._comfy(job, eng, run)
         finally:
             self.stops.pop(job["id"], None)
@@ -63,7 +69,92 @@ class Workers:
                 pass  # retried by the poll loop
 
     # ---------------------------------------------------------------- media (ComfyUI)
-    async def _comfy(self, job, eng, run) -> dict:
+    @staticmethod
+    def _withdrawn(run):
+        return {"state": "cancelled" if run.command == "cancel" else "paused", "backend_stopped": True}
+
+    @staticmethod
+    def _media_body(job):
+        return {"job_id": job["id"], "run_id": uuid.uuid4().hex[:12], "kind": job["kind"],
+                "params": {**job["params"], "model": job["model"]}, "inputs": job["inputs"]}
+
+    async def _speech_batch(self, runs, eng):
+        stopped = lambda: all(run.command for run in runs)
+        if stopped():
+            return {run.job["id"]: self._withdrawn(run) for run in runs}
+        problem = await self._prepare_media(eng, self.engines.engines[eng.id], None, stopped)
+        if problem is not None and problem["state"] != "withdrawn":
+            return {run.job["id"]: problem for run in runs}
+        ready = [run for run in runs if not run.command]
+        results = {run.job["id"]: self._withdrawn(run) for run in runs if run.command}
+        if len(ready) == 4:
+            try:
+                reply = await self.http.post(f"{eng.base_url}/v1/run_batch",
+                                             json={"jobs": [self._media_body(run.job) for run in ready]}, timeout=60)
+            except httpx.HTTPError as ex:
+                failure = {"state": "lost", "error": f"batch adapter unreachable: {ex!r}"}
+                return {**results, **{run.job["id"]: failure for run in ready}}
+            if reply.status_code == 202:
+                for run in ready:
+                    self.signalled.pop(run.job["id"], None)
+                return {**results, **await self._follow_batch(ready, eng)}
+            if reply.status_code != 400:
+                failure = {"state": "lost", "error": f"batch adapter said {reply.status_code}"}
+                return {**results, **{run.job["id"]: failure for run in ready}}
+        # Any rejected group or lane withdrawn before submission falls back to
+        # individual jobs, without releasing the common media reservation.
+        for run in ready:
+            result = await self._comfy(run.job, eng, run)
+            results[run.job["id"]] = result
+            if result["state"] == "lost" or (result["state"] == "failed" and not result.get("backend_stopped")):
+                for remaining in ready:
+                    results.setdefault(remaining.job["id"], result)
+                break
+        return results
+
+    async def _follow_batch(self, runs, eng):
+        completed = await asyncio.gather(*(self._comfy(run.job, eng, run, admitted=True) for run in runs),
+                                         return_exceptions=True)
+        return {run.job["id"]: result if isinstance(result, dict) else {
+            "state": "lost", "error": f"cannot confirm batch lane completion: {result!r}"}
+            for run, result in zip(runs, completed, strict=True)}
+
+    async def _prepare_media(self, eng, e, fam, stop):
+        # The shared media slot covers cache eviction as well as inference. Fish's FP32
+        # reference encoder can exhaust unified memory with an idle LTX family cached.
+        # Reattaching an already executing Fish job must never disturb sibling engines.
+        evictions = []
+        if eng.family_cache and e.loaded_model != fam and (fam or e.loaded_model is None):
+            evictions.append(e)
+        elif not eng.family_cache:
+            evictions.extend(other for other in self.engines.engines.values()
+                             if other.recipe.family_cache and self.engines.ready(other.recipe.id)
+                             and other.loaded_model != "")
+        for cached in evictions:
+            try:
+                freed = await self.http.post(f"{cached.recipe.base_url}/v1/free", timeout=60)
+                freed.raise_for_status()
+                if freed.json().get("ok") is not True:
+                    raise ValueError("adapter did not acknowledge eviction")
+            except (httpx.HTTPError, ValueError) as ex:
+                return {"state": "lost", "error": f"cannot confirm family eviction: {ex!r}",
+                        "unconfirmed_engines": [cached.recipe.id]}
+            cached.loaded_model = ""  # confirmed empty; None means unknown after adoption
+            self.log.scheduler_event("family_evicted", engine=cached.recipe.id, for_engine=eng.id)
+        if not eng.family_cache:
+            # Comfy's /free acknowledges an asynchronous unload. Wait for real whole-box
+            # headroom before Fish allocates; Docker RAM limits do not cover all CUDA memory.
+            deadline = time.monotonic() + MEMORY_WAIT_S
+            while self.engines.mem_free() < eng.memory_gib:
+                if stop():
+                    return {"state": "withdrawn", "backend_stopped": True}
+                if time.monotonic() >= deadline:
+                    return {"state": "failed", "backend_stopped": True, "error": {
+                        "message": f"insufficient memory for {eng.id}: need {eng.memory_gib:g} GiB available"}}
+                await asyncio.sleep(POLL_S)
+        return None
+
+    async def _comfy(self, job, eng, run, *, admitted=False) -> dict:
         jid = job["id"]
         e = self.engines.engines[eng.id]
         fam = family(job["model"])
@@ -76,45 +167,21 @@ class Workers:
         except httpx.HTTPError as ex:
             return {"state": "lost", "error": f"adapter unreachable: {ex!r}"}
         following = previous.status_code == 200 and previous.json().get("state") == "running"
-        if previous.status_code == 200 and previous.json().get("state") == "succeeded":
-            return {"state": "succeeded", "outputs": await self._register(job, previous.json().get("outputs") or [])}
+        if previous.status_code == 200:
+            saved = previous.json()
+            if saved.get("state") == "succeeded":
+                return {"state": "succeeded", "outputs": await self._register(job, saved.get("outputs") or [])}
+            if admitted and saved.get("state") in ("failed", "paused", "cancelled"):
+                return {**saved, "backend_stopped": True}
+        if admitted and not following:
+            return {"state": "lost", "error": "accepted Fish batch lane is missing"}
         if not following:
-            # The shared media slot covers cache eviction as well as inference. Fish's FP32
-            # reference encoder can exhaust unified memory with an idle LTX family cached.
-            # Reattaching an already executing Fish job must never disturb sibling engines.
-            evictions = []
-            if eng.family_cache and e.loaded_model != fam and (fam or e.loaded_model is None):
-                evictions.append(e)
-            elif not eng.family_cache:
-                evictions.extend(other for other in self.engines.engines.values()
-                                 if other.recipe.family_cache and self.engines.ready(other.recipe.id)
-                                 and other.loaded_model != "")
-            for cached in evictions:
-                try:
-                    freed = await self.http.post(f"{cached.recipe.base_url}/v1/free", timeout=60)
-                    freed.raise_for_status()
-                    if freed.json().get("ok") is not True:
-                        raise ValueError("adapter did not acknowledge eviction")
-                except (httpx.HTTPError, ValueError) as ex:
-                    return {"state": "lost", "error": f"cannot confirm family eviction: {ex!r}",
-                            "unconfirmed_engines": [cached.recipe.id]}
-                cached.loaded_model = ""  # confirmed empty; None means unknown after adoption
-                self.log.scheduler_event("family_evicted", engine=cached.recipe.id, for_engine=eng.id)
-            if not eng.family_cache:
-                # Comfy's /free acknowledges an asynchronous unload. Wait for real whole-box
-                # headroom before Fish allocates; Docker RAM limits do not cover all CUDA memory.
-                deadline = time.monotonic() + MEMORY_WAIT_S
-                while self.engines.mem_free() < eng.memory_gib:
-                    if run.command:
-                        return {"state": "cancelled" if run.command == "cancel" else "paused", "backend_stopped": True}
-                    if time.monotonic() >= deadline:
-                        return {"state": "failed", "backend_stopped": True, "error": {
-                            "message": f"insufficient memory for {eng.id}: need {eng.memory_gib:g} GiB available"}}
-                    await asyncio.sleep(POLL_S)
-        if not following and run.command:
-            return {"state": "cancelled" if run.command == "cancel" else "paused", "backend_stopped": True}
-        body = {"job_id": jid, "run_id": uuid.uuid4().hex[:12], "kind": job["kind"],
-                "params": {**job["params"], "model": job["model"]}, "inputs": job["inputs"]}
+            problem = await self._prepare_media(eng, e, fam, lambda: run.command)
+            if problem is not None and problem["state"] != "withdrawn":
+                return problem
+            if run.command:
+                return self._withdrawn(run)
+        body = self._media_body(job)
         try:
             r = httpx.Response(409) if following else await self.http.post(f"{eng.base_url}/v1/run", json=body, timeout=60)
         except httpx.HTTPError as ex:

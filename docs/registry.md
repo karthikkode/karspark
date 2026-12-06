@@ -2,9 +2,9 @@
 
 Endpoint: **http://100.101.249.74:8080**. Core is the only public service; engines remain loopback-only.
 
-## Release state (2026-12-04)
+## Release state (2026-12-05)
 
-Core **r38**, Fish **r14** and ComfyUI **r21** implement the content-first service with English/Telugu ASR.
+Core **r39**, Fish **r21** and ComfyUI **r21** implement the content-first service with English/Telugu ASR.
 The active modes are `content` (default) and owner-authorised `text`. The co-resident memory gate is
 enabled from the corrected live measurements below. The November release's 30-minute text hold, deployment adoption and automatic
 return passed: core began returning at 17:06:23.636 IST and content was ready at 17:12:40.389 IST.
@@ -131,8 +131,19 @@ See [usage](transcription.md), [results and limits](transcription-validation.md)
 | recipe | models | port | runtime | measurements / behavior |
 |---|---|---|---|---|
 | qwen3.8-flash:hibana-nvfp4 | qwen3.8-flash, alias text | 10013 | karspark/hibana-nvfp4:1.4.0-r2 | 115 GiB budget; 262,144 tokens per request; eight slots; owner/coding access |
-| fish-drama-3:speech | fish-drama-3 | 10054 | karspark/fish-drama-3:3.0.0-r14 | finish-only chunks, disabled reference cache, durable WAV/results, scratch cleanup; 1–700 text characters and reference ≤180 s, or no reference with an optional `voice_description` (r14) |
+| fish-drama-3:speech | fish-drama-3 | 10054 | karspark/fish-drama-3:3.0.0-r21 | 60 GiB budget, four compatible lanes per group, finish-only chunks, four encoded references and one prefill snapshot, durable WAV/results; 1–700 text characters and reference ≤180 s, or no reference with optional `voice_description` |
 | comfyui:comfy | FLUX.2, FLUX 3 Klein, Qwen layers, LTX-2.5, SeedVR2, ESRGAN, IndexTTS-2.5, BiRefNet, DA3, LaMa, Indic-Transcribe Core | 10020 | karspark/comfyui:0.42.4-r21 | 50 GiB budget; one family; on-demand ASR/TTS workers stop on eviction |
+
+With an 84.32-second reference, r17 reused 2,176 prompt rows on hits and reduced warm prefill from
+about 3.5 s to about 0.3 s. Fish logged 46.2 GiB peak GPU allocation during semantic generation
+versus 46.0 GiB on r14. See the [matched four-job run](../recipes/fish-drama-3/README.md#reference-cache-benchmark).
+The [batch-four trial](../engines/fish-drama-3/README.md#batched-decode-investigation) finished 12 takes
+in 170.80 s vs 394.01 s solo (2.31×), with corpus WER 6.23% vs 6.34% and mean ECAPA 0.896 vs 0.897.
+Batch-four peak CUDA allocation/reservation was 54.02/56.77 GiB with the 84.32 s reference.
+The [live r21 co-resident check](content-validation.md#2026-12-05-fish-r21-co-resident-release)
+peaked at **97.33 GiB and 83.8 °C** with four Fish lanes and both engines resident. The
+59.68 s first group and 73.36 s post-LTX group each served four PrepNavi speech chunks.
+Core keeps the 60 GiB Fish and 50 GiB ComfyUI budgets and never executes the engines simultaneously.
 
 Corrected r32/r13 co-resident measurements: LTX 1280×704, 5 s/24 fps with sound effects took 125.95 s
 with 98.12 GiB whole-box peak; Fish with a 176.03-second FP32 reference and 700 characters took 103.35 s
@@ -206,8 +217,8 @@ no claim is made that only the current image tags remain on the box.
 
 ## Images and build sources
 
-Core r37 comes from `core/Dockerfile`; Fish r14 from `engines/fish-drama-3/Dockerfile` (pinned
-upstream source; its Triton comes from the retained ComfyUI r17 image). ComfyUI r20 comes from `engines/comfyui/Dockerfile`; Flash-Next keeps its existing
+Core r38 comes from `core/Dockerfile`. Fish r17 uses `engines/fish-drama-3/Dockerfile` with pinned
+upstream source and Triton from ComfyUI r21, which uses `engines/comfyui/Dockerfile`. Flash-Next keeps its existing
 vllm-salient image. `scripts/build-images.sh` records exact active build tags. Archived audio/voice
 images remain historical artifacts and are not built as part of this deployment. Nothing is installed
 on the host. See the recipe/engine READMEs for revisions and upstream sources.

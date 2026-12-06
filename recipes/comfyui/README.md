@@ -10,7 +10,10 @@ r16's completed-step thermal checkpoints. Core r33 serializes all media
 preparation/inference and frees idle ComfyUI weights before Fish allocation. The recipe declares a
 **50 GiB admission budget/cap**. Live results and limits are in
 [content-validation.md](../../docs/content-validation.md); the older r15 timings below are historical.
-The transcription addition and validation limits are in [transcription.md](../../docs/transcription.md).
+The [Fish r21 co-resident check](../../docs/content-validation.md#2026-12-05-fish-r21-co-resident-release)
+ran 1344×768 Klein, ESRGAN ×2 and 1280×704 LTX i2v with Fish’s four-lane state resident.
+The whole workflow peaked at 97.33 GiB and 83.8 °C. ComfyUI kept its original container and
+50 GiB budget. The transcription addition and validation limits are in [transcription.md](../../docs/transcription.md).
 r21 adds a per-job ECAPA-TDNN speaker-similarity worker (no family, no new budget); see
 [speaker-similarity.md](../../docs/speaker-similarity.md) and [its recipe README](../ecapa-voxceleb/README.md).
 

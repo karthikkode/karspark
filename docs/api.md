@@ -64,6 +64,9 @@ checked against the real graph builder at submit time, so mistakes are a `400` n
 For local Drama 3 cloning, submit a `speech` job with `model: "fish-drama-3"`,
 `text` (1–700 characters), `voice` (the uploaded recording's file ID) and
 `voice_text` (its transcript, up to 4,000 characters). Use one job per chunk.
+Upload the reference once and submit ready chunks together with `POST /v1/jobs/batch`. Fish can
+decode four at a time when jobs share the same key, effective priority, reference file ID, exact
+transcript, encoder and sampling settings. Smaller groups run one job at a time.
 
 To design a new Drama 3 voice without a recording, omit `voice` and `voice_text` and optionally send
 `voice_description` (1–500 characters of plain language, no `<|` tokens), for example

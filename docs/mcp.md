@@ -110,7 +110,13 @@ and nullable `eta_s`. Core groups work across all projects, so manual model/mode
 
 `generate_speech(model="fish-drama-3", text="...", voice=<file_id>, voice_text="...")` runs a short cloned
 chunk (text 1..700 characters, transcript up to 4000); IndexTTS remains the default.
+Consecutive Fish chunks with the same recording and transcript can reuse encoding and prompt prefill.
 `generate_speech(model="fish-drama-3", text="...", voice_description="young American woman, mid-20s, warm")`
 designs a voice with no recording (description optional, up to 500 characters). The voice varies with
 seed and wording, so keep one 20–30 s clip per character and clone later lines from it. Fish finishes the
 chunk before yielding. Coldcall/realtime and dedicated native-audio audit modes are inactive.
+
+Upload a narration reference once and submit all ready Fish chunks together with `submit_batch`.
+Fish can decode four at a time when the jobs share the same key, effective priority, reference file ID,
+exact transcript, encoder and sampler settings. Smaller groups run one at a time. The seed remains
+per job, but the waveform can depend on batch peers. Outputs and pause/cancel stay separate.
