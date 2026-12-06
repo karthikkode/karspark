@@ -4,10 +4,11 @@
 # ~/core/config. Restarting core does not unload models: engines run detached and core adopts them, except an
 # engine whose recipe changed, which reloads.
 #
-#   scripts/deploy.sh [--cutover] [--validate-content] [--config-root DIR] [ssh-host]
+#   scripts/deploy.sh [--cutover] [--validate-content] [--config-root DIR [--wait-idle]] [ssh-host]
 #   scripts/deploy.sh --cleanup-only [ssh-host]
 # --cleanup-only: install the cleanup helper and cron entry without changing core or the engines.
 # --config-root: validate and install a staged config/ and recipes/ tree for an idle trial.
+# --wait-idle: wait up to 30 minutes for healthy, idle content mode before installing the staged config.
 # --validate-content: deploy the unmeasured candidate specifically for approved co-resident validation.
 # Normal deployment refuses a content profile not yet marked memory-validated in config/modes.yaml.
 #
@@ -19,17 +20,23 @@ CONFIG_ROOT="$ROOT"
 CUTOVER=0
 VALIDATE_CONTENT=0
 CLEANUP_ONLY=0
+WAIT_IDLE=0
 while [[ "${1:-}" == --* ]]; do
   case "$1" in
     --cutover) CUTOVER=1 ;;
     --validate-content) VALIDATE_CONTENT=1 ;;
     --cleanup-only) CLEANUP_ONLY=1 ;;
     --config-root) CONFIG_ROOT="$(cd "${2:?--config-root needs a directory}" && pwd)"; shift ;;
+    --wait-idle) WAIT_IDLE=1 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
   shift
 done
 HOST="${1:-spark}"
+if (( WAIT_IDLE )) && [[ "$CONFIG_ROOT" == "$ROOT" ]]; then
+  echo "--wait-idle requires a separate --config-root directory" >&2
+  exit 2
+fi
 if (( CLEANUP_ONLY )) && { (( CUTOVER || VALIDATE_CONTENT )) || [[ "$CONFIG_ROOT" != "$ROOT" ]]; }; then
   echo "--cleanup-only cannot be combined with a core deployment option" >&2
   exit 2
@@ -55,6 +62,63 @@ install_cleanup_schedule() {
       printf "%s\n" "$entry"; } );
     if [ "$current" != "$next" ]; then printf "%s\n" "$next" | crontab -; fi;
     crontab -l | grep -Fx -- "$entry"'
+}
+
+trial_idle_status() {
+  local status
+  if ! status=$(ssh -o BatchMode=yes -o ConnectTimeout=5 -o ServerAliveInterval=5 -o ServerAliveCountMax=1 "$HOST" \
+      'set -o pipefail; sed -n "s/^KARSPARK_API_KEY=/Authorization: Bearer /p" ~/core/env | curl -fsS -m 5 -H @- http://127.0.0.1:8080/v1/status'); then
+    echo "could not read owner status; staged configuration was not installed" >&2
+    return 1
+  fi
+  python3 -c '
+import json, sys
+
+try:
+    status = json.load(sys.stdin)
+    mode = status["mode"]
+    queued = status["queued"]["total"]
+    running, streams = status["running_jobs"], status["text_streams"]
+    busy = running or streams or queued or mode["switching"] or mode["pending"] or mode["text_grace"]
+    if status["you"]["tier"] != "owner" or type(queued) is not int or queued < 0:
+        raise ValueError
+    if not isinstance(running, list) or not isinstance(streams, list):
+        raise ValueError
+    blocked = mode["gpu_blocked_engines"] or mode["switch_error"]
+    in_content = mode["current"] == "content"
+    ready = {engine["recipe"] for engine in status["engines"] if engine["state"] == "ready"}
+except (KeyError, TypeError, ValueError):
+    sys.exit("invalid owner status; staged configuration was not installed")
+
+if blocked:
+    sys.exit("core reports a blocked engine or mode switch error; staged configuration was not installed")
+if busy or (sys.argv[1] == "1" and not in_content):
+    sys.exit(75)
+if sys.argv[1] == "1" and not {"fish-drama-3:speech", "comfyui:comfy"} <= ready:
+    sys.exit("content engines are not ready; staged configuration was not installed")
+' "$WAIT_IDLE" <<< "$status"
+}
+
+wait_for_trial_idle() {
+  local deadline=$((SECONDS + 1800)) remaining rc announced=0
+  while true; do
+    if trial_idle_status; then return 0; else rc=$?; fi
+    if (( rc != 75 )); then return "$rc"; fi
+    if (( ! WAIT_IDLE )); then
+      echo "core is busy; staged configuration was not installed" >&2
+      return 1
+    fi
+    remaining=$((deadline - SECONDS))
+    if (( remaining <= 0 )); then break; fi
+    if (( ! announced )); then
+      echo "   waiting up to 30 minutes for idle content mode"
+      announced=1
+    fi
+    sleep "$((remaining < 5 ? remaining : 5))"
+    if (( SECONDS >= deadline )); then break; fi
+  done
+  echo "timed out waiting for idle content mode; staged configuration was not installed" >&2
+  return 1
 }
 
 echo "== validate config"
@@ -125,9 +189,11 @@ mkdir -p "$TMP/config"
 ssh "$HOST" 'rm -rf ~/core/config.new && mkdir -p ~/core/config.new'
 tar -C "$TMP/config" -cf - . | ssh "$HOST" 'tar -C ~/core/config.new -xf -'
 if [[ "$CONFIG_ROOT" != "$ROOT" ]]; then
+  if (( WAIT_IDLE )); then
+    scp -q "$ROOT/core/karspark-core.service" "$HOST:core/karspark-core.service.new"
+  fi
   echo "== check trial is idle"
-  ssh "$HOST" "sed -n 's/^KARSPARK_API_KEY=/Authorization: Bearer /p' ~/core/env | curl -fsS -m 10 -H @- http://127.0.0.1:8080/v1/status" |
-    python3 -c 'import json,sys; s=json.load(sys.stdin); m=s["mode"]; busy=s["running_jobs"] or s["text_streams"] or s["queued"]["total"] or m["switching"] or m["pending"] or m["text_grace"]; sys.exit("core is busy; staged configuration was not installed" if busy else 0)'
+  wait_for_trial_idle
 fi
 CHANGED=$(ssh "$HOST" 'if diff -rq ~/core/config.new ~/core/config >/dev/null 2>&1; then rm -rf ~/core/config.new; echo 0;
   else rm -rf ~/core/config && mv ~/core/config.new ~/core/config; echo 1; fi')
@@ -141,17 +207,19 @@ fi
 echo "== unit"
 # A restart during a mode switch loses the switch target: core comes back to the saved mode and reloads it
 # (2026-10-24: a deploy mid-switch to creative reloaded Flash-Next). Wait for a running switch to finish.
-for i in $(seq 1 120); do
-  sw="$(ssh "$HOST" 'curl -s -m5 localhost:8080/health' | python3 -c 'import json,sys; print(json.load(sys.stdin).get("switching") or "")' 2>/dev/null || true)"
-  [ -z "$sw" ] && break
-  (( i == 1 )) && echo "   a mode switch to $sw is running; waiting for it before restarting core"
-  sleep 10
-done
-if [ -n "$sw" ]; then
-  echo "mode switch to $sw is still running; refusing to restart core" >&2
-  exit 1
+if (( ! WAIT_IDLE )); then
+  for i in $(seq 1 120); do
+    sw="$(ssh "$HOST" 'curl -s -m5 localhost:8080/health' | python3 -c 'import json,sys; print(json.load(sys.stdin).get("switching") or "")' 2>/dev/null || true)"
+    [ -z "$sw" ] && break
+    (( i == 1 )) && echo "   a mode switch to $sw is running; waiting for it before restarting core"
+    sleep 10
+  done
+  if [ -n "$sw" ]; then
+    echo "mode switch to $sw is still running; refusing to restart core" >&2
+    exit 1
+  fi
+  scp -q "$ROOT/core/karspark-core.service" "$HOST:core/karspark-core.service.new"
 fi
-scp -q "$ROOT/core/karspark-core.service" "$HOST:core/karspark-core.service.new"
 ssh "$HOST" "unit=~/.config/systemd/user/karspark-core.service
   if cmp -s ~/core/karspark-core.service.new \$unit && [ $CHANGED = 0 ] \
      && [ \"\$(docker inspect -f '{{.Config.Image}}' karspark-core 2>/dev/null)\" = $IMAGE ]; then
