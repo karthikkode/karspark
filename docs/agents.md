@@ -20,7 +20,7 @@ the contract, [api.md](api.md) for HTTP, [mcp.md](mcp.md) for tools.
 
 See [registry.md](registry.md) for the deployed versions and [content-validation.md](content-validation.md)
 for measured workloads, transition timings and limits.
-Retired coldcall, planner and audio-audit modes are not available. Do not call their old routes/models.
+Flash-Next is the only callable text model. The coldcall, planner, and audio-audit routes are retired.
 
 ## Submit and collect
 
@@ -33,6 +33,8 @@ Retired coldcall, planner and audio-audit modes are not available. Do not call t
 3. Upload references once and reuse file IDs. For dependent stages, collect the needed outputs, then
    submit the next ready stage. A batch is not a dependency graph and cannot reference future outputs.
 4. Collect with `wait_job`, a webhook or SSE. Do not poll tightly or submit replacements for slow jobs.
+   Save output files within 48 hours of completion. Once the hourly cleanup runs, job history shows
+   `artifacts_expired_at` and file URLs expire.
 5. Read `waiting_for` and `eta_s` when explaining a wait. ETA may be null when a duration/load/thermal
    delay or text session is unknown. That does not mean the job was rejected or needs another submit.
 
@@ -45,7 +47,7 @@ the owner's text session takes precedence. One project cannot hold an endless fa
 | work | MCP tool / model |
 |---|---|
 | images | `generate_image`: `flux2-dev` default; `flux3-klein` is faster for iterations |
-| narration | `generate_speech`: `indextts-2.5` default; explicitly `fish-drama-3` for Drama 3 cloning or described voices |
+| narration | `generate_speech`: `indextts-2.5` default, `fish-drama-3` for cloning or described voices, `maya2-native` for a reference-voice Hindi clone |
 | transcription | `transcribe_audio`: `indic-transcribe-core`, required `language=en` or `te` (Telugu/mixed English) |
 | voice-clone QA | `check_speaker_similarity`: `ecapa-voxceleb`; one `reference` file ID + 1–500 `takes` (+ `labels`); whole-take and ~3 s window cosine scores. See [speaker-similarity.md](speaker-similarity.md) |
 | video | `generate_video`: `ltx-2.5`; no frames = t2v, first frame = i2v, first + last = transition |
@@ -68,7 +70,11 @@ finishes each chunk before yielding; there is no mid-chunk pause guarantee. Inde
 `narrator-male` voice and existing cloning parameters. Videos are silent by default; `audio="sfx"` adds
 sound effects, never a narrator. Mix narration externally.
 
-For dialogue on screen, render the line first (Fish/IndexTTS), then `generate_talking_video` with the
+For Maya, submit `model="maya2-native"`, a reference `voice` file ID, its exact `voice_text` and up to
+700 characters of narration. `lang` and `voice_lang` each default to `hi`. Use a clean 3–10 second
+recording for the first take. See [Maya rollout status and limits](../recipes/maya2-native/README.md).
+
+For dialogue on screen, render the line first, then `generate_talking_video` with the
 keyframe and that WAV: the mouth is generated from the audio, so don't place lines on a silent clip by
 measuring mouth motion. The clip is as long as the audio (≤20 s; cut with `audio_start`/`duration`), and
 its MP4 carries the uploaded audio. One audio track drives the whole shot and LTX does not bind it to one

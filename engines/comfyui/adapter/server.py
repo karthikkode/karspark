@@ -26,7 +26,7 @@ interrupted stage continues from its saved step.
 Speech jobs (kind "speech", IndexTTS-2.5) don't go through ComfyUI: the adapter hands them to a worker
 process in its own venv (../tts/worker.py), started on first use and stopped by /v1/free. Same job folder,
 same PAUSE file, same states. Transcription (../asr/worker.py) and speaker similarity (../speaker/worker.py)
-work the same way; the speaker worker is started per job and stopped before the job's state is final.
+work the same way. Maya 2 Native and the speaker worker exit before their job's state is final.
 """
 import asyncio
 import json
@@ -51,6 +51,7 @@ TTS_ENV = {**os.environ, "PYTHONPATH": "/opt/indextts", "HF_HUB_OFFLINE": "1", "
 ASR_CMD = ["/opt/asr/venv/bin/python", "/opt/asr/worker.py"]
 ASR_ENV = {**os.environ, "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1"}
 SPK_CMD = ["/opt/spk/venv/bin/python", "/opt/spk/worker.py"]
+MAYA_CMD = ["/opt/maya/venv/bin/python", "/opt/maya/worker.py"]
 
 
 def start_comfy():
@@ -128,8 +129,9 @@ TRANSCRIPTION = Speech(ASR_CMD, ASR_ENV, "/opt/asr", "Indic-Transcribe", "transc
 # One process per job: it exits before the job's terminal state is published, so no speaker model stays
 # resident next to Fish or a ComfyUI family (its family is None in core: no /v1/free between jobs).
 SPEAKER = Speech(SPK_CMD, ASR_ENV, "/opt/spk", "ECAPA speaker", "score")
+MAYA = Speech(MAYA_CMD, ASR_ENV, "/opt/maya", "Maya 2 Native")
 WORKERS = {"speech": SPEECH, "transcription": TRANSCRIPTION, "speaker_similarity": SPEAKER}
-ONESHOT = (SPEAKER,)
+ONESHOT = (SPEAKER, MAYA)
 
 
 async def _run_speech(job_id, spec, worker=SPEECH):
@@ -236,17 +238,19 @@ async def run(request):
     (d / "progress.json").unlink(missing_ok=True)
     run_id = body.get("run_id") or str(time.time_ns())
     ctx = {"job_dir": str(d), "run_id": run_id, "out": f"{job_id}/out"}
+    params = body.get("params") or {}
     inputs = {k: (f"{job_id}/in/{v}" if isinstance(v, str) else [f"{job_id}/in/{x}" for x in v])
               for k, v in (body.get("inputs") or {}).items()}
     try:
         if kind == "talking_video":
-            inputs = await asyncio.to_thread(prepare_talk, d, body.get("params") or {}, inputs, ctx)
-        graph = workflows.build(kind, body.get("params") or {}, inputs, ctx)
+            inputs = await asyncio.to_thread(prepare_talk, d, params, inputs, ctx)
+        graph = workflows.build(kind, params, inputs, ctx)
     except workflows.WorkflowError as e:
         return err(str(e))
-    if kind in WORKERS:
+    worker = MAYA if kind == "speech" and params.get("model") == "maya2-native" else WORKERS.get(kind)
+    if worker is not None:
         RUNS[job_id] = {"prompt_id": None, "run_id": run_id, "cancel": False, "final": None, "speech": True}
-        asyncio.ensure_future(_run_speech(job_id, graph, WORKERS[kind]))
+        asyncio.ensure_future(_run_speech(job_id, graph, worker))
         return web.json_response({"prompt_id": None, "run_id": run_id}, status=202)
     session = request.app["session"]
     async with session.post(f"{COMFY}/prompt", json={"prompt": graph, "client_id": "karspark"}) as r:
@@ -356,6 +360,7 @@ async def free(request):
     await SPEECH.stop()              # process exit frees all worker memory before acknowledging
     await TRANSCRIPTION.stop()
     await SPEAKER.stop()
+    await MAYA.stop()
     async with request.app["session"].post(f"{COMFY}/free", json={"unload_models": True, "free_memory": True}) as r:
         return web.json_response({"ok": r.status == 200})
 
@@ -416,6 +421,7 @@ async def on_cleanup(app):
     await SPEECH.stop()
     await TRANSCRIPTION.stop()
     await SPEAKER.stop()
+    await MAYA.stop()
     await app["session"].close()
     app["proc"].terminate()
 

@@ -35,6 +35,7 @@ r21 adds a per-job ECAPA-TDNN speaker-similarity worker (no family, no new budge
 | `lama` (`inpaint`) | LaMa big-lama through spandrel (`KarsparkInpaint`). Fills small and medium holes well; a large hole comes out as a soft smear | `fashn-ai/LaMa` `big-lama.pt` (TorchScript of the official Apache-2.0 weights) → `scripts/convert-weights.sh` → `~/models/image/lama/big-lama.safetensors` | `da55aaf9` |
 | character LoRAs | for `flux2-dev` | `~/models/image/loras/<name>.safetensors` | ours |
 | `indextts-2.5` | IndexTTS-2.5 zero-shot TTS (bf16): text → narration WAV in a cloned voice. Not a ComfyUI graph: the adapter runs it in a worker process with its own venv, and `/v1/free` stops it like any family swap | `IndexTeam/IndexTTS-2.5` → `~/models/audio/indextts-2.5` (no `qwen0.6bemo4-merge`: emotion-from-text is off); `facebook/w2v-bert-2.0` → `~/models/audio/w2v-bert-2.0`; `funasr/campplus` → `~/models/audio/campplus`; `nvidia/bigvgan_v2_22khz_80band_256x` (generator only) → `~/models/audio/bigvgan-v2-22khz` | `c39ce5ba`, `da985ba0`, `e4b6ede7`, `633ff708` |
+| `maya2-native` | Maya 2 Native reference-conditioned narration, 24 kHz mono WAV. Hindi by default. The adapter starts and stops the worker per job | `~/models/audio/maya2-native`, `~/models/audio/mimi`, `~/models/audio/ecapa-voxceleb` | [Maya 2 Native pins and validation](../maya2-native/README.md) |
 | voice `narrator-male` | the built-in narrator: `examples/voice_05.wav` of the `IndexTeam/IndexTTS-2-Demo` space (a calm male storyteller, Chinese speaker, 8.4 s; original sha256 `eefb7f4a…`), made mono and turned down 7 dB (`ffmpeg -ac 1 -af volume=-7dB`): the original peaks at 0 dBFS and IndexTTS copies its loudness, which clipped (274 full-scale samples in 10 s, now 17) | `~/models/audio/indextts-voices/narrator-male.wav` (sha256 `e6ec91e4…`) | space `b01840e8` |
 
 ## Job parameters (served by karspark-core from phase 2: `/v1/jobs`, MCP)
@@ -86,7 +87,7 @@ loaded next to the diffusion models, so they never cost a family swap.
 {"type": "inpaint", "image": "<file_id>", "mask": "<file_id>", "grow": 16}   // mask: white = fill
 ```
 
-**Speech** (`speech`): a WAV, 22.05 kHz mono. IndexTTS narration; Fish is another speech recipe. Video is silent by default or carries SFX when requested; mux narration separately.
+**Speech** (`speech`): IndexTTS narration returns a 22.05 kHz mono WAV by default. Explicit `maya2-native` returns a 24 kHz mono WAV from a reference voice. Fish runs in a separate speech recipe. Video is silent by default or carries SFX when requested; mux narration separately.
 
 ```jsonc
 {"text": "Paragraph one.\n\nParagraph two.", "voice": "narrator-male", "lang": "EN", "pause_ms": 600, "seed": 7}

@@ -48,7 +48,8 @@ read timeout defaults to 30 minutes). Non-streamed HTTP/MCP queue waits are boun
 generation has a separate timeout. Use `POST /v1/jobs {"type":"text", "prompt":"..."}` or MCP
 `generate_text(as_job=true)` for work that must survive a disconnect/restart. Core adds no `max_tokens`
 cap unless requested, and stops repetitive loops. The prompt and generated output share the model's
-262,144-token limit, and concurrent requests share its KV cache. The old Qwen-27B planner is inactive.
+262,144-token limit, and concurrent requests share its KV cache. The Qwen 27B and Muse Glimmer planner
+recipes have been removed from the repository.
 
 ## 4. Media: jobs
 
@@ -110,6 +111,9 @@ Validation errors identify `jobs[index]`; validation/storage failure publishes n
 Batches are not dependency graphs. Submit images together, collect their outputs, then submit videos
 that reference them. Single submits remain supported; core, not agents, chooses efficient ordering.
 
+Download or move job outputs to project storage within 48 hours of completion by default. The job
+response retains the result metadata after the hourly sweep and sets `artifacts_expired_at`.
+
 ### Fish Drama 3
 
 The default speech model remains IndexTTS-2.5 for compatibility. Explicit `model="fish-drama-3"` requires
@@ -130,6 +134,14 @@ voice file ID, exact transcript, encoder precision and sampler settings. Upload 
 a group, and fewer than four compatible jobs run one at a time. Seeds remain per job, but a seeded take
 may change with its batch peers. Each job still owns its output and pause/cancel state. Transient CUDA
 allocations are returned at completion.
+
+### Maya 2 Native
+
+Use `model="maya2-native"` for reference-voice cloning. Supply `voice` and its verbatim
+`voice_text` plus up to 700 characters of narration per job. A clean 3–10 second reference is
+recommended. The maximum is 30 seconds. `lang` and `voice_lang` each default to Hindi (`hi`).
+The worker runs inside the content media queue and returns a 24 kHz mono WAV. The
+[recipe guide](../recipes/maya2-native/README.md) lists supported languages, sampling options and rollout status.
 
 ## 5. Controlling your jobs
 

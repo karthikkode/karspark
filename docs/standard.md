@@ -12,12 +12,16 @@ only through core. See [architecture.md](architecture.md) for why.
 ├── data/                     karspark.db, logs.db, jobs/<id>/{in,out,ckpt}, files/  (core's state; root-owned)
 ├── models/<kind>/<name>/     weights only. kind = llm | image | video | audio | vision
 ├── engines/<engine>/         engine STATE only (caches, token maps), deployed from repo engines/<engine>/spark/
-├── bin/                      spark-status (from repo spark-bin/)
+├── bin/                      Spark helpers from repo spark-bin/
 └── scratch/                  the ONLY place for ad-hoc work. Disposable; nothing may depend on it
 ```
 
 Nothing else goes in `~`: no loose files, no `*.bak`, no clones in the home root. `spark-status` flags
 anything off-standard.
+
+The Spark user crontab runs the repo's job artifact cleanup helper hourly. The normal deploy installs
+the helper and its cron entry. Use `scripts/deploy.sh --cleanup-only spark` to update them while core
+runs. See [retention](logging.md#retention).
 
 **HARD RULE: model weights live only in `~/models/<kind>/<name>/`.** Never in a Hugging Face cache, a
 Docker volume, an engine cache or `~/scratch`. Downloads use `--local-dir` with no persistent Xet chunk cache
@@ -141,3 +145,6 @@ file. Successful downloads record `HF_REVISION` beside their weights. The ASR im
 marker before copying the pinned, inspected implementation and notices. Transcription adds an
 on-demand worker to the existing content recipe, not an extra mode or public service. Its separate
 `transcription_validated` gate and measured limits are documented in [transcription.md](transcription.md).
+Maya 2 Native also uses an on-demand worker in that recipe. Its reference audio stays in the job
+directory, and the worker exits before core publishes the terminal state. See the
+[Maya recipe](../recipes/maya2-native/README.md).

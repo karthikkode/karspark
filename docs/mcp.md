@@ -34,6 +34,9 @@ image (at most 768 px, JPEG or PNG with alpha, under 600 KB in total so one repl
 event limit of MCP clients) plus the job, whose `outputs[].url` is the full-size file. Anything still running comes back as the job with `eta_s`; carry on
 with `wait_job`.
 
+Files from finished jobs expire after 48 hours by default. On an expired job, `wait_job` returns the
+job history and its `artifacts_expired_at` timestamp.
+
 | tool | defaults |
 |---|---|
 | `generate_text(prompt, system?, max_tokens?, reasoning_effort?, temperature?, model="text", images?, json_schema?, priority?, as_job=false, wait_s=50, idempotency_key?)` | owner-authorised Flash-Next on Hibana NVFP4, with a 262,144-token prompt-plus-output window. Returns `{text, reasoning, usage}`. Core adds no output cap unless you pass `max_tokens`. Allows 30 minutes each for queue wait and generation. `as_job=true` runs it as a text job instead (pausable, subject to running-time limit, answer in `outputs[0].text`). `json_schema` (a JSON Schema object): the answer is JSON matching it, enforced while decoding. `images` (file_id/base64): the owner-authorised Flash-Next sees them |
@@ -46,7 +49,7 @@ with `wait_job`.
 | `generate_video(prompt, first_frame?, last_frame?, duration=5, size="1280x720", fps=24, audio="none", seed?, priority?, wait_s=50)` | LTX-2.5; the frames choose t2v, i2v or first-to-last; `audio="sfx"` for sound effects only |
 | `generate_talking_video(prompt, audio, image?, last_frame?, video?, speaker?, size="576x1024", fps=24, audio_start?, duration?, seed?, priority?, wait_s=50)` | LTX-2.5 driven by an uploaded audio `file_id`: the face follows the speech (laughs and gasps too), and the MP4 carries that audio. `image` (+ `last_frame`) generates from a keyframe; `video` re-syncs an existing clip (re-rendered between its first frame and its frame at the end of the audio). Length follows the audio, at most 20 s. One track drives the whole shot: say who speaks in `prompt`/`speaker` |
 | `upscale_video(video, model="seedvr2-3b", scale=2, priority?, wait_s=50)` | SeedVR2 (`seedvr2-7b` for hero shots); `esrgan-anime` for anime: clean lines, fast, `scale=3` takes 720p to 4K (clips under ~8 s); `esrgan-animevideo` ~10x faster, softer |
-| `generate_speech(text, voice?, model?, voice_text?, voice_description?, lang="EN", pause_ms=600, seed?, priority?, wait_s=50)` | IndexTTS-2.5 → WAV (22.05 kHz mono). `voice` is a built-in name (default `narrator-male`) or the `file_id` of a clip to clone. With `model="fish-drama-3"`: a `file_id` + `voice_text` clones; no `voice` designs one from the optional `voice_description`. The only source of voices: videos stay silent, so mux the narration on afterwards |
+| `generate_speech(text, voice?, model?, voice_text?, voice_description?, lang?, voice_lang?, pause_ms?, seed?, priority?, wait_s=50)` | IndexTTS-2.5 defaults to `narrator-male`, `EN`, and 600 ms paragraph pauses. Fish Drama 3 clones from a file ID and transcript or designs a voice. Maya 2 Native requires a file ID and transcript. |
 | `transcribe_audio(audio, language, priority?, idempotency_key?, wait_s=50)` | Indic-Transcribe Core; `en` for English, `te` for Telugu/mixed English. Raw transcript and quality metadata; source windows are not word timestamps. See [transcription.md](transcription.md) |
 | `check_speaker_similarity(reference, takes, labels?, window_s=3, hop_s=1.5, priority?, idempotency_key?, wait_s=50)` | ECAPA-TDNN (VoxCeleb): cosine similarity of each take to the reference voice, whole take and sliding windows; the reply inlines per-take `score`/`min_segment_score` when they fit. Uncalibrated: compare sibling takes. See [speaker-similarity.md](speaker-similarity.md) |
 | every generation tool | also takes `idempotency_key`: a repeated call returns the same job |
@@ -66,7 +69,7 @@ with `wait_job`.
 | `list_jobs(state?, type?, mine=true, limit=20)` | jobs with priority, progress (stage, step x/y), `eta_s` |
 | `queue(engine?)` | the order the scheduler will run waiting work in, and why |
 | `job_events(job_id)` | a job's timeline |
-| `list_models()` | every model, its capability and mode, whether it is loaded, defaults |
+| `list_models()` | callable models, their capabilities and modes, whether they are loaded, and defaults |
 | `usage(since?)` | your requests, tokens and jobs (owner: per project) |
 | `recent_requests(limit=20, project?, model?)` | owner only: the latest request log rows |
 
@@ -120,3 +123,7 @@ Upload a narration reference once and submit all ready Fish chunks together with
 Fish can decode four at a time when the jobs share the same key, effective priority, reference file ID,
 exact transcript, encoder and sampler settings. Smaller groups run one at a time. The seed remains
 per job, but the waveform can depend on batch peers. Outputs and pause/cancel stay separate.
+
+`generate_speech(model="maya2-native", text="…", voice=<file_id>, voice_text="…")` clones the uploaded
+voice in Hindi by default. `lang` and `voice_lang` select output and reference language independently.
+See the [Maya recipe guide](../recipes/maya2-native/README.md) for request limits and rollout status.

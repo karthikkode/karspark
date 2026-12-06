@@ -42,7 +42,9 @@ generate_talking_video (LTX-2.5 driven by an uploaded speech file: keyframe imag
 last_frame, or video to re-sync an existing clip; the face follows the audio incl. laughs; the MP4 carries
 that audio; say who speaks in prompt/speaker, since LTX does not bind a track to one face); upscale_image/upscale_video; remove_background; estimate_depth; inpaint_image. Videos are silent unless
 audio=sfx, which adds effects, never narration. Generate speech separately and mix externally.
-generate_speech defaults to IndexTTS-2.5 (built-in narrator-male or a reference). Explicit fish-drama-3
+generate_speech defaults to IndexTTS-2.5 (built-in narrator-male or a reference). Maya2 Native
+(model=maya2-native) clones an uploaded voice with its exact voice_text. Use 1..700 characters of new
+text per job. Output lang and reference voice_lang both default to hi (Hindi). Explicit fish-drama-3
 takes 1..700 text characters per chunk and either an uploaded voice with its exact voice_text (up to 4000
 chars) to clone, or no voice: then optional voice_description (up to 500 chars, e.g. "young American
 woman, mid-20s, warm, playful") designs a new voice. Described voices vary by seed and wording, so render
@@ -64,6 +66,7 @@ Draft small and upscale only keepers. Fix seeds when editing prompts. Klein copi
 attach a character only if they belong in that shot; for clean anime avoid painterly/watercolor/texture,
 use smooth flat cel colours, crisp line art, no grain, no paper texture.
 status/queue/get_job/list_jobs/job_events/list_models/usage expose state with project ownership filtering.
+Download job outputs within 48 hours of completion. Job history carries artifacts_expired_at after file cleanup.
 User pauses require resume_job; system pauses resume automatically. Thermal holds mean wait for cooling.
 Failed mode loads require owner recovery rather than endless resubmits. Coldcall/realtime routes, the
 Qwen-27B planner and native-audio audit modes are retired. Keepalives apply to streaming text; for durable
@@ -216,23 +219,29 @@ def build_mcp(k) -> MCPServer:
         return await media(ctx, {"type": "upscale_video", "video": video, "model": model, "scale": scale,
                                  "priority": priority, "idempotency_key": idempotency_key}, wait_s)
 
-    @mcp.tool(description="Narrate text with IndexTTS-2.5 (default) or model=fish-drama-3. Fish clones an uploaded voice "
-                          "given its exact voice_text, or with no voice designs one from voice_description (optional, "
-                          "<=500 chars; vary seed, keep a clip to clone later); text is 1..700 chars per chunk and may "
-                          "carry tags like [whisper]. IndexTTS voice: 'narrator-male' (built in, the default) "
-                          "or a file_id of a 3-15 s clean speech clip to clone. lang EN (default), ZH, JA, ES, FR, DE, "
-                          "KO, YUE. Blank lines are paragraph breaks (pause_ms of silence). Up to 20000 characters; "
-                          "spell out numbers and abbreviations as you want them read.")
-    async def generate_speech(ctx: Context, text: str, voice: str | None = None, lang: str = "EN",
-                              pause_ms: int = 600, seed: int | None = None, priority: int | None = None,
+    @mcp.tool(description="Narrate text with IndexTTS-2.5 (default), maya2-native, or fish-drama-3. "
+                          "Maya2 Native clones a voice file_id given its exact voice_text. Text is 1..700 characters. "
+                          "Output lang and reference voice_lang default to hi (Hindi); seed, temperature, top_p, and "
+                          "top_k are optional. Fish clones an uploaded voice given its exact voice_text, or with no "
+                          "voice designs one from voice_description (optional, <=500 chars). Fish text is 1..700 chars "
+                          "and may carry tags like [whisper]. IndexTTS voice is 'narrator-male' (built in, the default) "
+                          "or a file_id of a 3-15 s clean speech clip to clone. IndexTTS lang is EN (default), ZH, JA, "
+                          "ES, FR, DE, KO, or YUE. Blank lines are paragraph breaks (pause_ms of silence). Up to "
+                          "20000 characters; spell out numbers and abbreviations as you want them read.")
+    async def generate_speech(ctx: Context, text: str, voice: str | None = None, lang: str | None = None,
+                              pause_ms: int | None = None, seed: int | None = None, priority: int | None = None,
                               idempotency_key: str | None = None, wait_s: float = 50,
                               model: str | None = None, voice_text: str | None = None,
                               voice_description: str | None = None,
                               temperature: float | None = None, top_p: float | None = None,
                               top_k: int | None = None, epsilon_cutoff: float | None = None,
-                              fp32_encoder: bool | None = None):
+                              fp32_encoder: bool | None = None, voice_lang: str | None = None):
+        if model != "maya2-native":
+            lang = "EN" if lang is None else lang
+            pause_ms = 600 if pause_ms is None else pause_ms
         return await media(ctx, {"type": "speech", "text": text, "voice": voice,
-                                 "lang": lang, "pause_ms": pause_ms, "seed": seed, "priority": priority,
+                                 "lang": lang, "voice_lang": voice_lang, "pause_ms": pause_ms,
+                                 "seed": seed, "priority": priority,
                                  "model": model, "voice_text": voice_text,
                                  "voice_description": voice_description, "temperature": temperature,
                                  "top_p": top_p, "top_k": top_k, "epsilon_cutoff": epsilon_cutoff, "fp32_encoder": fp32_encoder,
@@ -389,6 +398,8 @@ def _preview(raw: bytes, mime: str):
 
 async def _result(k, p, view):
     """A finished image job -> small preview images + the job (full size at outputs[].url); otherwise the job."""
+    if view.get("artifacts_expired_at") is not None:
+        return view
     if view["state"] == "succeeded" and view["kind"] == "transcription":
         for output in view.get("outputs") or []:
             if output.get("name") == "transcript.json":

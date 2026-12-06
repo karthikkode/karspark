@@ -60,7 +60,7 @@ async def principal(request: Request) -> Principal:
 
 def job_view(j: dict, eta=None, scheduling=None) -> dict:
     out = {k: j.get(k) for k in ("id", "kind", "model", "state", "priority", "priority_req", "project", "created",
-                                 "started", "finished", "run_s", "progress", "outputs", "error", "preemptions",
+                                 "started", "finished", "artifacts_expired_at", "run_s", "progress", "outputs", "error", "preemptions",
                                  "paused_by", "attempts")}
     out["object"] = "job"
     out["params"] = j.get("params")

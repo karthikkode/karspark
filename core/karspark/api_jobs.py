@@ -212,9 +212,7 @@ async def upload(request: Request, p=Depends(principal)):
 
 @router.get("/v1/files")
 async def list_files(request: Request, limit: int = 50, p=Depends(principal)):
-    k = request.app.state.k
-    rows = await k.db.all("SELECT * FROM files WHERE key_id = ? ORDER BY created DESC LIMIT ?",
-                          (p.key_id, min(limit, 500)))
+    rows = await request.app.state.k.files.list(p, limit)
     return {"object": "list", "data": [{**file_view(f), "job_id": f["job_id"], "expires": f["expires"]} for f in rows]}
 
 

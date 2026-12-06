@@ -17,6 +17,10 @@ reattaches surviving media before dispatching new work. Fish and ComfyUI stay re
 share **one media GPU execution reservation**, including utilities and family loading. ComfyUI holds
 one large family at a time. See [scheduler.md](scheduler.md).
 
+Maya 2 Native is staged as an on-demand ComfyUI family for co-resident validation. It loads inside
+that recipe's existing reservation and exits at the end of its speech chunk. See the
+[Maya recipe guide](../recipes/maya2-native/README.md).
+
 ## Automatic text transition
 
 1. The first authorised text request during content starts a **300-second grace period**. Additional

@@ -18,8 +18,19 @@ Not logged: `/health`, `/metrics`, `/ui/static`. API keys are never logged (only
 
 ## Retention
 
-`config/scheduler.yaml`: bodies 30 days (`bodies_days`), everything else 365 days (`meta_days`). An hourly
-maintenance task trims the logs and deletes expired files and job folders (per tier `retention_days`).
+`config/scheduler.yaml` keeps request and response bodies for 30 days (`bodies_days`) and request
+metadata and events for 365 days (`meta_days`). Standalone uploads expire on their own tier schedule
+(`retention_days`).
+
+Spark's user crontab runs `~/bin/cleanup-job-artifacts` every hour at minute 40. It clears inputs,
+outputs, and checkpoints from jobs that finished at least 48 hours earlier. Job records, idempotency,
+and analytics remain available. `scripts/deploy.sh --cleanup-only spark` installs the script and
+schedule while core stays live. On Spark, use `~/bin/cleanup-job-artifacts --check` for a plan or
+`~/bin/cleanup-job-artifacts --apply` to run a sweep. Scheduled results are in
+`journalctl -t karspark-job-cleanup`.
+
+With core r40, the script uses the owner-only `POST /admin/cleanup` route. The route uses the
+configured `job_artifact_days` and records an `artifact_cleanup` event with its cutoff and counts.
 
 ## Reading it
 

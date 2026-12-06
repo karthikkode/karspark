@@ -1,7 +1,8 @@
 # Planner bake-off
 
-Picks the `creative` mode's LLM (`qwen3.8-27b` vs `muse-glimmer-30b`) on the planner's real jobs, through
-karspark like any client. `bakeoff.py` is stdlib only and runs in `karspark/bench:4`.
+The October 2026 bake-off compared `qwen3.8-27b` and `muse-glimmer-30b` on real planner prompts through
+karspark. The `creative` mode and both recipes have been retired. `bakeoff.py` is stdlib only and runs
+in `karspark/bench:4`.
 
 | task | kind | auto-checked |
 |---|---|---|
@@ -16,14 +17,6 @@ Tool results are scripted, so no media job runs. Each task runs `--runs` times (
 is saved for a human read; prose quality and prompt quality are judged by reading them side by side, not by
 the auto-checks.
 
-```bash
-scripts/bakeoff.sh qwen3.8-27b            # with the 27B in `creative`
-scripts/bakeoff.sh qwen3.8-27b busy       # again while a video job runs (speed next to ComfyUI)
-# put muse-glimmer-30b:vllm-dflash in `creative` (config/modes.yaml), deploy, switch, then:
-scripts/bakeoff.sh muse-glimmer-30b
-scripts/bakeoff.sh muse-glimmer-30b busy
-```
-
 Results land in `recipes/<model>/bench/<date>-<label>/` (`summary.json`: checks passed, tool steps
 passed, median tok/s, errors; one JSON per task and run with the full output).
 
@@ -33,5 +26,5 @@ ComfyUI is busy.
 
 ## Result (2026-10-23)
 
-`qwen3.8-27b` stays in `creative`: tool steps 18/18 vs Glimmer's 12/18. Glimmer was better at prose and
+`qwen3.8-27b` won the former `creative` slot with 18/18 tool steps to Glimmer's 12/18. Glimmer was better at prose and
 faster (29 vs 24 tok/s). Numbers are in both recipe READMEs, and raw outputs are in `recipes/<model>/bench/`.

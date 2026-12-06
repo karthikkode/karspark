@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS jobs (
   enqueued     REAL NOT NULL,          -- when it last entered the queue (aging clock)
   started      REAL,
   finished     REAL,
+  artifacts_expired_at REAL,
   run_s        REAL NOT NULL DEFAULT 0,
   attempts     INTEGER NOT NULL DEFAULT 0,
   preemptions  INTEGER NOT NULL DEFAULT 0,
@@ -65,6 +66,7 @@ CREATE TABLE IF NOT EXISTS files (
   expires  REAL NOT NULL
 );
 CREATE INDEX IF NOT EXISTS files_key ON files(key_id, created);
+CREATE INDEX IF NOT EXISTS files_job ON files(job_id);
 CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL);
 """
 
@@ -91,6 +93,10 @@ class DB:
         await self.conn.execute("PRAGMA journal_mode=WAL")
         await self.conn.execute("PRAGMA synchronous=NORMAL")
         await self.conn.executescript(SCHEMA)
+        if not any(c["name"] == "artifacts_expired_at" for c in await self.all("PRAGMA table_info(jobs)")):
+            await self.conn.execute("ALTER TABLE jobs ADD COLUMN artifacts_expired_at REAL")
+        await self.conn.execute("CREATE INDEX IF NOT EXISTS jobs_artifact_expiry ON jobs(finished) "
+                                "WHERE artifacts_expired_at IS NULL AND finished IS NOT NULL")
         await self.conn.commit()
         return self
 
@@ -133,6 +139,21 @@ class DB:
             except BaseException:
                 await self.conn.rollback()
                 raise
+
+    async def record_artifact_expiry(self, job_ids: list[str], now: float) -> int:
+        args = ",".join("?" for _ in job_ids)
+        async with self.lock:
+            await self.conn.execute("BEGIN IMMEDIATE")
+            try:
+                async with self.conn.execute(f"DELETE FROM files WHERE job_id IN ({args})", job_ids) as cur:
+                    files = cur.rowcount
+                await self.conn.execute(f"UPDATE jobs SET artifacts_expired_at = ? WHERE id IN ({args})",
+                                        (now, *job_ids))
+                await self.conn.commit()
+            except BaseException:
+                await self.conn.rollback()
+                raise
+        return files
 
     async def insert(self, table, row: dict):
         cols = ", ".join(row)

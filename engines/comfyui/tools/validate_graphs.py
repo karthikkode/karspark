@@ -80,6 +80,10 @@ SPEECH_CASES = [   # (label, params, inputs, should be rejected)
     ("speech own voice", {"text": "Hello.", "lang": "en"}, {"voice": "j1/in/voice.wav"}, False),
     ("speech no text", {"text": " "}, {}, True),
     ("speech unknown voice", {"text": "Hi.", "voice": "nobody"}, {}, True),
+    ("Maya Hindi clone", {"model": "maya2-native", "text": "नमस्ते।", "voice_text": "कैसे हैं आप?"},
+     {"voice": "j1/in/voice.wav"}, False),
+    ("Maya no reference", {"model": "maya2-native", "text": "नमस्ते।", "voice_text": "कैसे हैं आप?"}, {}, True),
+    ("Maya no transcript", {"model": "maya2-native", "text": "नमस्ते।"}, {"voice": "j1/in/voice.wav"}, True),
 ]
 TRANSCRIPTION_CASES = [
     ("ASR English", {"language": "en"}, {"audio": "j1/in/audio.wav"}, False),
@@ -114,7 +118,7 @@ async def main():
             print("     ", err)
             for nid, e in node_errors.items():
                 print("     ", nid, graph[nid]["class_type"], e.get("errors"))
-    # speech is not a ComfyUI graph: check the spec the adapter hands to its IndexTTS worker
+    # Speech uses workers. Validate their specs alongside the ComfyUI graphs.
     for label, params, inputs, want_error in SPEECH_CASES:
         try:
             spec = workflows.build("speech", {**params, "seed": 1}, inputs, CTX)

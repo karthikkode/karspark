@@ -19,6 +19,21 @@ health checks passed. Machine-readable results are recorded at [validation/2026-
   separately from fake-clock tests. Scheduler event timestamps and final health are recorded below
   and in the JSON record; 39 output files from 34 successful media workloads passed ffprobe checks.
 
+## Maya 2 Native candidate (2026-12-06)
+
+ComfyUI r22 adds a per-job speech worker in the existing 50 GiB recipe. The 110 GiB total content
+budget is unchanged. The candidate keeps `content_memory_validated: false` pending a live speech
+job through core, a Maya-to-Fish handoff and a large ComfyUI-family-to-Maya handoff. Record peak
+whole-box memory, worker exit, output WAV format and the engine OOM/restart counts. Use the approved
+validation rollout in [modes.md](modes.md). A Hindi reference clip from the intended narrator is
+needed for the production listening check.
+
+Staging passed 126 core tests, the ComfyUI graph and sampler checks, five Maya CPU worker checks,
+and the existing transcription and speaker-similarity checks. The candidate image instantiated
+the converted ECAPA speaker weights on CPU. An offline asset check verified all 731 indexed tensors,
+the bundled Hindi text normalizer, and Mimi's 24 kHz configuration. Live core, Fish and ComfyUI
+stayed up during staging.
+
 ## Measurement method
 
 The box has about 121.69 GiB unified memory. A separate SSH logger samples `/proc/meminfo`

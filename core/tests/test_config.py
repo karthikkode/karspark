@@ -35,7 +35,7 @@ def test_rejects_public_port_and_unpinned_image(tmp_path):
 def test_rejects_mode_over_memory(tmp_path):
     root = _copy(tmp_path)
     p = root / "config/modes.yaml"
-    p.write_text(p.read_text().replace('"comfyui:comfy"]', '"comfyui:comfy", "qwen3.8-27b:vllm"]'))
+    p.write_text(p.read_text().replace('"comfyui:comfy"]', '"comfyui:comfy", "qwen3-0.6b:vllm"]'))
     with pytest.raises(cfgmod.ConfigError, match="limit 115"):
         cfgmod.load(root)
 

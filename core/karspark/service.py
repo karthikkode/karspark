@@ -134,8 +134,11 @@ class Service:
             if model not in k.cfg.capability_models(kind) or not k.cfg.mode_of_model(model):
                 raise JobError(f"model {model!r} can't do {kind}; use one of: {', '.join(k.cfg.capability_models(kind))}")
         params["model"] = model
-        if kind == "speech" and body.get("voice") in workflows().VOICES:   # a built-in voice, not a file
-            params["voice"], body = body["voice"], {**body, "voice": None}
+        voice = body.get("voice")
+        if (kind == "speech" and model in ("indextts-2.5", "fish-drama-3")
+                and isinstance(voice, str) and voice in workflows().VOICES):
+            # IndexTTS accepts its built-in voice names. Fish validation rejects them explicitly.
+            params["voice"], body = voice, {**body, "voice": None}
         if kind != "text" and params.get("seed") is None:
             params["seed"] = new_seed()  # fixed now, so a resumed job continues the same picture
         job_id = new_id()
