@@ -127,6 +127,14 @@ submission, including inside an atomic batch. Fish finishes the current chunk be
 there is no mid-chunk pause. References are limited to 180 seconds. Reference caching is disabled; transient CUDA allocations are
 returned after each chunk. Core frees idle ComfyUI families before Fish work and verifies headroom.
 
+### Maya 2 Native
+
+Use `model="maya2-native"` for reference-voice cloning. Supply `voice` and its verbatim
+`voice_text` plus up to 700 characters of narration per job. A clean 3–10 second reference is
+recommended. The maximum is 30 seconds. `lang` and `voice_lang` each default to Hindi (`hi`).
+The worker runs inside the content media queue and returns a 24 kHz mono WAV. The
+[recipe guide](../recipes/maya2-native/README.md) lists supported languages, sampling options and rollout status.
+
 ## 5. Controlling your jobs
 
 ```

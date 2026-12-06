@@ -109,13 +109,15 @@ async def test_tools_status_text_and_image(served):
             b"RIFF\x24\x00\x00\x00WAVEfmt " + b"\0" * 64).decode()})).content[0].text)
         speech = await s.call_tool("generate_speech", {"model": "fish-drama-3", "text": "Hello", "voice": uploaded["file_id"],
                                                         "voice_text": "Reference", "wait_s": 5})
-        assert json.loads(speech.content[-1].text)["model"] == "fish-drama-3"
+        fish = json.loads(speech.content[-1].text)
+        assert fish["model"] == "fish-drama-3" and fish["params"]["lang"] == "EN"
         designed = json.loads((await s.call_tool("generate_speech", {
             "model": "fish-drama-3", "text": "Hello", "voice_description": "young woman, warm", "wait_s": 5})).content[-1].text)
         assert designed["model"] == "fish-drama-3" and designed["params"]["voice_description"] == "young woman, warm"
         assert "voice" not in designed["params"]
         default = json.loads((await s.call_tool("generate_speech", {"text": "Hello", "wait_s": 5})).content[-1].text)
-        assert default["model"] == "indextts-2.5"
+        assert default["model"] == "indextts-2.5" and default["params"]["lang"] == "EN"
+        assert default["params"]["pause_ms"] == 600
         ev = json.loads((await s.call_tool("job_events", {"job_id": job["id"]})).content[0].text)
         assert [e["state"] for e in ev["events"]][-1] == "succeeded"
         res = await s.read_resource("karspark://status")
@@ -123,6 +125,32 @@ async def test_tools_status_text_and_image(served):
     await k.log.flush()
     tools = [r["tool"] for r in await k.log.requests(path="/mcp", limit=200)]
     assert "generate_image" in tools and "status" in tools
+
+
+async def test_maya_speech_tool_resolves_reference_and_preserves_language_defaults(served):
+    app, k = served
+    async with client(app, OWNER) as http, streamable_http_client("http://karspark/mcp", http_client=http) as (rd, wr), \
+            ClientSession(rd, wr) as s:
+        await s.initialize()
+        upload = await s.call_tool("upload_file", {"name": "voice.wav", "data_base64": "UklGRiQAAABXQVZFZm10IA=="})
+        reference = json.loads(upload.content[0].text)["file_id"]
+        args = {"model": "maya2-native", "text": "नमस्ते।", "voice": reference, "voice_text": "आज का सवाल।",
+                "wait_s": 0}
+        result = await s.call_tool("generate_speech", args)
+        assert not result.is_error, result.content
+        job = await k.jobs.get(json.loads(result.content[-1].text)["id"])
+        assert job["inputs"] == {"voice": "voice.wav"}
+        assert job["params"]["voice_text"] == args["voice_text"]
+        assert {"lang", "voice_lang", "pause_ms"}.isdisjoint(job["params"])
+
+        options = {"lang": "hi", "voice_lang": "en", "seed": 42, "temperature": 0.7, "top_p": 0.9, "top_k": 20}
+        result = await s.call_tool("generate_speech", {**args, **options})
+        assert not result.is_error, result.content
+        job = await k.jobs.get(json.loads(result.content[-1].text)["id"])
+        assert {field: job["params"][field] for field in options} == options
+
+        result = await s.call_tool("generate_speech", {**args, "voice": "narrator-male"})
+        assert result.is_error
 
 
 async def test_transcription_tool_returns_native_text_and_unreviewed_quality(served):

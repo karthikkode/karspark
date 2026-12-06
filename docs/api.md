@@ -75,6 +75,12 @@ as the voice's reference, and clone later lines from it with `voice` + `voice_te
 with a reference, `voice_text` without one, or a built-in IndexTTS voice name is a `400`.
 IndexTTS-2.5 remains the default speech model. Fish runs in content mode alongside ComfyUI.
 
+For Maya 2 Native, submit a `speech` job with `model: "maya2-native"`, `text` (1–700 characters),
+`voice` (uploaded audio file ID, up to 30 seconds) and its exact `voice_text` (1–4,000 characters).
+`lang` is the output language and `voice_lang` is the reference language. Both default to `hi`.
+The WAV is mono at 24 kHz. Pause and cancel wait for the current chunk boundary. See the
+[Maya recipe guide](../recipes/maya2-native/README.md) for supported languages and rollout status.
+
 #### Talking video (`talking_video`, model `ltx-2.5`)
 
 Generates a clip from a speech file. The mouth, jaw, face and small head movements follow the audio,

@@ -1,6 +1,6 @@
 # Engine: comfyui
 
-Image `karspark/comfyui:0.42.4-r21`, built by `scripts/build-images.sh` from the [Dockerfile](Dockerfile):
+Candidate image `karspark/comfyui:0.42.4-r22`, built by `scripts/build-images.sh` from the [Dockerfile](Dockerfile):
 
 - `python:3.12-slim` (pinned digest) + torch **2.13.0+cu130**, torchvision 0.28.0, torchaudio 2.11.0,
   comfy-kitchen 0.2.39 (built 2026-10-22, 6.9 GB; full set in `/opt/pip-freeze.txt` inside the image)
@@ -55,6 +55,10 @@ Image `karspark/comfyui:0.42.4-r21`, built by `scripts/build-images.sh` from the
   ruamel.yaml, joblib, soundfile) over the image's torch. Only model classes are imported; weights are the converted
   `embedding_model.safetensors`, strictly loaded. The adapter starts the worker for one job and awaits its exit
   before publishing the job's state. `scripts/validate-speaker.sh` checks SpeechBrain parity, decoding and lifecycle on CPU.
+- `maya/worker.py` (r22): Maya 2 Native reference-voice cloning in `/opt/maya/venv`. Uses one generation
+  slot, loads Mimi and converted ECAPA weights from read-only model paths, and checks 16 GiB available
+  whole-box memory before loading. The adapter awaits process exit at each job boundary. See
+  [pins, license and usage](../../recipes/maya2-native/README.md).
 
 **Changing `adapter/` or `extra_model_paths.yaml` means a new image:** bump the `-rN` suffix in
 `scripts/build-images.sh` and `recipes/comfyui/comfy.yaml`, since the build skips tags that already exist.

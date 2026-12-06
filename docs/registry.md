@@ -80,6 +80,22 @@ Every media workload shares one GPU reservation. Core frees the idle ComfyUI fam
 inference and waits for 60 GiB available whole-box memory; Fish releases transient allocations between
 chunks. A failed eviction or uncertain backend stop blocks further media execution.
 
+## Maya 2 Native (staged candidate)
+
+Reference-voice cloning for Hindi narration. The Apache-2.0 Maya checkpoint is pinned to
+`maya-research/maya2-native@76aedafc325fb72413569a0e15121d58ea2ac312`. The worker also uses
+`kyutai/mimi@89091b3e466eb6a9d11e537bf26b144f194978f7` (CC BY 4.0) and the installed
+`speechbrain/spkrec-ecapa-voxceleb@0f99f2d0ebe89ac095bcc5903c4dd8f72b367286`. The publisher
+reports a 9.2 GB GPU allocator peak at one slot, plus the CUDA context. Spark measurements are pending.
+ComfyUI r22 and core r41 were built for staging. The worker uses the existing 50 GiB ComfyUI recipe
+in content mode. The [recipe guide](../recipes/maya2-native/README.md) describes the cloning contract.
+The Maya and Mimi fetches completed on 2026-12-06. Both Maya shards, its tokenizer, and the Mimi
+weights matched the upstream SHA-256 values.
+
+The live Spark uses Fish r21 and core r39 from the Fish batch worktree. Combine that source with
+the Maya changes before rollout so the current Fish recipe and its batch scheduler carry forward.
+Build the combined core with a new image revision because r41 was built from main.
+
 ## Speaker similarity addition (2026-11-27, deployed)
 
 `speaker_similarity` (core r38, ComfyUI r21) checks voice-clone takes against a reference voice with
@@ -204,6 +220,8 @@ three directories below. The shared `vllm-salient` image also serves the retaine
 | `Comfy-Org/Qwen-Image_ComfyUI@1f12b17b` (Qwen2.5-VL 7B fp8_scaled TE only) | `~/models/image/qwen-image-te` | 9.4 GB | `qwen-image-layered` |
 | `Comfy-Org/SeedVR2@df488797` (7B fp16, 7B sharp int8, 3B fp16, VAE) | `~/models/image/seedvr2` | 32.1 GB | `seedvr2-*` |
 | `IndexTeam/IndexTTS-2.5@c39ce5ba` (no emotion-text model) | `~/models/audio/indextts-2.5` | 4.3 GB | `indextts-2.5` |
+| `maya-research/maya2-native@76aedafc` (Apache-2.0) | `~/models/audio/maya2-native` | 5.02 GB selected files | staged, `maya2-native` ComfyUI worker |
+| `kyutai/mimi@89091b3e` (CC BY 4.0) | `~/models/audio/mimi` | 0.385 GB | staged, Maya's audio codec |
 | `facebook/w2v-bert-2.0@da985ba0` (safetensors only) | `~/models/audio/w2v-bert-2.0` | 2.3 GB | `indextts-2.5` |
 | `ai4bharat/IndicF5@fb652a96` (gated, MIT on the card; DiT + bundled Vocos weights in `model.safetensors`) | `~/models/audio/indicf5` | 1.4 GB | shelved (2026-11-22, Telugu trial; no recipe). Best local Telugu clone heard: ElevenLabs-voice clone ~0% CER, CAM++ 0.956 |
 | `charactr/vocos-mel-24khz@0feb3fdd` (`config.yaml` only; the pickle was checked tensor-for-tensor identical to IndicF5's bundled vocoder, then deleted) | `~/models/audio/vocos-mel-24khz` | 4 KB | shelved with IndicF5 and SPRING_F5 (2026-11-22) |
