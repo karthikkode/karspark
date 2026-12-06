@@ -75,39 +75,34 @@ class Resources:
 
 
 class ArtifactCleanup:
-    """One sweep at a time, whether started by maintenance or by the owner."""
+    """Serialize job artifact sweeps triggered through the owner endpoint."""
 
     def __init__(self, k):
         self.k = k
         self.lock = asyncio.Lock()
 
-    async def run(self, trigger: str) -> dict:
+    async def run(self) -> dict:
         k = self.k
         async with self.lock:
             now = k.clock()
             cutoff = now - k.cfg.sched.job_artifact_days * 86400
             counts = await k.jobs.expire_artifacts(cutoff, now)
-            counts["uploads_expired"] = 0
+            k.log.scheduler_event("artifact_cleanup", cutoff=cutoff, **counts)
+            return {"cutoff": cutoff, **counts}
+
+
+async def maintenance(k, every_s=3600):
+    """Expire standalone uploads and trim analytics according to their retention policies."""
+    await asyncio.sleep(60)
+    while True:
+        try:
             for upload in await k.files.expired_uploads():
                 try:
                     await k.files.delete(upload)
                 except OSError:
                     log.exception("Could not remove expired upload %s", upload["id"])
-                    counts["errors"] += 1
-                else:
-                    counts["uploads_expired"] += 1
-            k.log.scheduler_event("artifact_cleanup", trigger=trigger, cutoff=cutoff, **counts)
-            return {"cutoff": cutoff, **counts}
-
-
-async def maintenance(k, every_s=3600):
-    """Expire artifacts and trim analytics according to their respective retention policies."""
-    await asyncio.sleep(60)
-    while True:
-        try:
-            await k.artifact_cleanup.run("scheduled")
         except Exception:
-            log.exception("Artifact cleanup failed")
+            log.exception("Upload cleanup failed")
         try:
             await k.log.cleanup(k.cfg.sched.bodies_days, k.cfg.sched.meta_days)
         except Exception:

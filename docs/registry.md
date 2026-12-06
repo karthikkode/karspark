@@ -17,11 +17,11 @@ and tested limits.
 | content (default) | fish-drama-3:speech + comfyui:comfy | 60 + 50 = 110 GiB |
 | text | qwen3.8-flash:hibana-nvfp4-abliterated | 115 GiB |
 
-Core **r40** is prepared for deployment. It expires files from finished jobs after 48 hours in its
-hourly maintenance loop and preserves job records and analytics. The initial pass on the live core
-removed 14,103 job folders and 23,486 output file records on 2026-12-06. Until r40 is deployed,
-[`scripts/cleanup-job-artifacts.py`](../scripts/cleanup-job-artifacts.py) can sweep the running service
-without a restart. See [retention](logging.md#retention).
+The first job artifact sweep on 2026-12-06 removed 14,103 job folders and 23,486 output file records.
+Spark's user crontab runs [`cleanup-job-artifacts`](../spark-bin/cleanup-job-artifacts) every hour at
+minute 40. It uses a 48-hour cutoff and preserves job records and analytics. Core **r40** is prepared
+for deployment and provides the owner cleanup route the same script will use. See
+[retention](logging.md#retention).
 
 The experimental `qwen3.8-flash:hibana-fast` recipe (110 GiB admission budget, four slots)
 completed a sequential comparison against Salient. It uses a separate RadixArk checkpoint and

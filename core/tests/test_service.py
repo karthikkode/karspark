@@ -521,19 +521,20 @@ async def test_cleanup_expires_finished_job_files_and_preserves_job_history(env)
     cleaned = await env.c.post("/admin/cleanup", headers=env.owner)
     assert cleaned.status_code == 200
     assert cleaned.json() == {"cutoff": cutoff, "jobs_expired": 1, "job_folders_removed": 1,
-                              "output_files_expired": 1, "uploads_expired": 1, "errors": 0}
+                              "output_files_expired": 1, "errors": 0}
     assert not k.jobs.dir(old["id"]).exists()
     assert (k.jobs.dir(paused["id"]) / "in" / "reference.png").read_bytes() == png
     assert k.jobs.dir(recent["id"]).is_dir()
     assert k.files.path(standalone).is_file()
-    assert not k.files.path(expired_upload).exists()
+    assert k.files.path(expired_upload).is_file()
+    assert [upload["id"] for upload in await k.files.expired_uploads()] == [expired_upload["id"]]
 
     history = (await env.c.get(f"/v1/jobs/{old['id']}", headers=env.owner)).json()
     assert history["state"] == "succeeded" and history["artifacts_expired_at"] == env.clock()
     assert history["outputs"][0]["file_id"] == output["id"]
     assert (await k.jobs.by_idem(owner, "old-job"))["id"] == old["id"]
     assert (await env.c.get(f"/v1/files/{output['id']}/content", headers=env.owner)).status_code == 404
-    assert (await k.artifact_cleanup.run("scheduled"))["jobs_expired"] == 0
+    assert (await k.artifact_cleanup.run())["jobs_expired"] == 0
     await k.log.flush()
     sweeps = [row for row in await k.log.scheduler_events() if row["kind"] == "artifact_cleanup"]
-    assert [row["data"]["trigger"] for row in sweeps] == ["scheduled", "manual"]
+    assert [row["data"]["jobs_expired"] for row in sweeps] == [0, 1]

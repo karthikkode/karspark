@@ -97,7 +97,7 @@ async def log_scheduler(request: Request, since: float = 0, limit: int = 100, p=
 async def cleanup_artifacts(request: Request, p=Depends(admin)):
     if not p.is_owner:
         raise HTTPException(403, "owner only")
-    return await request.app.state.k.artifact_cleanup.run("manual")
+    return await request.app.state.k.artifact_cleanup.run()
 
 
 @router.post("/admin/engines/{recipe_id}/restart")

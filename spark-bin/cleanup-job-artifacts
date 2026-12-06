@@ -1,9 +1,20 @@
-#!/usr/bin/env python3
-"""Sweep finished job artifacts on a live core that predates native cleanup.
+#!/usr/bin/env bash
+# Run on Spark. The sweep runs in a short-lived container using the live core's image.
+set -euo pipefail
+case ${1:---check} in
+  --check) mode=check; mount=ro ;;
+  --apply) mode=apply; mount=rw ;;
+  --scheduled)
+    # Preserve the sweep's failure status through logger.
+    "$0" --apply 2>&1 | logger -t karspark-job-cleanup
+    exit
+    ;;
+  *) echo "usage: $0 [--check|--apply|--scheduled]" >&2; exit 2 ;;
+esac
 
-The default is a read-only plan. --apply uses the owner file API, then removes
-finished job folders in a CPU-only container with no Docker socket or DB writes.
-"""
+docker_cli=(docker --host unix:///var/run/docker.sock)
+image=$("${docker_cli[@]}" container inspect --format '{{.Image}}' karspark-core)
+source_code=$(cat <<'PYTHON'
 import collections
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -13,41 +24,14 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import re
-import shlex
 import shutil
 import sqlite3
-import subprocess
 import sys
 import threading
 import time
 
 
-def launch(apply):
-    mode = "apply" if apply else "check"
-    mount = "rw" if apply else "ro"
-    source = "exec(" + repr(Path(__file__).read_text()) + ")"
-    command = (
-        "set -euo pipefail; "
-        "image=$(docker --host unix:///var/run/docker.sock container inspect --format '{{.Image}}' karspark-core); "
-        "sed -n 's/^KARSPARK_API_KEY=//p' \"$HOME/core/env\" | "
-        "docker --host unix:///var/run/docker.sock run --rm --pull never --read-only "
-        "--cap-drop ALL --security-opt no-new-privileges --network host --cpus 1 --memory 256m "
-        "--name karspark-artifact-cleanup-once -i -v \"$HOME/data:/data:ro\" "
-        f'-v "$HOME/data/jobs:/jobs:{mount}" --entrypoint python "$image" '
-        + shlex.join(["-B", "-c", source, "--remote", mode])
-    )
-    return subprocess.run(
-        ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", "spark", command],
-        check=False,
-    ).returncode
-
-
-if __name__ == "__main__" and sys.argv[1:] in ([], ["--apply"]):
-    sys.exit(launch(sys.argv[1:] == ["--apply"]))
-if len(sys.argv) != 3 or sys.argv[1] != "--remote" or sys.argv[2] not in ("check", "apply"):
-    raise SystemExit("Usage: scripts/cleanup-job-artifacts.py [--apply]")
-
-APPLY = sys.argv[2] == "apply"
+APPLY = sys.argv[1] == "apply"
 JOBS = Path("/jobs")
 OWNER_KEY = sys.stdin.readline().strip()
 if not OWNER_KEY:
@@ -55,10 +39,10 @@ if not OWNER_KEY:
 local = threading.local()
 
 
-def call(method, path):
+def call(method, path, timeout=12):
     conn = getattr(local, "conn", None)
     if conn is None:
-        conn = local.conn = HTTPConnection("127.0.0.1", 8080, timeout=12)
+        conn = local.conn = HTTPConnection("127.0.0.1", 8080, timeout=timeout)
     conn.request(method, path, headers={"Authorization": "Bearer " + OWNER_KEY})
     response = conn.getresponse()
     return response.status, response.read()
@@ -70,8 +54,17 @@ if status != 200 or json.loads(response).get("you", {}).get("tier") != "owner":
 
 status, _ = call("GET", "/admin/cleanup")
 if status == 405:
-    print(json.dumps({"native_cleanup": True}), flush=True)
-    sys.exit(0)
+    if not APPLY:
+        print(json.dumps({"native_cleanup": True}), flush=True)
+        sys.exit(0)
+    local.conn.close()
+    local.conn = None
+    status, response = call("POST", "/admin/cleanup", timeout=600)
+    if status != 200:
+        raise SystemExit(f"Core cleanup failed: HTTP {status}")
+    result = json.loads(response)
+    print(json.dumps({"result": result}), flush=True)
+    sys.exit(1 if result["errors"] else 0)
 if status != 404:
     raise SystemExit(f"Could not verify the live cleanup route: HTTP {status}")
 
@@ -164,3 +157,10 @@ totals["free_bytes_delta"] = (available_after.f_bavail * available_after.f_frsiz
                               - available_before.f_bavail * available_before.f_frsize)
 print(json.dumps({"result": totals}), flush=True)
 sys.exit(1 if totals["errors"] else 0)
+PYTHON
+)
+sed -n 's/^KARSPARK_API_KEY=//p' "$HOME/core/env" |
+  "${docker_cli[@]}" run --rm --pull never --read-only --cap-drop ALL \
+    --security-opt no-new-privileges --network host --cpus 1 --memory 256m \
+    --name karspark-artifact-cleanup-once -i -v "$HOME/data:/data:ro" \
+    -v "$HOME/data/jobs:/jobs:$mount" --entrypoint python "$image" -B -c "$source_code" "$mode"

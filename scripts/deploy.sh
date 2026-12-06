@@ -5,6 +5,8 @@
 # engine whose recipe changed, which reloads.
 #
 #   scripts/deploy.sh [--cutover] [--validate-content] [--config-root DIR] [ssh-host]
+#   scripts/deploy.sh --cleanup-only [ssh-host]
+# --cleanup-only: install the cleanup helper and cron entry without changing core or the engines.
 # --config-root: validate and install a staged config/ and recipes/ tree for an idle trial.
 # --validate-content: deploy the unmeasured candidate specifically for approved co-resident validation.
 # Normal deployment refuses a content profile not yet marked memory-validated in config/modes.yaml.
@@ -16,18 +18,44 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 CONFIG_ROOT="$ROOT"
 CUTOVER=0
 VALIDATE_CONTENT=0
+CLEANUP_ONLY=0
 while [[ "${1:-}" == --* ]]; do
   case "$1" in
     --cutover) CUTOVER=1 ;;
     --validate-content) VALIDATE_CONTENT=1 ;;
+    --cleanup-only) CLEANUP_ONLY=1 ;;
     --config-root) CONFIG_ROOT="$(cd "${2:?--config-root needs a directory}" && pwd)"; shift ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
   shift
 done
 HOST="${1:-spark}"
+if (( CLEANUP_ONLY )) && { (( CUTOVER || VALIDATE_CONTENT )) || [[ "$CONFIG_ROOT" != "$ROOT" ]]; }; then
+  echo "--cleanup-only cannot be combined with a core deployment option" >&2
+  exit 2
+fi
 IMAGE="$(sed -n 's/^.*\(karspark\/core:[^ ]*\).*$/\1/p' "$ROOT/core/karspark-core.service" | head -1)"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+
+install_cleanup_schedule() {
+  echo "== hourly Spark cleanup"
+  ssh "$HOST" 'set -eu; systemctl is-active --quiet cron; mkdir -p "$HOME/bin";
+    tmp=$(mktemp "$HOME/bin/.cleanup-job-artifacts.XXXXXX"); trap '\''rm -f "$tmp"'\'' EXIT;
+    cat > "$tmp"; bash -n "$tmp"; chmod 755 "$tmp";
+    mv -f -- "$tmp" "$HOME/bin/cleanup-job-artifacts"' < "$ROOT/spark-bin/cleanup-job-artifacts"
+  if (( CLEANUP_ONLY )); then
+    ssh "$HOST" 'env -i HOME="$HOME" PATH=/usr/bin:/bin "$HOME/bin/cleanup-job-artifacts" --check'
+  fi
+  ssh "$HOST" 'set -euo pipefail; export LC_ALL=C;
+    if ! current=$(crontab -l 2>&1); then
+      case "$current" in "no crontab for "*) current= ;; *) echo "$current" >&2; exit 1 ;; esac;
+    fi;
+    entry='\''40 * * * * "$HOME/bin/cleanup-job-artifacts" --scheduled # karspark-job-cleanup'\'';
+    next=$( { if [ -n "$current" ]; then printf "%s\n" "$current" | sed '\''/ # karspark-job-cleanup$/d'\''; fi;
+      printf "%s\n" "$entry"; } );
+    if [ "$current" != "$next" ]; then printf "%s\n" "$next" | crontab -; fi;
+    crontab -l | grep -Fx -- "$entry"'
+}
 
 echo "== validate config"
 (cd "$ROOT/core" && uv run --quiet python -m karspark.config "$CONFIG_ROOT")
@@ -45,6 +73,11 @@ echo "== core tests"
 (cd "$ROOT/core" && uv run --frozen pytest)
 echo "== ComfyUI graph validation (CPU only, no Docker socket)"
 "$ROOT/scripts/validate-comfy-graphs.sh" "$HOST"
+
+if (( CLEANUP_ONLY )); then
+  install_cleanup_schedule
+  exit 0
+fi
 
 if ssh "$HOST" 'systemctl --user is-active --quiet karspark-gateway' && (( ! CUTOVER )); then
   echo "the llama-swap gateway is still running. Stopping it unloads its models (Flash-Next reloads, ~6 min)." >&2
@@ -64,8 +97,9 @@ echo "== speaker-similarity parity and lifecycle validation (CPU only, no weight
 "$ROOT/scripts/validate-speaker.sh" "$HOST"
 
 echo "== helpers -> ~/bin"
-scp -q "$ROOT"/spark-bin/* "$HOST:bin/"
-ssh "$HOST" 'chmod +x ~/bin/*'
+scp -q "$ROOT/spark-bin/spark-status" "$HOST:bin/spark-status"
+ssh "$HOST" 'chmod +x ~/bin/spark-status'
+install_cleanup_schedule
 
 echo "== engine files -> ~/engines/<engine>/"
 for d in "$ROOT"/engines/*/spark; do
