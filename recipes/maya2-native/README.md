@@ -37,6 +37,7 @@ Pausing or cancelling waits for the current chunk boundary. Resume can reuse a c
 
 Maya uses a dedicated family in the shared media queue. The worker requires 16 GiB of available
 Spark memory before loading and exits at job completion. The publisher measured a 9.2 GB single-slot
-GPU allocator loading peak plus CUDA context on its test hardware. Spark runtime and Hindi clone
-quality still require validation after an approved rollout. See [release evidence](../../docs/content-validation.md)
-and [the registry](../../docs/registry.md#maya-2-native-staged-candidate).
+GPU allocator loading peak plus CUDA context on its test hardware. The first Spark clone took
+37.14 active seconds and peaked at 71.24 GiB whole-box use with Fish resident. See the
+[release evidence](../../docs/content-validation.md#maya-2-native-candidate-2026-12-06) for pending
+handoff checks and the [registry](../../docs/registry.md#maya-2-native-live-validation) for model pins.

@@ -22,17 +22,23 @@ health checks passed. Machine-readable results are recorded at [validation/2026-
 ## Maya 2 Native candidate (2026-12-06)
 
 ComfyUI r22 adds a per-job speech worker in the existing 50 GiB recipe. The 110 GiB total content
-budget is unchanged. The candidate keeps `content_memory_validated: false` pending a live speech
-job through core, a Maya-to-Fish handoff and a large ComfyUI-family-to-Maya handoff. Record peak
-whole-box memory, worker exit, output WAV format and the engine OOM/restart counts. Use the approved
-validation rollout in [modes.md](modes.md). A Hindi reference clip from the intended narrator is
-needed for the production listening check.
+budget is unchanged. The candidate keeps `content_memory_validated: false` pending a Maya-to-Fish
+handoff and a large ComfyUI-family-to-Maya handoff. Use the approved validation rollout in
+[modes.md](modes.md).
 
 Staging passed 126 core tests, the ComfyUI graph and sampler checks, five Maya CPU worker checks,
 and the existing transcription and speaker-similarity checks. The candidate image instantiated
 the converted ECAPA speaker weights on CPU. An offline asset check verified all 731 indexed tensors,
 the bundled Hindi text normalizer, and Mimi's 24 kHz configuration. Live core, Fish and ComfyUI
 stayed up during staging.
+
+The approved idle rollout passed 130 core tests and the Fish r21 batch adapter checks alongside the
+ComfyUI suite. Core r42 adopted Fish r21 and reloaded ComfyUI to r22. From a 7.30 s Hindi reference,
+a 228-character Hindi-English sample finished on its first attempt in 37.14 active seconds and
+returned 17.76 s of 24 kHz mono PCM16. The one-second sampler measured 71.24 GiB whole-box peak,
+from 56.84 GiB to 57.37 GiB by the final poll, and an 85.5 °C ACPI peak. The worker exited and all
+three containers showed zero Docker restarts and no OOM flag. Pronunciation and narrator similarity
+are assessed by listening.
 
 ## Measurement method
 
