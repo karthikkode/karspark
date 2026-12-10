@@ -187,12 +187,11 @@ class Karspark:
         return self.submit("layers", image=image, layers=layers, prompt=prompt, **kw)
 
     def speech(self, text: str, *, model: str | None = None, voice: Input | None = None,
-               voice_text: str | None = None, voice_description: str | None = None,
-               voice_lang: str | None = None, **kw) -> "Job":
-        """IndexTTS narrates by default. Fish can clone a reference or design a voice.
-        Maya needs a reference and its exact voice_text and defaults both languages to Hindi."""
+               voice_text: str | None = None, voice_description: str | None = None, **kw) -> "Job":
+        """IndexTTS by default (narrator-male unless voice is given). Fish (model='fish-drama-3') clones a
+        reference voice given its exact voice_text, or without voice designs one from voice_description."""
         return self.submit("speech", text=text, model=model, voice=voice, voice_text=voice_text,
-                           voice_description=voice_description, voice_lang=voice_lang, **kw)
+                           voice_description=voice_description, **kw)
 
     def transcribe(self, audio: Input, *, language: str, **kw) -> "Job":
         """English (en) or Telugu/mixed English (te); native-script transcript.txt and transcript.json."""

@@ -135,8 +135,7 @@ class Service:
                 raise JobError(f"model {model!r} can't do {kind}; use one of: {', '.join(k.cfg.capability_models(kind))}")
         params["model"] = model
         voice = body.get("voice")
-        if (kind == "speech" and model in ("indextts-2.5", "fish-drama-3")
-                and isinstance(voice, str) and voice in workflows().VOICES):
+        if kind == "speech" and isinstance(voice, str) and voice in workflows().VOICES:
             # IndexTTS accepts its built-in voice names. Fish validation rejects them explicitly.
             params["voice"], body = voice, {**body, "voice": None}
         if kind != "text" and params.get("seed") is None:

@@ -1,12 +1,12 @@
 # comfyui (images, layers, video, speech, transcription, speaker similarity)
 
-One container, `karspark/comfyui:0.42.4-r21` ([engine](../../engines/comfyui/README.md)), serves every
+One container, `karspark/comfyui:0.42.4-r24` ([engine](../../engines/comfyui/README.md)), serves every
 diffusion model. Weights are read-only from `~/models` via `extra_model_paths.yaml`. The graphs live in
 [workflows.py](../../engines/comfyui/adapter/workflows.py). Each one is the official ComfyUI template
 for that model, flattened, and checked with `scripts/validate-comfy-graphs.sh`.
 
-Status: r17 adds an on-demand English/Telugu ASR worker beside the existing content families. It retains
-r16's completed-step thermal checkpoints. Core r33 serializes all media
+Status: r24 adds Hindi ASR to the on-demand English/Telugu worker introduced in r17. The adapter
+retains r16's completed-step thermal checkpoints. Core r33 serializes all media
 preparation/inference and frees idle ComfyUI weights before Fish allocation. The recipe declares a
 **50 GiB admission budget/cap**. Live results and limits are in
 [content-validation.md](../../docs/content-validation.md); the older r15 timings below are historical.
@@ -21,7 +21,7 @@ r21 adds a per-job ECAPA-TDNN speaker-similarity worker (no family, no new budge
 
 | model (`"model"`) | what | weights | revision |
 |---|---|---|---|
-| `indic-transcribe-core` | English or Telugu/mixed recorded audio to raw native-script text/JSON; on-demand worker, not a graph | `bodhan-ai/indic-transcribe-core` → `~/models/audio/indic-transcribe-core` | `e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537` |
+| `indic-transcribe-core` | English, Telugu/mixed or Hindi/mixed recorded audio to raw native-script text/JSON; on-demand worker, not a graph | `bodhan-ai/indic-transcribe-core` → `~/models/audio/indic-transcribe-core` | `e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537` |
 | `ecapa-voxceleb` | speaker similarity: cosine of ECAPA-TDNN speaker embeddings, reference vs. each take, whole take and ~3 s windows; per-job worker, not a graph | `speechbrain/spkrec-ecapa-voxceleb` → `~/models/audio/ecapa-voxceleb` | `0f99f2d0ebe89ac095bcc5903c4dd8f72b367286` |
 | `flux2-dev` | FLUX.2 [dev] NVFP4 (pure). Default: Turbo LoRA v2 at 12 steps. Up to 6 reference images for character consistency | `black-forest-labs/FLUX.2-dev-NVFP4` → `~/models/image/flux2-dev-nvfp4`; Mistral-3 FP4 TE, Turbo LoRA, VAE from `Comfy-Org/flux2-dev` → `~/models/image/flux2-dev-comfy` | `142b87e7`, `ed33133c` |
 | `flux3-klein` | FLUX 3 Image Klein, 5.6B distilled, NVFP4, 16 steps, CFG 1. Up to 6 reference images (`ReferenceMultiLatent`). ~3.5x faster than `flux2-dev` with the same character identity; line art a little softer. It copies a reference into every shot, so pass the sheet only to shots that show the character. Prompts with "painterly", "watercolor" or "texture" come out blotchy and grainy; ask for "smooth flat cel colours, crisp line art, no grain" | `black-forest-labs/flux-3-image-klein-comfy` → `~/models/image/flux3-klein-comfy` (NVFP4 diffusion model, `qwen3vl_4b` int8 TE); VAE from `flux2-dev` | `feef60b0` |
@@ -35,7 +35,6 @@ r21 adds a per-job ECAPA-TDNN speaker-similarity worker (no family, no new budge
 | `lama` (`inpaint`) | LaMa big-lama through spandrel (`KarsparkInpaint`). Fills small and medium holes well; a large hole comes out as a soft smear | `fashn-ai/LaMa` `big-lama.pt` (TorchScript of the official Apache-2.0 weights) → `scripts/convert-weights.sh` → `~/models/image/lama/big-lama.safetensors` | `da55aaf9` |
 | character LoRAs | for `flux2-dev` | `~/models/image/loras/<name>.safetensors` | ours |
 | `indextts-2.5` | IndexTTS-2.5 zero-shot TTS (bf16): text → narration WAV in a cloned voice. Not a ComfyUI graph: the adapter runs it in a worker process with its own venv, and `/v1/free` stops it like any family swap | `IndexTeam/IndexTTS-2.5` → `~/models/audio/indextts-2.5` (no `qwen0.6bemo4-merge`: emotion-from-text is off); `facebook/w2v-bert-2.0` → `~/models/audio/w2v-bert-2.0`; `funasr/campplus` → `~/models/audio/campplus`; `nvidia/bigvgan_v2_22khz_80band_256x` (generator only) → `~/models/audio/bigvgan-v2-22khz` | `c39ce5ba`, `da985ba0`, `e4b6ede7`, `633ff708` |
-| `maya2-native` | Maya 2 Native reference-conditioned narration, 24 kHz mono WAV. Hindi by default. The adapter starts and stops the worker per job | `~/models/audio/maya2-native`, `~/models/audio/mimi`, `~/models/audio/ecapa-voxceleb` | [Maya 2 Native pins and validation](../maya2-native/README.md) |
 | voice `narrator-male` | the built-in narrator: `examples/voice_05.wav` of the `IndexTeam/IndexTTS-2-Demo` space (a calm male storyteller, Chinese speaker, 8.4 s; original sha256 `eefb7f4a…`), made mono and turned down 7 dB (`ffmpeg -ac 1 -af volume=-7dB`): the original peaks at 0 dBFS and IndexTTS copies its loudness, which clipped (274 full-scale samples in 10 s, now 17) | `~/models/audio/indextts-voices/narrator-male.wav` (sha256 `e6ec91e4…`) | space `b01840e8` |
 
 ## Job parameters (served by karspark-core from phase 2: `/v1/jobs`, MCP)
@@ -87,7 +86,7 @@ loaded next to the diffusion models, so they never cost a family swap.
 {"type": "inpaint", "image": "<file_id>", "mask": "<file_id>", "grow": 16}   // mask: white = fill
 ```
 
-**Speech** (`speech`): IndexTTS narration returns a 22.05 kHz mono WAV by default. Explicit `maya2-native` returns a 24 kHz mono WAV from a reference voice. Fish runs in a separate speech recipe. Video is silent by default or carries SFX when requested; mux narration separately.
+**Speech** (`speech`): IndexTTS narration returns a 22.05 kHz mono WAV by default. Fish runs in a separate speech recipe. Video is silent by default or carries SFX when requested; mux narration separately.
 
 ```jsonc
 {"text": "Paragraph one.\n\nParagraph two.", "voice": "narrator-male", "lang": "EN", "pause_ms": 600, "seed": 7}

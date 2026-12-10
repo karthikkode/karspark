@@ -1,6 +1,6 @@
 # Two active modes. See docs/modes.md. Combined content memory validation is a release gate.
 default_mode: content
-content_memory_validated: false  # Await co-resident validation with the Maya 2 Native worker.
+content_memory_validated: false  # Fish r21 + ComfyUI r24 (Hindi ASR, Maya removed) await a fresh co-resident validation.
 transcription_validated: true  # industry-sample validation for user trial; outputs remain unreviewed
 text_grace_s: 300           # first waiting text request starts this countdown; media continues meanwhile
 text_hold_s: 1800           # after the last text request finishes, return to content

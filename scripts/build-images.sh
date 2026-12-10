@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build the deployment images on the Spark from this repo (skips ones already present).
-#   scripts/build-images.sh [--force] [--fish-batch | --maya2-native | --hibana | --hibana-nvfp4 | --hibana-nvfp4-abliterated | --hibana-nvfp4-cache | --hibana-deps | --vllm-looped] [ssh-host]
+#   scripts/build-images.sh [--force] [--fish-batch | --hibana | --hibana-nvfp4 | --hibana-nvfp4-abliterated | --hibana-nvfp4-cache | --hibana-deps | --vllm-looped] [ssh-host]
 # The image switches select one image or fill its dependency cache.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -10,7 +10,6 @@ while [[ "${1:-}" == --* ]]; do
   case "$1" in
     --force) FORCE=1 ;;
     --fish-batch) BUILD_SELECTION=fish-batch ;;
-    --maya2-native) BUILD_SELECTION=maya2-native ;;
     --hibana) BUILD_SELECTION=w3 ;;
     --hibana-nvfp4) BUILD_SELECTION=nvfp4 ;;
     --hibana-nvfp4-abliterated) BUILD_SELECTION=nvfp4-abliterated ;;
@@ -65,19 +64,6 @@ prefetch_indic_asr() {
   for f in Bodhan_AI_Open_Model_License.md indic-open-license.md README.md HF_REVISION; do
     scp -q "$HOST:models/audio/indic-transcribe-core/$f" "$dir/$f"
   done
-}
-
-prefetch_comfy_workers() {
-  prefetch_indic_asr
-  local archive="$ROOT/engines/comfyui/.dl/maya2-native.tar.gz"
-  local sha=c6b376868e268551d065c4206193e96257bef4a1
-  local digest=187a293063506e5573136c3ac7b42ee7433c84874bfff3f348a499c67b7e3f0a
-  if [[ ! -s "$archive" ]]; then
-    curl --retry 2 -fsSL -o "$archive.part" "https://codeload.github.com/MayaResearch/maya2-native/tar.gz/$sha"
-    printf '%s  %s\n' "$digest" "$archive.part" | sha256sum --status --check
-    mv "$archive.part" "$archive"
-  fi
-  printf '%s  %s\n' "$digest" "$archive" | sha256sum --check
 }
 
 prefetch_fish_drama3() {
@@ -158,8 +144,8 @@ PINS
 # tag | build context | prefetch fn | build args | optional build target
 HIBANA_NVFP4_BUILD="$HIBANA_NVFP4_TAG|engines/hibana|prefetch_hibana||hibana-nvfp4"
 HIBANA_ABLITERATED_BUILD="karspark/hibana-nvfp4-abliterated:1.4.0-r4|engines/hibana-abliterated|stage_hibana_abliterated||"
-CORE_BUILD="karspark/core:0.1.0-r42|core|prefetch_core|"
-COMFY_BUILD="karspark/comfyui:0.42.4-r22|engines/comfyui|prefetch_comfy_workers|"
+CORE_BUILD="karspark/core:0.1.0-r44|core|prefetch_core|"
+COMFY_BUILD="karspark/comfyui:0.42.4-r24|engines/comfyui|prefetch_indic_asr|"
 FISH_BUILD="karspark/fish-drama-3:3.0.0-r21|engines/fish-drama-3|prefetch_fish_drama3|"
 IMAGES=(
   "karspark/hf-cli:2.2.0-xet1.7.0|engines/hf-cli||"
@@ -173,7 +159,6 @@ IMAGES=(
 )
 case "$BUILD_SELECTION" in
   fish-batch) IMAGES=("$CORE_BUILD" "$FISH_BUILD") ;;
-  maya2-native) IMAGES=("$COMFY_BUILD" "$CORE_BUILD") ;;
   w3|deps) IMAGES=("karspark/hibana:1.4.0-r3|engines/hibana|prefetch_hibana|") ;;
   nvfp4|nvfp4-cache) IMAGES=("$HIBANA_NVFP4_BUILD") ;;
   nvfp4-abliterated) IMAGES=("$HIBANA_ABLITERATED_BUILD") ;;

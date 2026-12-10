@@ -210,7 +210,7 @@ history at commit `f64547d`.
 ## TTS
 
 - IndexTTS-2 holds a narrator's timbre while varying emotion (needed 4 aarch64 patches). VoxCPM2 was the best
-  voice designer. Fish S2 sounded flat (cloning carries prosody and timbre together). MOSS, Maya1 and
+  voice designer. Fish S2 sounded flat (cloning carries prosody and timbre together). MOSS and
   Qwen3-TTS were tried and not chosen.
 - **Telugu TTS is not solved locally (2026-11-22, shelved).** IndicF5 (ElevenLabs-voice clone, ~0% CER) was the
   best heard but not ElevenLabs quality. SPRING_F5 sounded choppy until EMA weights were used and ZWNJ stripped

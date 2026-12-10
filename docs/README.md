@@ -9,8 +9,7 @@ Start with the row for what you're doing.
 | [agents.md](agents.md) | **you are an agent calling karspark**: the rules for getting results fast, what each mode does to your request, costs, patterns, error handling, a snippet for your project's CLAUDE.md |
 | [integrating.md](integrating.md) | wiring a project in: keys, tiers, priorities, text, jobs, inputs, collecting results, do/don't |
 | [mcp.md](mcp.md) | connecting Claude Code or opencode to the `karspark` MCP server; every tool and resource |
-| [transcription.md](transcription.md) | English/Telugu ASR, mixed speech, raw output, checkpoints and accuracy limits |
-| [Maya 2 Native](../recipes/maya2-native/README.md) | reference-voice Hindi narration, limits and validation |
+| [transcription.md](transcription.md) | English, Telugu and Hindi ASR, mixed speech, raw output, checkpoints and accuracy limits |
 | [speaker-similarity.md](speaker-similarity.md) | checking voice-clone takes against a reference voice: inputs, scores, thresholds, validation |
 | [api.md](api.md) · [openapi.json](openapi.json) | the exact HTTP routes, parameters, job object and status codes |
 | [../clients/python/README.md](../clients/python/README.md) | the Python SDK (`karspark_client`) |

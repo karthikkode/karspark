@@ -19,26 +19,11 @@ health checks passed. Machine-readable results are recorded at [validation/2026-
   separately from fake-clock tests. Scheduler event timestamps and final health are recorded below
   and in the JSON record; 39 output files from 34 successful media workloads passed ffprobe checks.
 
-## Maya 2 Native candidate (2026-12-06)
+## Pending content validation
 
-ComfyUI r22 adds a per-job speech worker in the existing 50 GiB recipe. The 110 GiB total content
-budget is unchanged. The candidate keeps `content_memory_validated: false` pending a Maya-to-Fish
-handoff and a large ComfyUI-family-to-Maya handoff. Use the approved validation rollout in
-[modes.md](modes.md).
-
-Staging passed 126 core tests, the ComfyUI graph and sampler checks, five Maya CPU worker checks,
-and the existing transcription and speaker-similarity checks. The candidate image instantiated
-the converted ECAPA speaker weights on CPU. An offline asset check verified all 731 indexed tensors,
-the bundled Hindi text normalizer, and Mimi's 24 kHz configuration. Live core, Fish and ComfyUI
-stayed up during staging.
-
-The approved idle rollout passed 130 core tests and the Fish r21 batch adapter checks alongside the
-ComfyUI suite. Core r42 adopted Fish r21 and reloaded ComfyUI to r22. From a 7.30 s Hindi reference,
-a 228-character Hindi-English sample finished on its first attempt in 37.14 active seconds and
-returned 17.76 s of 24 kHz mono PCM16. The one-second sampler measured 71.24 GiB whole-box peak,
-from 56.84 GiB to 57.37 GiB by the final poll, and an 85.5 °C ACPI peak. The worker exited and all
-three containers showed zero Docker restarts and no OOM flag. Pronunciation and narrator similarity
-are assessed by listening.
+Fish r21 and ComfyUI r24 (with Hindi ASR) still need a fresh co-resident check. The declared content
+budget remains 110 GiB, and `content_memory_validated` stays false. The measurements below describe
+the earlier stack, not this candidate. See [the validation rollout in modes.md](modes.md).
 
 ## Measurement method
 

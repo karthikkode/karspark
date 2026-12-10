@@ -106,6 +106,9 @@ def plan_chunks(pcm, sr=SR):
     return windows
 
 
+SCRIPTS = {"en": "Latin", "te": "Telugu", "hi": "Devanagari"}  # language -> output script
+
+
 def flags_for(text, language):
     flags = []
     words = text.split()
@@ -168,8 +171,8 @@ def recognize(samples, language, spec):
 
 
 def transcribe(spec, decoder=decode_audio, recognizer=recognize, output_root=Path("/jobs")):
-    if spec.get("language") not in ("en", "te") or spec.get("model") != "indic-transcribe-core":
-        raise ValueError("expected Indic-Transcribe Core with explicit language en or te")
+    if spec.get("language") not in SCRIPTS or spec.get("model") != "indic-transcribe-core":
+        raise ValueError("expected Indic-Transcribe Core with explicit language en, te or hi")
     if spec.get("model_revision") != REVISION:
         raise ValueError("transcription model revision does not match this worker")
     d, language = Path(spec["job_dir"]), spec["language"]
@@ -225,7 +228,7 @@ def transcribe(spec, decoder=decode_audio, recognizer=recognize, output_root=Pat
             return {"state": "paused"}
     text = "\n".join(c["raw_text"].strip() for c in chunks)
     result = {"schema_version": 1, "model": spec["model"], "model_revision": REVISION,
-              "language": language, "output_script": "Latin" if language == "en" else "Telugu",
+              "language": language, "output_script": SCRIPTS[language],
               "sample_rate": SR, "duration_s": len(pcm) / SR, "text": text, "chunks": chunks,
               "quality": {"status": "unreviewed", "flags": sorted({f for c in chunks for f in c["quality_flags"]})},
               "preprocessing": "Float32 mono; upstream torchaudio sinc_interp_hann resampling; no PCM requantization.",

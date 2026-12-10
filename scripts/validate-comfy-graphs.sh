@@ -7,7 +7,6 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 HOST="${1:-spark}"
 IMAGE="${KARSPARK_COMFY_CHECK_IMAGE:-$(sed -n 's/^.*\(karspark\/comfyui:[^ ]*\).*$/\1/p' "$ROOT/recipes/comfyui/comfy.yaml" | head -1)}"
 E="$ROOT/engines/comfyui"
-python3 "$E/tools/check_maya_worker.py"
 ssh "$HOST" 'rm -rf ~/scratch/.comfy-check && mkdir -p ~/scratch/.comfy-check'
 tar -C "$E" -cf - adapter tools karspark_nodes extra_model_paths.yaml | ssh "$HOST" 'tar -C ~/scratch/.comfy-check -xf -'
 ssh "$HOST" "d=~/scratch/.comfy-check; docker run --rm --memory 4g -v ~/models:/models:ro \

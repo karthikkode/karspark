@@ -145,6 +145,3 @@ file. Successful downloads record `HF_REVISION` beside their weights. The ASR im
 marker before copying the pinned, inspected implementation and notices. Transcription adds an
 on-demand worker to the existing content recipe, not an extra mode or public service. Its separate
 `transcription_validated` gate and measured limits are documented in [transcription.md](transcription.md).
-Maya 2 Native also uses an on-demand worker in that recipe. Its reference audio stays in the job
-directory, and the worker exits before core publishes the terminal state. See the
-[Maya recipe](../recipes/maya2-native/README.md).

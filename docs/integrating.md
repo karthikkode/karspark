@@ -72,7 +72,7 @@ curl -s $KS/v1/files/file_.../content -H "Authorization: Bearer $KEY" -o out.png
 | `talking_video` | `ltx-2.5` | `audio` (required), `image` (+ `last_frame`) or `video` (re-sync) | `prompt`, `speaker`, `size` (÷64, 576x1024), `fps`, `audio_start`, `duration` (≤ 20 s, default the audio). The MP4 carries the uploaded audio |
 | `upscale_video` | `seedvr2-3b` | `video` | `model` (`seedvr2-7b`, `seedvr2-7b-sharp`, `esrgan-anime`: anime, `scale: 3` = 720p to 4K, clips < ~8 s; `esrgan-animevideo`: ~10x faster, softer), `scale` (≤ 4) |
 | `speech` | `indextts-2.5` | `voice` (a 3–15 s clip to clone; optional) | `text` (≤ 20000 chars; blank line = paragraph), `voice` (`narrator-male` built in), `lang` (`EN` default, `ZH`, `JA`, `ES`, `FR`, `DE`, `KO`, `YUE`), `pause_ms` (600), `seed` |
-| `transcription` | `indic-transcribe-core` | `audio` (required) | explicit `language=en` (English) or `te` (Telugu/mixed English); outputs `transcript.txt/json` |
+| `transcription` | `indic-transcribe-core` | `audio` (required) | explicit `language=en` (English), `te` (Telugu/mixed English) or `hi` (Hindi/mixed English); outputs `transcript.txt/json` |
 | `speaker_similarity` | `ecapa-voxceleb` | `reference` (one audio file), `takes` (1–500 audio files) | `labels` (one per take), `window_s` (1–10, default 3), `hop_s` (default 1.5). Outputs `speaker_similarity.json`: whole-take and window cosine scores ([guide](speaker-similarity.md)) |
 | `remove_background` | `birefnet` | `image` | none. Outputs `mask` (white = subject) and `cutout` (RGBA) |
 | `depth` | `da3-mono-large` | `image` | `resolution` (longest side the model sees, ÷14, default 1008). Outputs `depth` (near = white) and `sky` |
@@ -134,14 +134,6 @@ voice file ID, exact transcript, encoder precision and sampler settings. Upload 
 a group, and fewer than four compatible jobs run one at a time. Seeds remain per job, but a seeded take
 may change with its batch peers. Each job still owns its output and pause/cancel state. Transient CUDA
 allocations are returned at completion.
-
-### Maya 2 Native
-
-Use `model="maya2-native"` for reference-voice cloning. Supply `voice` and its verbatim
-`voice_text` plus up to 700 characters of narration per job. A clean 3–10 second reference is
-recommended. The maximum is 30 seconds. `lang` and `voice_lang` each default to Hindi (`hi`).
-The worker runs inside the content media queue and returns a 24 kHz mono WAV. The
-[recipe guide](../recipes/maya2-native/README.md) lists supported languages, sampling options and rollout status.
 
 ## 5. Controlling your jobs
 

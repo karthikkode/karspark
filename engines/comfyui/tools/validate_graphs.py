@@ -80,14 +80,11 @@ SPEECH_CASES = [   # (label, params, inputs, should be rejected)
     ("speech own voice", {"text": "Hello.", "lang": "en"}, {"voice": "j1/in/voice.wav"}, False),
     ("speech no text", {"text": " "}, {}, True),
     ("speech unknown voice", {"text": "Hi.", "voice": "nobody"}, {}, True),
-    ("Maya Hindi clone", {"model": "maya2-native", "text": "नमस्ते।", "voice_text": "कैसे हैं आप?"},
-     {"voice": "j1/in/voice.wav"}, False),
-    ("Maya no reference", {"model": "maya2-native", "text": "नमस्ते।", "voice_text": "कैसे हैं आप?"}, {}, True),
-    ("Maya no transcript", {"model": "maya2-native", "text": "नमस्ते।"}, {"voice": "j1/in/voice.wav"}, True),
 ]
 TRANSCRIPTION_CASES = [
     ("ASR English", {"language": "en"}, {"audio": "j1/in/audio.wav"}, False),
     ("ASR Telugu/mixed", {"language": "te"}, {"audio": "j1/in/audio.wav"}, False),
+    ("ASR Hindi/mixed", {"language": "hi"}, {"audio": "j1/in/audio.wav"}, False),
     ("ASR no language", {}, {"audio": "j1/in/audio.wav"}, True),
     ("ASR no audio", {"language": "te"}, {}, True),
     ("ASR unknown language", {"language": "auto"}, {"audio": "j1/in/audio.wav"}, True),
@@ -130,7 +127,7 @@ async def main():
     for label, params, inputs, want_error in TRANSCRIPTION_CASES:
         try:
             spec = workflows.build("transcription", params, inputs, CTX)
-            ok = not want_error and spec["transcription"] and spec["language"] in ("en", "te")
+            ok = not want_error and spec["transcription"] and spec["language"] in ("en", "te", "hi")
         except workflows.WorkflowError:
             ok = want_error
         print(f"{'OK  ' if ok else 'FAIL'} {label:<24} spec")

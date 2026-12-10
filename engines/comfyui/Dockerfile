@@ -40,21 +40,6 @@ RUN python3 -m venv --system-site-packages /opt/spk/venv \
  && /opt/spk/venv/bin/python -c "from speechbrain.lobes.models.ECAPA_TDNN import ECAPA_TDNN; from speechbrain.lobes.features import Fbank; from speechbrain.processing.features import InputNormalization" \
  && /opt/spk/venv/bin/pip freeze > /opt/spk/pip-freeze.txt
 COPY speaker/worker.py /opt/spk/worker.py
-# Maya 2 Native runs in an on-demand worker and reuses the GB10 torch and Triton runtime.
-COPY maya/requirements.txt /opt/maya/requirements.txt
-RUN python3 -m venv --system-site-packages /opt/maya/venv \
- && /opt/maya/venv/bin/pip install --no-cache-dir -r /opt/maya/requirements.txt \
- && /opt/maya/venv/bin/pip freeze > /opt/maya/pip-freeze.txt
-COPY .dl/maya2-native.tar.gz /tmp/maya2-native.tar.gz
-COPY maya/ecapa-safetensors.patch /tmp/maya-ecapa-safetensors.patch
-RUN echo '187a293063506e5573136c3ac7b42ee7433c84874bfff3f348a499c67b7e3f0a  /tmp/maya2-native.tar.gz' | sha256sum -c - \
- && mkdir /opt/maya/upstream \
- && tar -xzf /tmp/maya2-native.tar.gz -C /opt/maya/upstream --strip-components=1 \
- && git -C /opt/maya/upstream apply /tmp/maya-ecapa-safetensors.patch \
- && rm /tmp/maya2-native.tar.gz /tmp/maya-ecapa-safetensors.patch \
- && echo /opt/maya/upstream > /opt/maya/venv/lib/python3.12/site-packages/maya-upstream.pth \
- && HF_HUB_OFFLINE=1 /opt/maya/venv/bin/python -c "import torch, torchaudio, triton; from maya3 import Maya3TTS; from serve.fast_backbone import StaticBackbone; from serve.fast_codec import StaticMimi; from serve.fast_depth_kernels import add_ln; from speechbrain.lobes.models.ECAPA_TDNN import ECAPA_TDNN; assert torch.version.cuda == '13.0'; assert triton.__version__ == '3.7.1'"
-COPY maya/worker.py /opt/maya/worker.py
 COPY karspark_nodes /opt/comfyui/custom_nodes/karspark_nodes
 ENV PYTHONUNBUFFERED=1 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True HF_HUB_OFFLINE=1
 WORKDIR /opt/comfyui

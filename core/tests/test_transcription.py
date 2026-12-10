@@ -182,3 +182,19 @@ def test_scoring_exposes_deletions_numbers_and_scripts():
     assert scoring.normalize("time") != scoring.normalize("టైమ్")
     assert scoring.edits([], ["hallucination"])["insertions"] == 1
     assert scoring.edits([], ["hallucination"])["error_rate"] is None
+
+
+def test_hindi_is_accepted_and_written_in_devanagari(asr, tmp_path):
+    spec = spec_for(asr, tmp_path, language="hi")
+    d = tmp_path / "job_0000000000000001"
+    seen = []
+
+    def recognize(samples, language, _):
+        seen.append(language)
+        return "नमस्ते दोस्तों"
+
+    assert asr.transcribe(spec, lambda _: array("h", [1000] * 100), recognize, tmp_path)["state"] == "succeeded"
+    output = json.loads((d / "out/transcript.json").read_text())
+    assert seen == ["hi"]
+    assert output["output_script"] == "Devanagari"
+    assert output["text"] == "नमस्ते दोस्तों"

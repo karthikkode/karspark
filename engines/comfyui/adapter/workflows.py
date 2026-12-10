@@ -15,7 +15,6 @@ image), flattened (no subgraphs, switches or math nodes; Python does that) and p
   da3-mono-large      utility_depth_anything3_image_...    image -> depth map (near = white) + sky mask
   lama                not a template (KarsparkInpaint)     image + mask -> the masked area filled
   indextts-2.5        speech worker in ../tts/worker.py
-  maya2-native        reference-voice speech worker in ../maya/worker.py
 
 Every sampler is KarsparkSampler (../karspark_nodes), so any job can pause at a step boundary and resume
 from its checkpoint. Templates that use KSampler are rebuilt from the same pieces (CFGGuider,
@@ -94,7 +93,6 @@ SPEECH = {
 VOICES_DIR = "/models/audio/indextts-voices"
 VOICES = {"narrator-male": "narrator-male.wav"}
 SPEECH_LANGS = ("EN", "ZH", "JA", "ES", "FR", "DE", "KO", "YUE")
-MAYA_LANGS = ("as", "bn", "en", "gu", "hi", "kn", "ml", "mr", "or", "pa", "ta", "te")
 MAX_SPEECH_CHARS = 20000
 TRANSCRIPTION_REVISION = "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537"
 SPEAKER_REVISION = "0f99f2d0ebe89ac095bcc5903c4dd8f72b367286"   # speechbrain/spkrec-ecapa-voxceleb
@@ -108,7 +106,7 @@ MODELS = {
     "talking_video": ["ltx-2.5"],
     "upscale_image": ["seedvr2-7b", "seedvr2-7b-sharp", "seedvr2-3b", "flux2-refine", "esrgan-anime", "esrgan-animevideo"],
     "upscale_video": ["seedvr2-3b", "seedvr2-7b", "seedvr2-7b-sharp", "esrgan-anime", "esrgan-animevideo"],
-    "speech": ["indextts-2.5", "maya2-native"],
+    "speech": ["indextts-2.5"],
     "transcription": ["indic-transcribe-core"],
     "speaker_similarity": ["ecapa-voxceleb"],
     "remove_background": ["birefnet"],
@@ -166,8 +164,9 @@ def build_transcription(params, inputs, ctx):
     if not inputs.get("audio"):
         raise WorkflowError("audio is required for transcription")
     language = params.get("language")
-    if language not in ("en", "te"):
-        raise WorkflowError("transcription requires language='en' or 'te' (Telugu, including mixed English)")
+    if language not in ("en", "te", "hi"):
+        raise WorkflowError("transcription requires language='en', 'te' (Telugu, including mixed English) "
+                            "or 'hi' (Hindi, including mixed English)")
     return {"transcription": True, "model": params["model"], "language": language,
             "model_dir": "/models/audio/indic-transcribe-core", "model_revision": TRANSCRIPTION_REVISION,
             "audio": "/jobs/" + inputs["audio"], "job_dir": ctx["job_dir"], "out": ctx["out"]}
@@ -700,12 +699,10 @@ def build_upscale_video(params, inputs, ctx):
 
 # ---------------------------------------------------------------- speech
 def build_speech(params, inputs, ctx):
-    """Text -> narration (WAV) via the adapter's speech workers.
+    """Text -> narration (WAV) via the IndexTTS worker.
 
     params: text (required), voice (a built-in name, default narrator-male; or upload one as the "voice"
             input, 3-15 s of clean speech), lang (EN default), seed, pause_ms (silence between paragraphs)."""
-    if params.get("model") == "maya2-native":
-        return build_maya_speech(params, inputs, ctx)
     text = str(params.get("text") or params.get("prompt") or "").strip()
     if not text:
         raise WorkflowError("text is required")
@@ -726,39 +723,6 @@ def build_speech(params, inputs, ctx):
         raise WorkflowError("pause_ms must be 0..5000")
     return {"speech": True, "text": text, "voice": voice, "lang": lang, "seed": _seed(params),
             "pause_ms": pause_ms, "job_dir": ctx["job_dir"], "out": ctx["out"], "paths": SPEECH}
-
-
-def build_maya_speech(params, inputs, ctx):
-    text, voice_text = params.get("text"), params.get("voice_text")
-    if not isinstance(text, str) or not text.strip() or len(text) > 700:
-        raise WorkflowError("Maya 2 Native requires 1–700 characters of text per job")
-    if not isinstance(inputs.get("voice"), str) or not inputs["voice"]:
-        raise WorkflowError("Maya 2 Native requires an uploaded reference voice")
-    if not isinstance(voice_text, str) or not voice_text.strip() or len(voice_text) > 4000:
-        raise WorkflowError("Maya 2 Native requires the exact voice_text transcript (1–4000 characters)")
-    for name in ("voice_description", "epsilon_cutoff", "fp32_encoder", "pause_ms"):
-        if params.get(name) is not None:
-            raise WorkflowError(f"{name} is not supported by Maya 2 Native")
-    seed = params.get("seed", 0)
-    if type(seed) is not int or not 0 <= seed < 2**63:
-        raise WorkflowError("Maya 2 Native seed must be an integer from 0 to 2**63 - 1")
-    spec = {"speech": True, "text": text, "voice": f"/jobs/{inputs['voice']}", "voice_text": voice_text,
-            "seed": seed, "job_dir": ctx["job_dir"], "out": ctx["out"], "run_id": ctx["run_id"]}
-    for name in ("lang", "voice_lang"):
-        value = params.get(name, "hi")
-        if not isinstance(value, str) or value.lower() not in MAYA_LANGS:
-            raise WorkflowError(f"{name} must be one of: {', '.join(MAYA_LANGS)}")
-        spec[name] = value.lower()
-    for name, lo, hi in (("temperature", 0.05, 2), ("top_p", 0, 1), ("top_k", 1, 2049)):
-        value = params.get(name)
-        if value is None:
-            continue
-        if (type(value) not in (int, float) or not lo <= value <= hi
-                or (name == "top_p" and value == 0) or (name == "top_k" and type(value) is not int)):
-            bounds = "(0, 1]" if name == "top_p" else f"{lo}..{hi}"
-            raise WorkflowError(f"{name} must be {'an integer' if name == 'top_k' else 'a number'} in {bounds}")
-        spec[name] = value
-    return spec
 
 
 # ---------------------------------------------------------------- 2.5D helpers: cut-out, depth, fill

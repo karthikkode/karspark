@@ -42,9 +42,7 @@ generate_talking_video (LTX-2.5 driven by an uploaded speech file: keyframe imag
 last_frame, or video to re-sync an existing clip; the face follows the audio incl. laughs; the MP4 carries
 that audio; say who speaks in prompt/speaker, since LTX does not bind a track to one face); upscale_image/upscale_video; remove_background; estimate_depth; inpaint_image. Videos are silent unless
 audio=sfx, which adds effects, never narration. Generate speech separately and mix externally.
-generate_speech defaults to IndexTTS-2.5 (built-in narrator-male or a reference). Maya2 Native
-(model=maya2-native) clones an uploaded voice with its exact voice_text. Use 1..700 characters of new
-text per job. Output lang and reference voice_lang both default to hi (Hindi). Explicit fish-drama-3
+generate_speech defaults to IndexTTS-2.5 (built-in narrator-male or a reference). Explicit fish-drama-3
 takes 1..700 text characters per chunk and either an uploaded voice with its exact voice_text (up to 4000
 chars) to clone, or no voice: then optional voice_description (up to 500 chars, e.g. "young American
 woman, mid-20s, warm, playful") designs a new voice. Described voices vary by seed and wording, so render
@@ -53,8 +51,8 @@ text. In the four-slot Fish recipe, core may decode four ready same-project jobs
 reference file, transcript and sampling settings. The seed is per job, but batch peers can change the
 take. Each job still has separate pause, cancel and output. Fish finishes a chunk or group before
 yielding. Small helper jobs also use the shared GPU slot.
-transcribe_audio accepts an uploaded audio file and explicit language en (English output) or te
-(Telugu/mixed English, native Telugu script). It queues in content mode. Outputs are transcript.txt and
+transcribe_audio accepts an uploaded audio file and explicit language en (English output), te
+(Telugu/mixed English, native Telugu script) or hi (Hindi/mixed English, Devanagari script). It queues in content mode. Outputs are transcript.txt and
 transcript.json with raw text, chunk provenance and quality flags. Completed inference is not verified
 transcript accuracy. Inspect flags, names, numbers and missing phrases before downstream editing;
 chunk windows are not word alignment. Do not translate or rewrite the raw transcript to guess words.
@@ -219,10 +217,8 @@ def build_mcp(k) -> MCPServer:
         return await media(ctx, {"type": "upscale_video", "video": video, "model": model, "scale": scale,
                                  "priority": priority, "idempotency_key": idempotency_key}, wait_s)
 
-    @mcp.tool(description="Narrate text with IndexTTS-2.5 (default), maya2-native, or fish-drama-3. "
-                          "Maya2 Native clones a voice file_id given its exact voice_text. Text is 1..700 characters. "
-                          "Output lang and reference voice_lang default to hi (Hindi); seed, temperature, top_p, and "
-                          "top_k are optional. Fish clones an uploaded voice given its exact voice_text, or with no "
+    @mcp.tool(description="Narrate text with IndexTTS-2.5 (default) or fish-drama-3. "
+                          "Fish clones an uploaded voice given its exact voice_text, or with no "
                           "voice designs one from voice_description (optional, <=500 chars). Fish text is 1..700 chars "
                           "and may carry tags like [whisper]. IndexTTS voice is 'narrator-male' (built in, the default) "
                           "or a file_id of a 3-15 s clean speech clip to clone. IndexTTS lang is EN (default), ZH, JA, "
@@ -235,21 +231,19 @@ def build_mcp(k) -> MCPServer:
                               voice_description: str | None = None,
                               temperature: float | None = None, top_p: float | None = None,
                               top_k: int | None = None, epsilon_cutoff: float | None = None,
-                              fp32_encoder: bool | None = None, voice_lang: str | None = None):
-        if model != "maya2-native":
-            lang = "EN" if lang is None else lang
-            pause_ms = 600 if pause_ms is None else pause_ms
+                              fp32_encoder: bool | None = None):
+        lang = "EN" if lang is None else lang
+        pause_ms = 600 if pause_ms is None else pause_ms
         return await media(ctx, {"type": "speech", "text": text, "voice": voice,
-                                 "lang": lang, "voice_lang": voice_lang, "pause_ms": pause_ms,
-                                 "seed": seed, "priority": priority,
+                                 "lang": lang, "pause_ms": pause_ms, "seed": seed, "priority": priority,
                                  "model": model, "voice_text": voice_text,
                                  "voice_description": voice_description, "temperature": temperature,
                                  "top_p": top_p, "top_k": top_k, "epsilon_cutoff": epsilon_cutoff, "fp32_encoder": fp32_encoder,
                                  "idempotency_key": idempotency_key}, wait_s)
 
-    @mcp.tool(description="Transcribe recorded English or Telugu–English mixed speech with Indic-Transcribe Core. "
-                          "Required language: en for English in Latin script; te for Telugu/mixed English in native "
-                          "Telugu script. audio is an uploaded file_id. Returns transcript.txt/json, raw text and "
+    @mcp.tool(description="Transcribe recorded English, Telugu–English or Hindi–English mixed speech with "
+                          "Indic-Transcribe Core. Required language: en for English in Latin script; te for "
+                          "Telugu/mixed English in native Telugu script; hi for Hindi/mixed English in Devanagari. audio is an uploaded file_id. Returns transcript.txt/json, raw text and "
                           "quality flags; chunk windows are not word timestamps. Shares the content media queue.")
     async def transcribe_audio(ctx: Context, audio: str, language: str, priority: int | None = None,
                                idempotency_key: str | None = None, wait_s: float = 50):

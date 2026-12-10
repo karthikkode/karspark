@@ -95,10 +95,6 @@ Tested against the real app with fake engines: `core/tests/test_client.py`.
 
 ## Batches and waiting
 
-For Hindi voice cloning, submit `ks.speech(text, model="maya2-native", voice="reference.wav", voice_text=transcript)`.
-The client can upload the local recording. Pass `voice_lang="en"` for an English reference and use
-`lang` to set the output language. [Maya model guide](../../recipes/maya2-native/README.md)
-
 ```python
 voice = ks.upload("reference.wav")
 jobs = ks.submit_batch([

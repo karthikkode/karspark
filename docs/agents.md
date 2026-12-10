@@ -47,8 +47,8 @@ the owner's text session takes precedence. One project cannot hold an endless fa
 | work | MCP tool / model |
 |---|---|
 | images | `generate_image`: `flux2-dev` default; `flux3-klein` is faster for iterations |
-| narration | `generate_speech`: `indextts-2.5` default, `fish-drama-3` for cloning or described voices, `maya2-native` for a reference-voice Hindi clone |
-| transcription | `transcribe_audio`: `indic-transcribe-core`, required `language=en` or `te` (Telugu/mixed English) |
+| narration | `generate_speech`: `indextts-2.5` default, `fish-drama-3` for cloning or described voices |
+| transcription | `transcribe_audio`: `indic-transcribe-core`, requires `language=en` (English), `te` (Telugu/mixed English) or `hi` (Hindi/mixed English) |
 | voice-clone QA | `check_speaker_similarity`: `ecapa-voxceleb`; one `reference` file ID + 1–500 `takes` (+ `labels`); whole-take and ~3 s window cosine scores. See [speaker-similarity.md](speaker-similarity.md) |
 | video | `generate_video`: `ltx-2.5`; no frames = t2v, first frame = i2v, first + last = transition |
 | talking video | `generate_talking_video`: `ltx-2.5` with an uploaded speech file; keyframe (+ last frame) or an existing clip to re-sync; the face follows the audio and the MP4 carries it |
@@ -70,10 +70,6 @@ finishes each chunk before yielding; there is no mid-chunk pause guarantee. Inde
 `narrator-male` voice and existing cloning parameters. Videos are silent by default; `audio="sfx"` adds
 sound effects, never a narrator. Mix narration externally.
 
-For Maya, submit `model="maya2-native"`, a reference `voice` file ID, its exact `voice_text` and up to
-700 characters of narration. `lang` and `voice_lang` each default to `hi`. Use a clean 3–10 second
-recording for the first take. See [Maya rollout status and limits](../recipes/maya2-native/README.md).
-
 For dialogue on screen, render the line first, then `generate_talking_video` with the
 keyframe and that WAV: the mouth is generated from the audio, so don't place lines on a silent clip by
 measuring mouth motion. The clip is as long as the audio (≤20 s; cut with `audio_start`/`duration`), and
@@ -87,7 +83,8 @@ render two or three and pick. A clip takes 35-60 s warm
 (about 2 min with a model load).
 
 Transcription returns raw text plus `transcript.json` with quality flags and source windows. English
-requests produce Latin-script English; Telugu/mixed requests may render English words in Telugu.
+requests produce Latin-script English. Mixed speech may render English words in Telugu script for
+`te` or Devanagari for `hi`.
 Inspect names, numbers, omissions and flags before downstream edits. Windows are not word alignment;
 `quality.status=unreviewed` is not calibrated confidence. A model marked `validation_only` is owner-only
 (503 for project keys). See [transcription.md](transcription.md) for the contract and validation limits.
