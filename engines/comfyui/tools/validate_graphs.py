@@ -140,6 +140,11 @@ async def main():
             ok = want_error
         print(f"{'OK  ' if ok else 'FAIL'} {label:<24} spec")
         bad += not ok
+    spec = workflows.build("studio_video", {}, {"video": CLIP, "background": R1}, CTX)
+    studio_ok = (spec["video"] == "/jobs/" + CLIP and spec["background"] == "/jobs/" + R1
+                 and spec["model"] == "rvm-mobilenetv3" and spec["grade"] == "neutral")
+    print(f"{'OK  ' if studio_ok else 'FAIL'} studio video worker      spec")
+    bad += not studio_ok
     bad += check_prepare_talk()
     sys.exit(1 if bad else 0)
 

@@ -104,6 +104,7 @@ MODELS = {
     "layers": ["qwen-image-layered"],
     "video": ["ltx-2.5"],
     "talking_video": ["ltx-2.5"],
+    "studio_video": ["rvm-mobilenetv3"],
     "upscale_image": ["seedvr2-7b", "seedvr2-7b-sharp", "seedvr2-3b", "flux2-refine", "esrgan-anime", "esrgan-animevideo"],
     "upscale_video": ["seedvr2-3b", "seedvr2-7b", "seedvr2-7b-sharp", "esrgan-anime", "esrgan-animevideo"],
     "speech": ["indextts-2.5"],
@@ -147,7 +148,7 @@ class Graph:
 
 def build(kind, params, inputs, ctx):
     builders = {"image": build_image, "layers": build_layers, "video": build_video,
-                "talking_video": build_talking_video,
+                "talking_video": build_talking_video, "studio_video": build_studio_video,
                 "upscale_image": build_upscale_image, "upscale_video": build_upscale_video,
                 "speech": build_speech, "remove_background": build_remove_background, "depth": build_depth,
                 "inpaint": build_inpaint, "transcription": build_transcription,
@@ -158,6 +159,21 @@ def build(kind, params, inputs, ctx):
     if model not in MODELS[kind]:
         raise WorkflowError(f"model {model!r} can't do {kind}; use one of: {', '.join(MODELS[kind])}")
     return builders[kind]({**params, "model": model}, inputs, ctx)
+
+
+def build_studio_video(params, inputs, ctx):
+    for name in ("video", "background"):
+        if not isinstance(inputs.get(name), str) or not inputs[name]:
+            raise WorkflowError(f"{name} is required for studio_video")
+    unknown = params.keys() - {"model", "grade"}
+    if unknown:
+        raise WorkflowError(f"unsupported studio_video parameter: {', '.join(sorted(unknown))}")
+    grade = params.get("grade", "neutral")
+    if grade not in ("neutral", "warm", "cool"):
+        raise WorkflowError("grade must be neutral, warm or cool")
+    return {"model": params["model"], "grade": grade, "video": "/jobs/" + inputs["video"],
+            "background": "/jobs/" + inputs["background"], "job_dir": ctx["job_dir"],
+            "out": ctx["out"], "run_id": ctx["run_id"]}
 
 
 def build_transcription(params, inputs, ctx):

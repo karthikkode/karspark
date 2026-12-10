@@ -1,6 +1,6 @@
 # comfyui (images, layers, video, speech, transcription, speaker similarity)
 
-One container, `karspark/comfyui:0.42.4-r24` ([engine](../../engines/comfyui/README.md)), serves every
+One container, `karspark/comfyui:0.42.4-r25` ([engine](../../engines/comfyui/README.md)), serves every
 diffusion model. Weights are read-only from `~/models` via `extra_model_paths.yaml`. The graphs live in
 [workflows.py](../../engines/comfyui/adapter/workflows.py). Each one is the official ComfyUI template
 for that model, flattened, and checked with `scripts/validate-comfy-graphs.sh`.
@@ -30,6 +30,7 @@ r21 adds a per-job ECAPA-TDNN speaker-similarity worker (no family, no new budge
 | `seedvr2-7b`, `seedvr2-7b-sharp`, `seedvr2-3b` | SeedVR2 one-step upscaler for images and video (7B fp16 = best quality, 7B sharp int8 = more detail, 3B fp16 = faster, video default) | `Comfy-Org/SeedVR2` → `~/models/image/seedvr2` | `df488797` |
 | `esrgan-animevideo` | realesr-animevideov3, Real-ESRGAN's compact model for anime video: ~10x faster than `esrgan-anime`, a little softer | official GitHub release v0.2.5.0 (sha256 `b8a8376811077954d82ca3fcf476f1ac3da3e8a68a4f4d71363008000a18b75d`), `scripts/fetch-pth.sh` → `~/models/image/upscale-gan` |
 | `esrgan-anime` (also the first step of `flux2-refine`) | RealESRGAN x4plus anime 6B. Instant, adds no detail | official GitHub release v0.2.2.4, converted to safetensors by `scripts/fetch-pth.sh` → `~/models/image/upscale-gan` | sha256 `f872d837…` (.pth) |
+| `rvm-mobilenetv3` (`studio_video`) | Recurrent human matting and studio compositing for recorded camera video. See the [worker recipe](../rvm-mobilenetv3/README.md). | `SJTU-TES/RobustVideoMatting` → `~/models/vision/rvm-mobilenetv3` | `3c88b194` |
 | `birefnet` (`remove_background`, and `inpaint` with `auto_mask`) | BiRefNet (general), ComfyUI's native `RemoveBackground`: a soft foreground matte at 1024 px. ToonOut (BiRefNet tuned on anime) was tried and dropped: it kept chunks of wall with the character | `Comfy-Org/BiRefNet` → `~/models/vision/birefnet` (MIT) | `25511f87` |
 | `da3-mono-large` (`depth`) | Depth Anything 3 mono-large, ComfyUI's native DA3 nodes: relative depth (near = white) and a sky mask | `Comfy-Org/Depth-Anything-3` → `~/models/vision/depth-anything-3` (Apache-2.0) | `1aaeea51` |
 | `lama` (`inpaint`) | LaMa big-lama through spandrel (`KarsparkInpaint`). Fills small and medium holes well; a large hole comes out as a soft smear | `fashn-ai/LaMa` `big-lama.pt` (TorchScript of the official Apache-2.0 weights) → `scripts/convert-weights.sh` → `~/models/image/lama/big-lama.safetensors` | `da55aaf9` |

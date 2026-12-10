@@ -46,7 +46,7 @@ interactive version is at `/docs`.
 
 ```jsonc
 {
-  "type": "image",                    // image | layers | video | talking_video | upscale_image | upscale_video |
+  "type": "image",                    // image | layers | video | studio_video | talking_video | upscale_image | upscale_video |
                                       // speech | transcription | speaker_similarity | remove_background |
                                       // depth | inpaint | text
   "model": "flux2-dev",               // optional: the type's default
@@ -77,6 +77,17 @@ as the voice's reference, and clone later lines from it with `voice` + `voice_te
 `[whisper]`, `[laughs]` or `[sighs]` in `text` direct delivery in both modes. Sending `voice_description`
 with a reference, `voice_text` without one, or a built-in IndexTTS voice name is a `400`.
 IndexTTS-2.5 remains the default speech model. Fish runs in content mode alongside ComfyUI.
+
+#### Studio video (`studio_video`)
+
+Upload the camera clip and a studio background image through `POST /v1/files`, then submit their file IDs.
+
+```json
+{"type":"studio_video","video":"file_camera","background":"file_studio","grade":"neutral"}
+```
+
+The default model is `rvm-mobilenetv3`. Use `neutral`, `warm` or `cool` for the grade. Retrieve
+`studio.mp4` from the completed job’s outputs. See the [studio recipe](../recipes/rvm-mobilenetv3/README.md).
 
 #### Talking video (`talking_video`, model `ltx-2.5`)
 

@@ -228,6 +228,9 @@ class Workers:
             state = st.get("state")
             if state == "running":
                 continue
+            if job["kind"] == "studio_video" and state in ("paused", "cancelled", "failed", "succeeded"):
+                # The adapter confirms the one-shot worker exited before exposing a final state.
+                e.loaded_model = ""
             if state == "succeeded":
                 return {"state": "succeeded", "outputs": await self._register(job, st.get("outputs") or []),
                         "progress": prog, "family": fam, "family_load_s": family_load_s}

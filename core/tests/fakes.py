@@ -146,6 +146,10 @@ class FakeComfy:
                             "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537", "duration_s": 1,
                             "quality": {"status": "unreviewed", "flags": []}, "timing": "Source windows only"}))
                         j["outputs"] = [f"{jid}/out/transcript.txt", f"{jid}/out/transcript.json"]
+                    elif j["body"].get("kind") == "studio_video":
+                        source = out.parent / "in" / j["body"]["inputs"]["video"]
+                        (out / "studio.mp4").write_bytes(source.read_bytes())
+                        j["outputs"] = [f"{jid}/out/studio.mp4"]
                     elif j["body"].get("kind") == "speaker_similarity":
                         takes = j["body"]["inputs"]["takes"]
                         labels = j["body"]["params"].get("labels") or [None] * len(takes)

@@ -38,6 +38,8 @@ workflow graph: collect dependencies first, then submit the next ready stage. Up
 Pass idempotency_key on submits; batch retries must have the same payload. Never duplicate slow jobs.
 Collect with wait_job, webhooks or events. Read waiting_for and eta_s; unknown estimates are null, not zero.
 Tools: generate_image (flux2-dev default, flux3-klein faster); split_layers; generate_video (LTX-2.5);
+compose_studio_video uses a recorded person and a studio background image, both uploaded file IDs.
+Pass grade neutral (default), warm or cool. Collect studio.mp4 with the source audio when present.
 generate_talking_video (LTX-2.5 driven by an uploaded speech file: keyframe image + audio, optional
 last_frame, or video to re-sync an existing clip; the face follows the audio incl. laughs; the MP4 carries
 that audio; say who speaks in prompt/speaker, since LTX does not bind a track to one face); upscale_image/upscale_video; remove_background; estimate_depth; inpaint_image. Videos are silent unless
@@ -207,6 +209,15 @@ def build_mcp(k) -> MCPServer:
                                  "size": size, "fps": fps, "audio_start": audio_start, "duration": duration,
                                  "seed": seed, "priority": priority,
                                  "idempotency_key": idempotency_key}, wait_s)
+
+    @mcp.tool(description="Composite a recorded person over a studio image with Robust Video Matting. "
+                          "Pass video and background as uploaded file IDs. grade is neutral, warm or cool. "
+                          "Returns studio.mp4 with source audio when present.")
+    async def compose_studio_video(ctx: Context, video: str, background: str, grade: str = "neutral",
+                                   priority: int | None = None, idempotency_key: str | None = None,
+                                   wait_s: float = 50):
+        return await media(ctx, {"type": "studio_video", "video": video, "background": background,
+                                 "grade": grade, "priority": priority, "idempotency_key": idempotency_key}, wait_s)
 
     @mcp.tool(description="Upscale a video, keeping fps. model: seedvr2-3b (default), seedvr2-7b (hero shots), "
                           "esrgan-anime (anime: clean lines; scale 3 takes 720p to 4K; clips under ~8 s), "

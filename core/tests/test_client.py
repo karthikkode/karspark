@@ -100,3 +100,42 @@ async def test_sdk_image_layers_text_and_control(served, tmp_path):
     with pytest.raises(KarsparkError) as e:
         await asyncio.to_thread(Karspark("sk-wrong", env.url, retries=0).status)
     assert e.value.status == 401
+
+
+async def test_sdk_studio_uses_uploaded_video_and_plate_for_single_and_batch(served, tmp_path):
+    clip = tmp_path / "camera.mp4"
+    clip.write_bytes(b"\x00\x00\x00\x18ftypmp42" + b"0" * 64)
+    plate = tmp_path / "background.png"
+    plate.write_bytes(b"\x89PNG\r\n\x1a\n" + b"0" * 64)
+
+    def flow():
+        with Karspark(OWNER, served.url, retries=0) as ks:
+            neutral = ks.studio_video(clip, plate).wait(timeout=10)
+            cool, = ks.submit_batch([{"type": "studio_video", "video": clip, "background": plate, "grade": "cool"}])
+            for job, grade in ((neutral, "neutral"), (cool.wait(timeout=10), "cool")):
+                assert job.model == "rvm-mobilenetv3" and job.data["params"]["grade"] == grade
+                assert job.save(tmp_path / f"{grade}.mp4")[0].read_bytes() == clip.read_bytes()
+
+    await asyncio.to_thread(flow)
+
+
+async def test_sdk_studio_reports_multipart_upload_limit(served, tmp_path):
+    from dataclasses import replace
+    tiers = served.k.keys.tiers
+    tiers["standard"] = replace(tiers["standard"], max_upload_mb=1)
+    headers = await served.key("small-upload", "standard")
+    clip = tmp_path / "camera.mp4"
+    with clip.open("wb") as source:
+        source.write(b"\x00\x00\x00\x18ftypmp42")
+        source.truncate(1024 * 1024 + 1)
+
+    def flow():
+        with Karspark(headers["Authorization"].split()[1], served.url, retries=0) as ks:
+            with pytest.raises(KarsparkError) as exc:
+                ks.studio_video(clip, b"\x89PNG")
+            assert exc.value.status == 413
+
+    await asyncio.to_thread(flow)
+    assert not served.comfy.runs
+    files = (await served.c.get("/v1/files", headers=headers)).json()["data"]
+    assert files == []

@@ -138,7 +138,7 @@ class Service:
         if kind == "speech" and isinstance(voice, str) and voice in workflows().VOICES:
             # IndexTTS accepts its built-in voice names. Fish validation rejects them explicitly.
             params["voice"], body = voice, {**body, "voice": None}
-        if kind != "text" and params.get("seed") is None:
+        if kind not in ("text", "studio_video") and params.get("seed") is None:
             params["seed"] = new_seed()  # fixed now, so a resumed job continues the same picture
         job_id = new_id()
         d = k.jobs.dir(job_id) / "in"
@@ -320,7 +320,7 @@ class Service:
                 "loaded": cur == text_mode and all(k.engines.ready(rid) for rid in k.cfg.modes[text_mode].engines),
                 "note": "Flash-Next; coding permission required; waits for the five-minute grace in content mode"}]
         defaults = {"image": default_model("image"), "layers": default_model("layers"), "video": default_model("video"),
-                    "talking_video": default_model("talking_video"),
+                    "talking_video": default_model("talking_video"), "studio_video": default_model("studio_video"),
                     "upscale_image": default_model("upscale_image"), "upscale_video": default_model("upscale_video"),
                     "remove_background": default_model("remove_background"), "depth": default_model("depth"),
                     "inpaint": default_model("inpaint"), "transcription": default_model("transcription"),

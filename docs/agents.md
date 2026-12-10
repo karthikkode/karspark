@@ -51,6 +51,7 @@ the owner's text session takes precedence. One project cannot hold an endless fa
 | transcription | `transcribe_audio`: `indic-transcribe-core`, requires `language=en` (English), `te` (Telugu/mixed English) or `hi` (Hindi/mixed English) |
 | voice-clone QA | `check_speaker_similarity`: `ecapa-voxceleb`; one `reference` file ID + 1–500 `takes` (+ `labels`); whole-take and ~3 s window cosine scores. See [speaker-similarity.md](speaker-similarity.md) |
 | video | `generate_video`: `ltx-2.5`; no frames = t2v, first frame = i2v, first + last = transition |
+| studio video | `compose_studio_video` uses `rvm-mobilenetv3` to composite a recorded person over an uploaded background image. Supply `video` and `background` file IDs. The MP4 uses the recorded performance and audio. |
 | talking video | `generate_talking_video`: `ltx-2.5` with an uploaded speech file; keyframe (+ last frame) or an existing clip to re-sync; the face follows the audio and the MP4 carries it |
 | layers | `split_layers`: `qwen-image-layered` |
 | upscale | `upscale_image`, `upscale_video`: SeedVR2, ESRGAN or FLUX refine where supported |

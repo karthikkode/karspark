@@ -159,6 +159,8 @@ echo "== transcription adapter lifecycle validation (CPU only, no model or Docke
 "$ROOT/scripts/validate-transcription.sh" "$HOST"
 echo "== speaker-similarity parity and lifecycle validation (CPU only, no weights or Docker socket)"
 "$ROOT/scripts/validate-speaker.sh" "$HOST"
+echo "== studio video encoding and checkpoint checks (CPU only)"
+"$ROOT/scripts/validate-studio-video.sh" "$HOST"
 
 echo "== helpers -> ~/bin"
 scp -q "$ROOT/spark-bin/spark-status" "$HOST:bin/spark-status"

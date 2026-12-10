@@ -10,6 +10,7 @@ Start with the row for what you're doing.
 | [integrating.md](integrating.md) | wiring a project in: keys, tiers, priorities, text, jobs, inputs, collecting results, do/don't |
 | [mcp.md](mcp.md) | connecting Claude Code or opencode to the `karspark` MCP server; every tool and resource |
 | [transcription.md](transcription.md) | English, Telugu and Hindi ASR, mixed speech, raw output, checkpoints and accuracy limits |
+| [Studio video](../recipes/rvm-mobilenetv3/README.md) | replace the background of camera footage and apply a colour grade |
 | [speaker-similarity.md](speaker-similarity.md) | checking voice-clone takes against a reference voice: inputs, scores, thresholds, validation |
 | [api.md](api.md) · [openapi.json](openapi.json) | the exact HTTP routes, parameters, job object and status codes |
 | [../clients/python/README.md](../clients/python/README.md) | the Python SDK (`karspark_client`) |

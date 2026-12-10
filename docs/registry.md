@@ -2,6 +2,12 @@
 
 Endpoint: **http://100.101.249.74:8080**. Core is the only public service; engines remain loopback-only.
 
+## Studio video (2026-12-10)
+
+| Model | Recipe | Status | Memory |
+|---|---|---|---|
+| `rvm-mobilenetv3` | `comfyui:comfy` | 15.1 MB safetensors staged on Spark, core r45 and ComfyUI r25 built. CPU render passed. [Results and limits](../recipes/rvm-mobilenetv3/README.md#staging-verification). GPU acceptance pending. | Shares the 50 GiB ComfyUI budget. Peak and throughput await measurement. |
+
 ## Release state (2026-12-06)
 
 The repository now targets Core **r44**, Fish **r21** and ComfyUI **r24**. Indic-Transcribe Core

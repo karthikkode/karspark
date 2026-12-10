@@ -1,7 +1,8 @@
 # ComfyUI engine (FLUX.2, Qwen-Image-Layered, LTX-2.5, SeedVR2) + IndexTTS-2.5 speech + the karspark job adapter
 # and pausable sampler nodes.
 # CUDA comes from the PyTorch cu130 wheels; the driver from the NVIDIA container runtime.
-FROM python:3.12-slim@sha256:cb33f7f771ecec2ef1225cf39b159591a040391bd73e4c01f00fdfc4c47611d2
+ARG COMFY_BASE=comfy-source
+FROM python:3.12-slim@sha256:cb33f7f771ecec2ef1225cf39b159591a040391bd73e4c01f00fdfc4c47611d2 AS comfy-source
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg libgl1 libglib2.0-0 git \
  && rm -rf /var/lib/apt/lists/*
 # torch 2.13 + cu130 is what ran FLUX.2 on this GB10 before the wipe. pip picks the matching vision/audio.
@@ -25,7 +26,6 @@ RUN mkdir /opt/indextts && tar -xzf /tmp/indextts.tar.gz -C /opt/indextts --stri
  && cd /opt/indextts && PYTHONPATH=/opt/indextts /opt/tts/venv/bin/python -c "import indextts.infer_v2_5, wetext" \
  && /opt/tts/venv/bin/pip freeze > /opt/tts/pip-freeze.txt
 COPY extra_model_paths.yaml /opt/comfyui/extra_model_paths.yaml
-COPY adapter /opt/adapter
 COPY tts/worker.py /opt/tts/worker.py
 COPY asr/requirements.txt /opt/asr/requirements.txt
 RUN python3 -m venv --system-site-packages /opt/asr/venv \
@@ -40,6 +40,20 @@ RUN python3 -m venv --system-site-packages /opt/spk/venv \
  && /opt/spk/venv/bin/python -c "from speechbrain.lobes.models.ECAPA_TDNN import ECAPA_TDNN; from speechbrain.lobes.features import Fbank; from speechbrain.processing.features import InputNormalization" \
  && /opt/spk/venv/bin/pip freeze > /opt/spk/pip-freeze.txt
 COPY speaker/worker.py /opt/spk/worker.py
+FROM ${COMFY_BASE}
+COPY adapter /opt/adapter
+# The studio worker uses the pinned upstream architecture, local safetensors and
+# ComfyUI's existing torch/torchvision/PyAV packages. No Torch Hub entrypoint.
+COPY .dl/rvm-53d74c6826735f01f4406b5ca9075eee27bec094.tar.gz /tmp/rvm.tar.gz
+RUN echo 'dfc067a77e56bd88590264f7392a22328654acbabca8a2f9c66bcd4f3b107e1e  /tmp/rvm.tar.gz' | sha256sum -c - \
+ && mkdir -p /opt/studio/rvm \
+ && tar -xzf /tmp/rvm.tar.gz -C /opt/studio/rvm --strip-components=1 \
+      RobustVideoMatting-53d74c6826735f01f4406b5ca9075eee27bec094/model \
+      RobustVideoMatting-53d74c6826735f01f4406b5ca9075eee27bec094/LICENSE \
+      RobustVideoMatting-53d74c6826735f01f4406b5ca9075eee27bec094/README.md \
+ && rm /tmp/rvm.tar.gz
+COPY studio /opt/studio
+RUN cd /opt/studio && HF_HUB_OFFLINE=1 python3 -c "import av, numpy, PIL, matting; matting.MattingNetwork('mobilenetv3', pretrained_backbone=False)"
 COPY karspark_nodes /opt/comfyui/custom_nodes/karspark_nodes
 ENV PYTHONUNBUFFERED=1 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True HF_HUB_OFFLINE=1
 WORKDIR /opt/comfyui

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build the deployment images on the Spark from this repo (skips ones already present).
-#   scripts/build-images.sh [--force] [--fish-batch | --hibana | --hibana-nvfp4 | --hibana-nvfp4-abliterated | --hibana-nvfp4-cache | --hibana-deps | --vllm-looped] [ssh-host]
+#   scripts/build-images.sh [--force] [--studio-video | --fish-batch | --hibana | --hibana-nvfp4 | --hibana-nvfp4-abliterated | --hibana-nvfp4-cache | --hibana-deps | --vllm-looped] [ssh-host]
 # The image switches select one image or fill its dependency cache.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -9,6 +9,7 @@ BUILD_SELECTION=""
 while [[ "${1:-}" == --* ]]; do
   case "$1" in
     --force) FORCE=1 ;;
+    --studio-video) BUILD_SELECTION=studio-video ;;
     --fish-batch) BUILD_SELECTION=fish-batch ;;
     --hibana) BUILD_SELECTION=w3 ;;
     --hibana-nvfp4) BUILD_SELECTION=nvfp4 ;;
@@ -64,6 +65,24 @@ prefetch_indic_asr() {
   for f in Bodhan_AI_Open_Model_License.md indic-open-license.md README.md HF_REVISION; do
     scp -q "$HOST:models/audio/indic-transcribe-core/$f" "$dir/$f"
   done
+}
+
+prefetch_rvm() {
+  mkdir -p "$ROOT/engines/comfyui/.dl"
+  local rev=53d74c6826735f01f4406b5ca9075eee27bec094
+  local digest=dfc067a77e56bd88590264f7392a22328654acbabca8a2f9c66bcd4f3b107e1e
+  local archive="$ROOT/engines/comfyui/.dl/rvm-$rev.tar.gz"
+  if [[ ! -s "$archive" ]]; then
+    curl --retry 2 -fsSL -o "$archive.part" "https://codeload.github.com/PeterL1n/RobustVideoMatting/tar.gz/$rev"
+    printf '%s  %s\n' "$digest" "$archive.part" | sha256sum --status --check
+    mv "$archive.part" "$archive"
+  fi
+  printf '%s  %s\n' "$digest" "$archive" | sha256sum --status --check
+}
+
+prefetch_studio() {
+  prefetch_indic_asr
+  prefetch_rvm
 }
 
 prefetch_fish_drama3() {
@@ -144,8 +163,8 @@ PINS
 # tag | build context | prefetch fn | build args | optional build target
 HIBANA_NVFP4_BUILD="$HIBANA_NVFP4_TAG|engines/hibana|prefetch_hibana||hibana-nvfp4"
 HIBANA_ABLITERATED_BUILD="karspark/hibana-nvfp4-abliterated:1.4.0-r4|engines/hibana-abliterated|stage_hibana_abliterated||"
-CORE_BUILD="karspark/core:0.1.0-r44|core|prefetch_core|"
-COMFY_BUILD="karspark/comfyui:0.42.4-r24|engines/comfyui|prefetch_indic_asr|"
+CORE_BUILD="karspark/core:0.1.0-r45|core|prefetch_core|"
+COMFY_BUILD="karspark/comfyui:0.42.4-r25|engines/comfyui|prefetch_studio|"
 FISH_BUILD="karspark/fish-drama-3:3.0.0-r21|engines/fish-drama-3|prefetch_fish_drama3|"
 IMAGES=(
   "karspark/hf-cli:2.2.0-xet1.7.0|engines/hf-cli||"
@@ -158,6 +177,7 @@ IMAGES=(
   "$HIBANA_ABLITERATED_BUILD"
 )
 case "$BUILD_SELECTION" in
+  studio-video) IMAGES=("$CORE_BUILD" "$COMFY_BUILD") ;;
   fish-batch) IMAGES=("$CORE_BUILD" "$FISH_BUILD") ;;
   w3|deps) IMAGES=("karspark/hibana:1.4.0-r3|engines/hibana|prefetch_hibana|") ;;
   nvfp4|nvfp4-cache) IMAGES=("$HIBANA_NVFP4_BUILD") ;;
@@ -168,6 +188,14 @@ for line in "${IMAGES[@]}"; do
   IFS='|' read -r tag ctx pre args target <<<"$line"
   if (( ! FORCE )) && ssh "$HOST" "docker image inspect $tag >/dev/null 2>&1"; then echo "have  $tag"; continue; fi
   echo "build $tag  <- $ctx"
+  context_files=(.)
+  # r25 adds the adapter and RVM to r24. A clean machine builds the full
+  # source stage below. Reuse only this specific local base/release pair.
+  if [[ "$tag" == karspark/comfyui:0.42.4-r25 ]] && ssh "$HOST" 'docker image inspect karspark/comfyui:0.42.4-r24 >/dev/null 2>&1'; then
+    pre=prefetch_rvm
+    args="COMFY_BASE=karspark/comfyui:0.42.4-r24"
+    context_files=(Dockerfile adapter studio karspark_nodes .dl/rvm-53d74c6826735f01f4406b5ca9075eee27bec094.tar.gz)
+  fi
   [ -n "$pre" ] && "$pre"
   ba=""; for a in $args; do ba+=" --build-arg $a"; done
   [[ -n "$target" ]] && ba+=" --target $target"
@@ -186,7 +214,7 @@ for line in "${IMAGES[@]}"; do
   fi
   ssh "$HOST" "rm -rf ~/$dir && mkdir -p ~/$dir"
   tar -C "$ROOT/$ctx" --exclude=.venv --exclude=__pycache__ --exclude=.pytest_cache --exclude=tests \
-    "${tar_options[@]}" -cf - . | ssh "$HOST" "tar -C ~/$dir -xf -"
+    "${tar_options[@]}" -cf - "${context_files[@]}" | ssh "$HOST" "tar -C ~/$dir -xf -"
   if [[ "$BUILD_SELECTION" == deps ]]; then
     ssh "$HOST" "docker buildx build -q --target hibana-deps --output type=cacheonly ~/$dir >/dev/null && rm -rf ~/$dir"
   else
