@@ -58,7 +58,7 @@ def colour_lut(target, source):
     codes = np.linspace(0, 255, 33, dtype=np.float32)
     b, g, r = np.meshgrid(codes, codes, codes, indexing="ij")
     y = LUMA[0] * r + LUMA[1] * g + LUMA[2] * b
-    warmth = np.clip(target.warmth - source.warmth, -.32, .32)
+    warmth = np.clip(target.warmth - source.warmth, -.14, .23)
     tint = np.clip(target.tint - source.tint, -.15, .15)
     stops = np.clip(np.log2((target.level + 15) / (source.level + 15)), -1.6, 1.2)
 
@@ -68,21 +68,24 @@ def colour_lut(target, source):
     rolloff = smoothstep(0, 38, y) * (1 - smoothstep(208, 255, y))
     exposure = np.clip(stops * (5 + .065 * y + 13 * smoothstep(85, 203, y)), -22, 16) * rolloff
     light = np.minimum(y + 8, 206) * rolloff
-    # In warm light a subdued cyan reflection in glasses/beard can read as old
-    # room spill (and vice versa). Only partially neutralize such reflections;
-    # bold wardrobe colours retain their saturation.
-    opposite = np.maximum(0, (b - r) * np.sign(warmth))
+    # A cool plate supplies modest blue bounce. Red/orange skin pigments and
+    # burgundy fabric are common even in daylight; keep their photographed
+    # hue. Only decontaminate subdued cyan reflections under warmer light.
+    bounce = warmth
+    if warmth < 0:
+        bounce = warmth * (1 - .65 * smoothstep(2, 24, r - g))
     colour_range = np.maximum.reduce([r, g, b]) - np.minimum.reduce([r, g, b])
-    spill = (min(.62, 3.75 * abs(warmth)) * smoothstep(0, 20, opposite)
+    spill = (min(.62, 3.75 * max(warmth, 0)) * smoothstep(0, 20, b - r)
              * (1 - smoothstep(48, 115, colour_range)))
-    # Also ease magenta/green spill when a diffuse plate indicates the opposing
-    # tint. Requiring both channels to agree protects skin and amber light.
-    opposing_tint = np.minimum(r - g, b - g) if tint < 0 else np.minimum(g - r, g - b)
-    spill = np.maximum(spill, min(.14, 1.55 * abs(tint)) * smoothstep(2, 22, opposing_tint))
+    # A slight green/magenta bounce is enough for cool scenes. Suppressing the
+    # complementary hue as well would mistake magenta fabric for colour spill.
+    if warmth > 0:
+        opposing_tint = np.minimum(r - g, b - g) if tint < 0 else np.minimum(g - r, g - b)
+        spill = np.maximum(spill, min(.14, 1.55 * abs(tint)) * smoothstep(2, 22, opposing_tint))
     rgb = np.stack([
-        r + (y - r) * spill + exposure + light * (.24 * warmth + .065 * tint),
+        r + (y - r) * spill + exposure + light * (.24 * bounce + .065 * tint),
         g + (y - g) * spill + exposure - light * .075 * tint,
-        b + (y - b) * spill + exposure + light * (-.42 * warmth + .065 * tint),
+        b + (y - b) * spill + exposure + light * (-.42 * bounce + .065 * tint),
     ], axis=-1)
     values = np.clip(rgb / 255, 0, 1).astype(np.float32)
     return ImageFilter.Color3DLUT(33, values.reshape(-1, 3))

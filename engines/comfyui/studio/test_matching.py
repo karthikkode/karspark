@@ -56,6 +56,17 @@ class MatchingTests(unittest.TestCase):
             result = matched(Image.new("RGB", SIZE, color), gray)
             self.assertLessEqual(np.max(np.ptp(result, axis=2)), 1)
 
+    def test_daylight_bounce_retains_skin_and_burgundy_pigment(self):
+        camera = Image.new("RGB", SIZE, (149, 142, 136))
+        blue_daylight = Image.new("RGB", SIZE, (122, 160, 190))
+        for pixel in [(117, 90, 73), (184, 157, 144), (151, 94, 129)]:
+            corrected = matched(blue_daylight, Image.new("RGB", SIZE, pixel), camera)[20, 40]
+            old_warmth = pixel[0] - pixel[2]
+            new_warmth = corrected[0] - corrected[2]
+            self.assertGreater(new_warmth, .70 * old_warmth)
+            self.assertLess(new_warmth, old_warmth)
+            self.assertGreater(corrected[0] - corrected[1], .72 * (pixel[0] - pixel[1]))
+
     def test_camera_already_under_warm_light_needs_less_shift(self):
         warm = Image.new("RGB", SIZE, (170, 150, 129))
         face = Image.new("RGB", SIZE, (150, 115, 90))
