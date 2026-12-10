@@ -32,6 +32,7 @@ Start with the row for what you're doing.
 |---|---|
 | [../CLAUDE.md](../CLAUDE.md) | the rules for this repo and the box: read it first |
 | [standard.md](standard.md) | how anything gets onto the Spark: layout, names, recipes, the add-a-model checklist |
+| [Spark host maintenance](../host/README.md) | headless boot, MSI firmware, clock limits and model disk read-ahead |
 | [lessons.md](lessons.md) | working recipes, traps and incidents. Read before adding a model or touching the box |
 | [content-validation.md](content-validation.md) | release evidence: measured workloads, memory/thermal incidents, text transitions and limits |
 | [transcription-validation.md](transcription-validation.md) | ASR sample scores, source provenance, lifecycle/memory checks and trial limits |

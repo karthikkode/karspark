@@ -259,6 +259,13 @@ on the host. See the recipe/engine READMEs for revisions and upstream sources.
 DGX OS 7.6.0 (Ubuntu 24.04 base), NVIDIA driver 580.178.04, CUDA 13.0, Docker + NVIDIA runtime, Tailscale.
 LAN IP `192.168.29.130` (DHCP, Wi-Fi). Kept in `~`: `.ssh`, default dotfiles, `.local/share/keyrings`.
 
+**Host audit, 2026-12-10.** MSI EdgeXpert MS-C931, kernel `7.0.0-1019-nvidia`, BIOS
+`5.36_1.8.0`. The 2200 MHz GPU cap was enabled and successful. The model disk shared the root
+filesystem on `nvme0n1` with 128 KiB read-ahead. The audited boot default was `graphical.target`.
+The owner selected headless boot for the next maintenance restart. MSI firmware updates offered by
+LVFS were EC 10800 → 11000, SoC 10900 → 11100 and USB-C PD 522 → 525. Owner commands, verification
+and the reversible storage trial are in [host maintenance](../host/README.md).
+
 ## Verification (2026-11-09)
 
 **84 core tests**, **26 CPU graph/spec cases**, and **3 sampler continuation regressions** pass.

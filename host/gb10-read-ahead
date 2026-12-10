@@ -1,0 +1,64 @@
+#!/bin/bash
+# Run "status" or hold a temporary device-wide read-ahead trial until Enter.
+set -eu
+
+die() { echo "$*" >&2; exit 1; }
+if [[ $# != 2 || ( $1 != status && $1 != trial ) ]]; then
+    die "Usage: $0 {status|trial} MODEL_DIRECTORY"
+fi
+[[ -d $2 ]] || die "Model directory does not exist: $2"
+
+devnum=$(findmnt --raw --noheadings --first-only --output MAJ:MIN --target "$2")
+disk=$(realpath -e "/sys/dev/block/$devnum") || die "No local block device backs $2"
+if [[ -f $disk/partition ]]; then
+    disk=${disk%/*}
+fi
+name=${disk##*/}
+[[ $name =~ ^nvme[0-9]+n[0-9]+$ && $disk -ef /sys/block/$name ]] ||
+    die "Expected a filesystem directly on an NVMe disk or partition, found $name"
+queue=$disk/queue/read_ahead_kb
+
+if [[ $1 == status ]]; then
+    current=$(<"$queue")
+    echo "$2 on $name: $current KiB read-ahead"
+    exit 0
+fi
+(( EUID == 0 )) || die "The trial needs sudo to write $queue"
+# The physical sysfs directory stays open across the trial so cleanup cannot
+# follow a reused NVMe name after a device is removed.
+exec 8<"$disk/queue"
+queue=/proc/self/fd/8/read_ahead_kb
+exec 9>/run/karspark-read-ahead.lock
+flock --nonblock 9 || die "A read-ahead trial is already running"
+previous=$(<"$queue")
+[[ $previous =~ ^[0-9]+$ ]] || die "Unexpected value in $queue: $previous"
+trial=8192
+if [[ $previous == "$trial" ]]; then
+    echo "$name already uses $trial KiB read-ahead."
+    exit 0
+fi
+
+restore() {
+    trap - EXIT
+    trap '' HUP INT TERM PIPE
+    local current
+    current=$(<"$queue") || die "Cannot check $name read-ahead during cleanup (previously $previous KiB)"
+    if [[ $current == "$trial" ]]; then
+        echo "$previous" > "$queue"
+        [[ $(<"$queue") == "$previous" ]] || die "Could not verify restoration of $name to $previous KiB"
+        echo "Restored $name read-ahead to $previous KiB."
+    elif [[ $current != "$previous" ]]; then
+        die "Another writer changed $name to $current KiB during the trial. Preserved that setting."
+    fi
+}
+
+trap restore EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 141' PIPE
+echo "$name read-ahead before trial: $previous KiB"
+echo "$trial" > "$queue"
+[[ $(<"$queue") == "$trial" ]] || die "Could not verify $trial KiB on $name"
+echo "Read-ahead is $trial KiB for all filesystems on $name. Press Enter to restore $previous KiB."
+IFS= read -r _ || true
