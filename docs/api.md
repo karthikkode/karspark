@@ -83,10 +83,13 @@ IndexTTS-2.5 remains the default speech model. Fish runs in content mode alongsi
 Upload the camera clip and a studio background image through `POST /v1/files`, then submit their file IDs.
 
 ```json
-{"type":"studio_video","video":"file_camera","background":"file_studio","grade":"neutral"}
+{"type":"studio_video","video":"file_camera","background":"file_studio","lighting_match":"auto","background_scale":1.15,"grade":"neutral"}
 ```
 
-The default model is `rvm-mobilenetv3`. Use `neutral`, `warm` or `cool` for the grade. Retrieve
+The default model is `rvm-mobilenetv3`. With `lighting_match: "auto"` (default), the worker adjusts
+the recorded person's exposure and colour to suit the background. Use `"off"` to skip foreground
+matching. `background_scale` is a number from 1 to 2 (default 1) that zooms the background around
+its centre. The final `grade` can be `neutral` (default), `warm` or `cool`. Retrieve
 `studio.mp4` from the completed job’s outputs. See the [studio recipe](../recipes/rvm-mobilenetv3/README.md).
 
 #### Talking video (`talking_video`, model `ltx-2.5`)

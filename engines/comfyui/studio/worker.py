@@ -77,17 +77,17 @@ def decoded(path, video):
                 proc.terminate()
 
 
-def studio_plate(path, size):
+def studio_plate(path, size, background_scale=1.0):
     from PIL import Image, ImageFilter, ImageOps
     with Image.open(path) as im:
         if im.width * im.height > 64_000_000:
             raise ValueError("studio plate exceeds 64 megapixels")
         plate = ImageOps.fit(ImageOps.exif_transpose(im).convert("RGB"), size,
-                             method=Image.Resampling.LANCZOS)
+                             method=Image.Resampling.LANCZOS, bleed=(1 - 1 / background_scale) / 2)
     return plate.filter(ImageFilter.GaussianBlur(min(size) * .001))
 
 
-def composite(rgb, estimated, alpha, plate, grade):
+def composite(rgb, estimated, alpha, plate, grade, matcher=None):
     import numpy as np
     from PIL import Image
     # Remove old-room spill on translucent hair, with a little reflected plate colour.
@@ -95,6 +95,8 @@ def composite(rgb, estimated, alpha, plate, grade):
     mask = Image.fromarray(np.rint(np.clip(alpha, 0, 1) * 255).astype(np.uint8))
     edge = Image.blend(Image.fromarray(estimated), plate, .025)
     foreground = Image.composite(Image.fromarray(rgb), edge, mask.point(OPAQUE))
+    if matcher is not None:
+        foreground = matcher.apply(foreground, alpha)
     result = Image.composite(foreground, plate, mask)
     if grade != "neutral":
         lut = [min(255, round(i * gain)) for gain in GRADES[grade] for i in range(256)]
@@ -162,7 +164,7 @@ def signature(path, job):
     return digest.hexdigest()
 
 
-def write_chunk(frames, first_idx, spec, job, checkpoint, state, matte, plate, rate):
+def write_chunk(frames, first_idx, spec, job, checkpoint, state, matte, plate, matcher, rate):
     import av
     index = len(state["parts"])
     segment = checkpoint / f"part-{index}.mp4"
@@ -195,7 +197,7 @@ def write_chunk(frames, first_idx, spec, job, checkpoint, state, matte, plate, r
             last = pts
             rgb = frame.to_ndarray(format="rgb24")
             estimated, alpha = matte.predict_foreground(rgb)
-            result = composite(rgb, estimated, alpha, plate, spec["grade"])
+            result = composite(rgb, estimated, alpha, plate, spec["grade"], matcher)
             encoded = av.VideoFrame.from_ndarray(result, format="rgb24").reformat(
                 format="yuv420p", dst_colorspace="ITU709")
             encoded.time_base, encoded.pts = CLOCK, pts - start
@@ -298,26 +300,39 @@ def _render(spec, job, matte_factory):
     rate = Fraction(video.get("avg_frame_rate") or "0/1") if video.get("avg_frame_rate") != "0/0" else 0
     if not 0 < rate <= 240:
         rate = Fraction(30)
-    identity = {"version": 1, "model": MODEL, "grade": spec["grade"], "video": signature(path, job),
-                "background": signature(spec["background"], job)}
+    lighting_match = spec.get("lighting_match", "auto")
+    background_scale = spec.get("background_scale", 1.0)
+    if lighting_match not in ("auto", "off"):
+        raise ValueError("lighting_match must be auto or off")
+    if type(background_scale) not in (int, float) or not 1 <= background_scale <= 2:
+        raise ValueError("background_scale must be a number from 1 to 2")
+    inputs = {"model": MODEL, "grade": spec["grade"], "video": signature(path, job),
+              "background": signature(spec["background"], job)}
+    identity = {"version": 2, "lighting_match": lighting_match, "background_scale": background_scale, **inputs}
     checkpoint = job / "ckpt" / "studio"
     checkpoint.mkdir(parents=True, exist_ok=True)
     manifest = checkpoint / "manifest.json"
     if manifest.exists():
         state = json.loads(manifest.read_text())
-        if state["identity"] != identity:
-            raise ValueError("studio checkpoint does not match the inputs, grade or model")
+        if state["identity"] == {"version": 1, **inputs} and background_scale == 1:
+            # Keep the look of already encoded segments when resuming a first-release job.
+            lighting_match = "off"
+        elif state["identity"] != identity:
+            raise ValueError("studio checkpoint does not match the inputs or rendering settings")
     else:
         state = {"identity": identity, "parts": [], "complete": False,
                  "total": int(video.get("nb_frames") or 0)}
     if not state["complete"]:
         with decoded(path, video) as frames:
             done = sum(part["frames"] for part in state["parts"])
-            for i in range(done):
-                check_pause(job)
-                if next(frames, None) is None:
-                    raise ValueError("video ended before the saved checkpoint")
             first = next(frames, None)
+            camera_reference = (first.to_ndarray(format="rgb24")
+                                if first is not None and lighting_match == "auto" else None)
+            for _ in range(done):
+                check_pause(job)
+                if first is None:
+                    raise ValueError("video ended before the saved checkpoint")
+                first = next(frames, None)
             if first is None:
                 if not done:
                     raise ValueError("recording contains no decoded frames")
@@ -326,7 +341,11 @@ def _render(spec, job, matte_factory):
             else:
                 if first.width % 2 or first.height % 2:
                     raise ValueError("H.264 studio output requires an even width and height")
-                plate = studio_plate(spec["background"], (first.width, first.height))
+                plate = studio_plate(spec["background"], (first.width, first.height), background_scale)
+                matcher = None
+                if lighting_match == "auto":
+                    from matching import StudioMatcher
+                    matcher = StudioMatcher(plate, camera_reference)
                 if matte_factory is None:
                     from matting import TemporalMatte
                     matte_factory = TemporalMatte
@@ -336,7 +355,7 @@ def _render(spec, job, matte_factory):
                     matte.restore(checkpoint / f"matte-{len(state['parts']) - 1}.safetensors")
                 frames = itertools.chain([first], frames)
                 while not state["complete"]:
-                    write_chunk(frames, done, spec, job, checkpoint, state, matte, plate, rate)
+                    write_chunk(frames, done, spec, job, checkpoint, state, matte, plate, matcher, rate)
                     done = sum(part["frames"] for part in state["parts"])
                 del matte
     check_pause(job)

@@ -30,8 +30,9 @@ vid = ks.video("slow push-in, waves crash below", first_frame="start.png", last_
 print(vid)                                               # <Job job_... video queued P2>
 vid.wait().save("clip.mp4")
 
-# Replace a talking-head recording's background and grade the composite.
-ks.studio_video("camera.mp4", "studio.png", grade="neutral").wait().save("studio.mp4")
+# Match a recorded person to a studio background. A 1.15× crop enlarges furniture in the frame.
+ks.studio_video("camera.mp4", "studio.png", background_scale=1.15).wait().save("studio.mp4")
+# Defaults: lighting_match="auto", background_scale=1, grade="neutral". Use lighting_match="off" to skip matching.
 
 # talking video (LTX-2.5 + a speech file): the face follows the audio, and the MP4 carries it.
 # Length = the audio (<= 20 s). Name the speaker: one track drives the whole shot.

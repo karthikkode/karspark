@@ -165,13 +165,20 @@ def build_studio_video(params, inputs, ctx):
     for name in ("video", "background"):
         if not isinstance(inputs.get(name), str) or not inputs[name]:
             raise WorkflowError(f"{name} is required for studio_video")
-    unknown = params.keys() - {"model", "grade"}
+    unknown = params.keys() - {"model", "grade", "lighting_match", "background_scale"}
     if unknown:
         raise WorkflowError(f"unsupported studio_video parameter: {', '.join(sorted(unknown))}")
     grade = params.get("grade", "neutral")
     if grade not in ("neutral", "warm", "cool"):
         raise WorkflowError("grade must be neutral, warm or cool")
-    return {"model": params["model"], "grade": grade, "video": "/jobs/" + inputs["video"],
+    lighting_match = params.get("lighting_match", "auto")
+    if lighting_match not in ("auto", "off"):
+        raise WorkflowError("lighting_match must be auto or off")
+    scale = params.get("background_scale", 1.0)
+    if type(scale) not in (int, float) or not 1 <= scale <= 2:
+        raise WorkflowError("background_scale must be a number from 1 to 2")
+    return {"model": params["model"], "grade": grade, "lighting_match": lighting_match,
+            "background_scale": float(scale), "video": "/jobs/" + inputs["video"],
             "background": "/jobs/" + inputs["background"], "job_dir": ctx["job_dir"],
             "out": ctx["out"], "run_id": ctx["run_id"]}
 

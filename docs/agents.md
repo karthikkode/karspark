@@ -51,7 +51,7 @@ the owner's text session takes precedence. One project cannot hold an endless fa
 | transcription | `transcribe_audio`: `indic-transcribe-core`, requires `language=en` (English), `te` (Telugu/mixed English) or `hi` (Hindi/mixed English) |
 | voice-clone QA | `check_speaker_similarity`: `ecapa-voxceleb`; one `reference` file ID + 1–500 `takes` (+ `labels`); whole-take and ~3 s window cosine scores. See [speaker-similarity.md](speaker-similarity.md) |
 | video | `generate_video`: `ltx-2.5`; no frames = t2v, first frame = i2v, first + last = transition |
-| studio video | `compose_studio_video` uses `rvm-mobilenetv3` to composite a recorded person over an uploaded background image. Supply `video` and `background` file IDs. The MP4 uses the recorded performance and audio. |
+| studio video | `compose_studio_video` uses `rvm-mobilenetv3` to composite a recorded person over an uploaded background image. Supply `video` and `background` file IDs. `lighting_match="auto"` adjusts foreground exposure and colour. Use `"off"` to skip matching. `background_scale` (1–2, default 1) enlarges the scenery around its centre. The MP4 uses the recorded performance and audio. |
 | talking video | `generate_talking_video`: `ltx-2.5` with an uploaded speech file; keyframe (+ last frame) or an existing clip to re-sync; the face follows the audio and the MP4 carries it |
 | layers | `split_layers`: `qwen-image-layered` |
 | upscale | `upscale_image`, `upscale_video`: SeedVR2, ESRGAN or FLUX refine where supported |
@@ -105,7 +105,7 @@ Use `status`, `queue`, `get_job`, `list_jobs`, `job_events`, `list_models` and `
   “painterly”, “watercolor” and “texture” literally. Verify outputs with your own model/user review.
 - Reuse an image output for upscale, matte, depth and fill. `inpaint_image(auto_mask="foreground")`
   supplies the clean background for parallax; big reveals may need a Klein edit instead of LaMa.
-- Studio video rendered 48 frames at 512 × 512 in 3.50 s through core on the Spark. Quality and
+- The r25 studio worker rendered 48 frames at 512 × 512 in 3.50 s through core on the Spark. Quality and
   throughput for longer phone recordings depend on the footage. [Studio release check](../recipes/rvm-mobilenetv3/README.md#live-gpu-check)
 - Measured content workloads: Klein 512²/4 steps ~11 s, helpers at 2048² ~2–4 s, LTX
   1280×704/5 s with SFX ~126 s, Fish 700 characters with a 176-second FP32 reference ~103 s,

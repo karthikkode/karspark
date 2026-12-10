@@ -1,12 +1,13 @@
 # comfyui (images, layers, video, speech, transcription, speaker similarity)
 
-One container, `karspark/comfyui:0.42.4-r25` ([engine](../../engines/comfyui/README.md)), serves every
+One container, `karspark/comfyui:0.42.4-r26` ([engine](../../engines/comfyui/README.md)), serves every
 diffusion model. Weights are read-only from `~/models` via `extra_model_paths.yaml`. The graphs live in
 [workflows.py](../../engines/comfyui/adapter/workflows.py). Each one is the official ComfyUI template
 for that model, flattened, and checked with `scripts/validate-comfy-graphs.sh`.
 
-ComfyUI r25 runs the [studio worker](../rvm-mobilenetv3/README.md#live-gpu-check). Its live 48-frame,
-512 × 512 GPU composite took 3.50 s with Fish resident.
+ComfyUI r26 adds foreground lighting and colour matching and a centred background zoom to the
+[studio worker](../rvm-mobilenetv3/README.md). The original r25 worker completed a live 48-frame,
+512 × 512 GPU composite in 3.50 s with Fish resident.
 
 r24 adds Hindi ASR to the on-demand English/Telugu worker introduced in r17. The adapter
 retains r16's completed-step thermal checkpoints. Core r33 serializes all media

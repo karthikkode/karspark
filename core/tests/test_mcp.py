@@ -127,6 +127,23 @@ async def test_tools_status_text_and_image(served):
     assert "generate_image" in tools and "status" in tools
 
 
+async def test_studio_tool_submits_matching_and_scale(served):
+    app, _ = served
+    async with client(app, OWNER) as http, streamable_http_client("http://karspark/mcp", http_client=http) as (rd, wr), \
+            ClientSession(rd, wr) as s:
+        await s.initialize()
+        ids = {}
+        for name, data in (("camera.mp4", "AAAAGGZ0eXBtcDQyAAAAAAAA"), ("plate.png", "iVBORw0KGgoAAAAAAAAAAAAA")):
+            upload = await s.call_tool("upload_file", {"name": name, "data_base64": data})
+            ids[name] = json.loads(upload.content[0].text)["file_id"]
+        args = {"video": ids["camera.mp4"], "background": ids["plate.png"], "wait_s": 0}
+        requested = {"lighting_match": "off", "background_scale": 1.25}
+        reply = await s.call_tool("compose_studio_video", {**args, **requested})
+        assert not reply.is_error, reply.content[0].text
+        params = json.loads(reply.content[0].text)["params"]
+        assert params == {"model": "rvm-mobilenetv3", "grade": "neutral", **requested}
+
+
 async def test_transcription_tool_returns_native_text_and_unreviewed_quality(served):
     app, _ = served
     async with client(app, OWNER) as http, streamable_http_client("http://karspark/mcp", http_client=http) as (rd, wr), \

@@ -142,7 +142,8 @@ async def main():
         bad += not ok
     spec = workflows.build("studio_video", {}, {"video": CLIP, "background": R1}, CTX)
     studio_ok = (spec["video"] == "/jobs/" + CLIP and spec["background"] == "/jobs/" + R1
-                 and spec["model"] == "rvm-mobilenetv3" and spec["grade"] == "neutral")
+                 and spec["model"] == "rvm-mobilenetv3" and spec["grade"] == "neutral"
+                 and spec["lighting_match"] == "auto" and spec["background_scale"] == 1.0)
     print(f"{'OK  ' if studio_ok else 'FAIL'} studio video worker      spec")
     bad += not studio_ok
     bad += check_prepare_talk()

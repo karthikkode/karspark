@@ -9,7 +9,9 @@ async def test_studio_submission_and_result(env):
     files = await talk_files(env)
     payload = {"type": "studio_video", "video": files["clip.mp4"], "background": files["key.png"]}
     for change in ({"background": None}, {"video": None}, {"video": files["key.png"]},
-                   {"grade": "neon"}, {"model": "ltx-2.5"}, {"mask": files["key.png"]}):
+                   {"grade": "neon"}, {"model": "ltx-2.5"}, {"mask": files["key.png"]},
+                   {"lighting_match": "on"}, {"background_scale": 0.9}, {"background_scale": 2.01},
+                   {"background_scale": True}, {"background_scale": "1.5"}):
         r = await env.c.post("/v1/jobs", json={**payload, **change}, headers=headers)
         assert r.status_code == 400, r.text
 
@@ -20,13 +22,14 @@ async def test_studio_submission_and_result(env):
     engine.loaded_model = "flux2"
     frees = env.comfy.frees
     env.clock.advance(121)
-    r = await env.c.post("/v1/jobs", json={**payload, "grade": "warm"}, headers=headers)
+    options = {"grade": "warm", "lighting_match": "off", "background_scale": 1.15}
+    r = await env.c.post("/v1/jobs", json={**payload, **options}, headers=headers)
     assert r.status_code == 201, r.text
     job = r.json()
     done = await env.until(lambda: _state(env, job["id"], "succeeded"))
     assert env.comfy.frees == frees + 1 and engine.loaded_model == ""
     sent = env.comfy.jobs[job["id"]]["body"]
-    assert sent["params"] == {"model": "rvm-mobilenetv3", "grade": "warm"}
+    assert sent["params"] == {"model": "rvm-mobilenetv3", **options}
     assert sent["inputs"] == {"video": "video.mp4", "background": "background.png"}
     output, = done["outputs"]
     assert output["name"] == "studio.mp4" and output["mime"] == "video/mp4"
@@ -41,4 +44,4 @@ def test_studio_spec_stages_paths_and_grade():
     inputs = {"video": "job1/in/video.mp4", "background": "job1/in/background.png"}
     assert workflows().build("studio_video", {}, inputs, ctx) == {
         **ctx, "video": "/jobs/job1/in/video.mp4", "background": "/jobs/job1/in/background.png",
-        "model": "rvm-mobilenetv3", "grade": "neutral"}
+        "model": "rvm-mobilenetv3", "grade": "neutral", "lighting_match": "auto", "background_scale": 1.0}

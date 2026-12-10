@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from fractions import Fraction
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 from PIL import Image
@@ -49,6 +50,60 @@ class Matte:
 
 
 class StudioTests(unittest.TestCase):
+    def test_zoom_only_changes_background(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            background = Path(tmp) / "studio.png"
+            strip = np.zeros((80, 120, 3), np.uint8)
+            strip[:, 45:75] = [200, 120, 80]
+            Image.fromarray(strip).save(background)
+            face = np.full_like(strip, [160, 110, 70])
+            mask = np.zeros((80, 120), np.float32)
+            mask[30:50, 50:70] = 1
+            for scale, expected_width in [(1.0, 30), (1.5, 45), (2, 60)]:
+                plate = worker.studio_plate(background, (120, 80), scale)
+                rendered = worker.composite(face, strip, mask, plate, "neutral")
+                self.assertAlmostEqual(int((rendered[10, :, 0] > 100).sum()), expected_width, delta=1)
+                np.testing.assert_array_equal(rendered[mask == 1], face[mask == 1])
+
+    def test_resumed_match_and_legacy_checkpoint(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path, bg = root / "source.mp4", root / "background.png"
+            run("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=96x64:r=8:d=1",
+                "-c:v", "libx264", "-bf", "0", path)
+            Image.new("RGB", (96, 64), (185, 155, 132)).save(bg)
+            for legacy in (False, True):
+                job = root / ("legacy" if legacy else "new")
+                job.mkdir()
+                spec = {"model": worker.MODEL, "grade": "neutral", "video": str(path),
+                        "background": str(bg), "job_dir": str(job), "out": "job/out"}
+                class PauseAtThree(Matte):
+                    def predict_foreground(self, rgb):
+                        result = super().predict_foreground(rgb)
+                        if self.step == 3:
+                            (job / "PAUSE").touch()
+                        return result
+                import matching
+                with patch("matching.StudioMatcher", wraps=matching.StudioMatcher) as matcher:
+                    initial = {**spec, "lighting_match": "off"} if legacy else spec
+                    self.assertEqual(worker.render(initial, PauseAtThree)["state"], "paused")
+                    (job / "PAUSE").unlink()
+                    manifest = job / "ckpt" / "studio" / "manifest.json"
+                    if legacy:
+                        state = json.loads(manifest.read_text())
+                        state["identity"].update(version=1)
+                        del state["identity"]["lighting_match"], state["identity"]["background_scale"]
+                        manifest.write_text(json.dumps(state))
+                    with self.assertRaisesRegex(ValueError, "checkpoint"):
+                        worker.render({**spec, "background_scale": 1.5}, Matte)
+                    self.assertEqual(worker.render(spec, Matte)["state"], "succeeded")
+                    if legacy:
+                        matcher.assert_not_called()
+                    else:
+                        self.assertEqual(matcher.call_count, 2)
+                        a, b = matcher.call_args_list
+                        np.testing.assert_array_equal(a.args[1], b.args[1])
+
     def test_camera_pipeline(self):
         with tempfile.TemporaryDirectory() as tmp:
             job = Path(tmp)

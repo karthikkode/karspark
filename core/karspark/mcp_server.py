@@ -15,11 +15,13 @@ import json
 import tempfile
 import time
 from pathlib import Path
+from typing import Annotated, Literal
 
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.utilities.types import Image
 from mcp.server.subscriptions import InMemorySubscriptionBus, ResourceUpdated
 from mcp.server.transport_security import TransportSecuritySettings
+from pydantic import Field
 
 from .jobs import FINAL, JobError
 from .keys import bearer
@@ -39,6 +41,8 @@ Pass idempotency_key on submits; batch retries must have the same payload. Never
 Collect with wait_job, webhooks or events. Read waiting_for and eta_s; unknown estimates are null, not zero.
 Tools: generate_image (flux2-dev default, flux3-klein faster); split_layers; generate_video (LTX-2.5);
 compose_studio_video uses a recorded person and a studio background image, both uploaded file IDs.
+Lighting and colour match the recorded person to the background by default. Use lighting_match="off" for the
+original foreground colour. background_scale (1–2, default 1) zooms the background around its centre.
 Pass grade neutral (default), warm or cool. Collect studio.mp4 with the source audio when present.
 generate_talking_video (LTX-2.5 driven by an uploaded speech file: keyframe image + audio, optional
 last_frame, or video to re-sync an existing clip; the face follows the audio incl. laughs; the MP4 carries
@@ -211,13 +215,18 @@ def build_mcp(k) -> MCPServer:
                                  "idempotency_key": idempotency_key}, wait_s)
 
     @mcp.tool(description="Composite a recorded person over a studio image with Robust Video Matting. "
-                          "Pass video and background as uploaded file IDs. grade is neutral, warm or cool. "
-                          "Returns studio.mp4 with source audio when present.")
-    async def compose_studio_video(ctx: Context, video: str, background: str, grade: str = "neutral",
+                          "Pass uploaded video and background file IDs. lighting_match adjusts the person's lighting "
+                          "and colour to the background. background_scale zooms the background around its centre. "
+                          "grade applies to the finished composite. Returns studio.mp4 with source audio when present.")
+    async def compose_studio_video(ctx: Context, video: str, background: str,
+                                   grade: Literal["neutral", "warm", "cool"] = "neutral",
+                                   lighting_match: Literal["auto", "off"] = "auto",
+                                   background_scale: Annotated[float, Field(strict=True, ge=1, le=2)] = 1.0,
                                    priority: int | None = None, idempotency_key: str | None = None,
                                    wait_s: float = 50):
         return await media(ctx, {"type": "studio_video", "video": video, "background": background,
-                                 "grade": grade, "priority": priority, "idempotency_key": idempotency_key}, wait_s)
+                                 "grade": grade, "lighting_match": lighting_match, "background_scale": background_scale,
+                                 "priority": priority, "idempotency_key": idempotency_key}, wait_s)
 
     @mcp.tool(description="Upscale a video, keeping fps. model: seedvr2-3b (default), seedvr2-7b (hero shots), "
                           "esrgan-anime (anime: clean lines; scale 3 takes 720p to 4K; clips under ~8 s), "

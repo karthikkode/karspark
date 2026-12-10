@@ -53,7 +53,7 @@ RUN echo 'dfc067a77e56bd88590264f7392a22328654acbabca8a2f9c66bcd4f3b107e1e  /tmp
       RobustVideoMatting-53d74c6826735f01f4406b5ca9075eee27bec094/README.md \
  && rm /tmp/rvm.tar.gz
 COPY studio /opt/studio
-RUN cd /opt/studio && HF_HUB_OFFLINE=1 python3 -c "import av, numpy, PIL, matting; matting.MattingNetwork('mobilenetv3', pretrained_backbone=False)"
+RUN cd /opt/studio && HF_HUB_OFFLINE=1 python3 -c "import av, numpy, PIL, matting, matching; matting.MattingNetwork('mobilenetv3', pretrained_backbone=False)"
 COPY karspark_nodes /opt/comfyui/custom_nodes/karspark_nodes
 ENV PYTHONUNBUFFERED=1 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True HF_HUB_OFFLINE=1
 WORKDIR /opt/comfyui

@@ -6,7 +6,7 @@ Endpoint: **http://100.101.249.74:8080**. Core is the only public service; engin
 
 | Model | Recipe | Status | Memory |
 |---|---|---|---|
-| `rvm-mobilenetv3` | `comfyui:comfy` | Live on core r45 and ComfyUI r25. The 2 s, 512 × 512 GPU render took 3.50 s and preserved audio and frame timing. [Results and limits](../recipes/rvm-mobilenetv3/README.md#live-gpu-check). | Shares the 50 GiB ComfyUI budget. Whole-box usage reached 56.35 GiB across four samples with Fish and a downloader resident. |
+| `rvm-mobilenetv3` | `comfyui:comfy` | Core r46 and ComfyUI r26 add automatic foreground lighting and colour matching and a centred background zoom. The previous r45/r25 release rendered 2 s at 512 × 512 in 3.50 s and preserved audio and frame timing. [Results and limits](../recipes/rvm-mobilenetv3/README.md#live-gpu-check). | Shares the 50 GiB ComfyUI budget. Whole-box usage reached 56.35 GiB across four samples with Fish and a downloader resident. |
 
 ## Release state (2026-12-06)
 

@@ -111,9 +111,12 @@ async def test_sdk_studio_uses_uploaded_video_and_plate_for_single_and_batch(ser
     def flow():
         with Karspark(OWNER, served.url, retries=0) as ks:
             neutral = ks.studio_video(clip, plate).wait(timeout=10)
-            cool, = ks.submit_batch([{"type": "studio_video", "video": clip, "background": plate, "grade": "cool"}])
-            for job, grade in ((neutral, "neutral"), (cool.wait(timeout=10), "cool")):
-                assert job.model == "rvm-mobilenetv3" and job.data["params"]["grade"] == grade
+            cool, = ks.submit_batch([{"type": "studio_video", "video": clip, "background": plate,
+                                     "grade": "cool", "lighting_match": "off", "background_scale": 2}])
+            for job, grade, match, scale in ((neutral, "neutral", "auto", 1), (cool.wait(timeout=10), "cool", "off", 2)):
+                assert job.model == "rvm-mobilenetv3"
+                assert job.data["params"] == {"model": job.model, "grade": grade, "lighting_match": match,
+                                              "background_scale": scale}
                 assert job.save(tmp_path / f"{grade}.mp4")[0].read_bytes() == clip.read_bytes()
 
     await asyncio.to_thread(flow)

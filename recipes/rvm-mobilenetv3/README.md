@@ -6,14 +6,25 @@ camera footage and carries the microphone audio into the finished MP4. The backg
 the visual ambience. For a fixed camera, choose a plate with a similar camera height, perspective
 and light direction. Inspect fine hair, moving fingers and objects held in the hand on a short take.
 
-Upload both inputs to core. The defaults select `rvm-mobilenetv3` and a neutral grade.
+Upload both inputs to core. The defaults select `rvm-mobilenetv3`, automatic foreground lighting and colour matching, and a neutral final grade.
 
 ```json
-{"type":"studio_video","video":"file_camera","background":"file_plate","grade":"warm"}
+{"type":"studio_video","video":"file_camera","background":"file_plate","lighting_match":"auto","background_scale":1.15}
 ```
 
 Use MCP `compose_studio_video` or SDK `studio_video` to submit the same job. A successful job
-publishes `studio.mp4`. Use `neutral`, `warm` or `cool` for the grade.
+publishes `studio.mp4`.
+
+| Option | Default | Effect |
+|---|---|---|
+| `lighting_match` | `"auto"` | Adjusts the exposure and colour of the recorded person using the visible studio background. Set `"off"` to skip this adjustment. |
+| `background_scale` | `1.0` | Zooms the background around its centre after fitting it to the frame. Values from 1 to 2 are accepted. At `1.15`, furniture appears 15% larger while the person keeps the same size. |
+| `grade` | `"neutral"` | Applies a final `neutral`, `warm` or `cool` grade to the entire composite. |
+
+For a chest-up shot, compare the height of a chair back or lamp with the presenter. If furniture
+looks too small, raise `background_scale` slightly and check which objects the centre crop removes.
+If furniture already looks too large at 1, use a wider background. A zoom changes apparent object size.
+Camera height, vanishing points and foreground shadows depend on the recorded viewpoint and lighting.
 
 ## Camera and output
 
@@ -23,14 +34,18 @@ It accepts ordinary SDR and tone-maps tagged PQ or HLG to SDR. Use Rec.709 for w
 exports. The plate is cropped to fill the displayed frame and slightly softened. Match its aspect
 ratio to the camera when framing matters. A fixed plate suits a stationary camera.
 
-The worker corrects old-background colour at partially transparent edges, applies a small amount of
-background colour there, and uses the original camera RGB for opaque skin. The optional grade affects
-the finished composite. Output is an H.264 MP4 in 8-bit Rec.709. The first audio track is copied for
+The worker reduces colour spill at partially transparent edges and uses camera pixels for opaque
+skin. Automatic matching compares the first camera frame with the left and right sides of the
+fitted background. It holds those measurements throughout the shot and applies bounded exposure
+and colour adjustments to the foreground before compositing. Facial detail, expression and
+motion come from the recording. Strong cast shadows and reflections in glasses can still reveal
+the original lighting. Output is an H.264 MP4 in 8-bit Rec.709. The first audio track is copied for
 AAC and encoded to AAC for other supported codecs. A silent recording yields a silent output.
 
 Uploads use the calling key's existing file size limit. Rendering streams frames and saves the
 encoded picture and recurrent state at intervals and on pause. Resume decodes up to the checkpoint,
-then continues inference. Core publishes the finished file after audio muxing.
+then continues inference using the same first-frame light reference. Jobs paused on r25 finish
+with their original look. Core publishes the finished file after audio muxing.
 
 ## Worker and weights
 

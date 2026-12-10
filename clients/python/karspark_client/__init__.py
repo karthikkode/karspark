@@ -206,9 +206,13 @@ class Karspark:
         return self.submit("video", prompt=prompt, first_frame=first_frame, last_frame=last_frame,
                            duration=duration, size=size, audio=audio, **kw)
 
-    def studio_video(self, video: Input, background: Input, *, grade: str = "neutral", **kw) -> "Job":
-        """Composite the recorded person over a still background. grade is neutral, warm or cool."""
-        return self.submit("studio_video", video=video, background=background, grade=grade, **kw)
+    def studio_video(self, video: Input, background: Input, *, grade: str = "neutral",
+                     lighting_match: str = "auto", background_scale: float = 1.0, **kw) -> "Job":
+        """Match the recorded person to a still background (lighting_match="auto" or "off").
+        background_scale (1–2) zooms the background. grade (neutral, warm, cool) applies to the composite.
+        """
+        return self.submit("studio_video", video=video, background=background, grade=grade,
+                           lighting_match=lighting_match, background_scale=background_scale, **kw)
 
     def talking_video(self, prompt: str, audio: Input, *, image: Input | None = None,
                       last_frame: Input | None = None, video: Input | None = None,
