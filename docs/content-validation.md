@@ -21,7 +21,10 @@ health checks passed. Machine-readable results are recorded at [validation/2026-
 
 ## Pending content validation
 
-Fish r21 and ComfyUI r24 (with Hindi ASR) still need a fresh co-resident check. The declared content
+The studio rollout on core r45, Fish r21 and ComfyUI r25 passed a 48-frame GPU composite through core.
+The output retained the source frame timings and AAC payload. Four samples recorded up to 56.35 GiB
+used across the host and 64.7 °C on the hottest thermal zone with an active downloader. The wider
+co-resident content workload suite remains pending. See the [studio release check](../recipes/rvm-mobilenetv3/README.md#live-gpu-check). The declared content
 budget remains 110 GiB, and `content_memory_validated` stays false. The measurements below describe
 the earlier stack, not this candidate. See [the validation rollout in modes.md](modes.md).
 

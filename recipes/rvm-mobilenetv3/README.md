@@ -71,5 +71,17 @@ foreground and alpha on the next test frame. The face remained recognizable and 
 replaced the room. The model also removed much of the astronaut's helmet and left a soft artifact
 at its lower edge. Check props and hair on the actual take before approving an edit.
 The [sample comparison](../../docs/validation/2026-12-10-studio-video-cpu.jpg) shows the source on
-the left and the composite on the right. GPU memory, speed and quality on phone footage await the
-approved deployment and a recorded sample.
+the left and the composite on the right. Phone footage still needs visual review for hair, hand motion and props.
+
+## Live GPU check
+
+On December 10 the idle-window deployment moved core from r44 to r45 and ComfyUI from r24 to r25.
+Core adopted the running Fish r21 container. A model download continued during the restart.
+The validation used the owner key to upload the same camera sample and plate through the core API.
+Job `job_e77fb14c659645a5` succeeded in 3.50 s of reported running time and produced a 229,602-byte
+H.264 MP4. All 48 video frame times and durations, all 95 AAC packet times and durations, and the
+complete AAC payload matched the source. Across the clip the largest per-frame mean absolute RGB
+error in the face patch was 2.36/255 against the source. The background patch was within 0.67/255
+of the plate by the same measure. Four host samples reached 56.35 GiB used and 64.7 °C. Both content
+engines were ready after the job and the studio worker had exited. This measurement covers a
+two-second 512 × 512 sample.

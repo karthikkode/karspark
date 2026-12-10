@@ -5,7 +5,10 @@ diffusion model. Weights are read-only from `~/models` via `extra_model_paths.ya
 [workflows.py](../../engines/comfyui/adapter/workflows.py). Each one is the official ComfyUI template
 for that model, flattened, and checked with `scripts/validate-comfy-graphs.sh`.
 
-Status: r24 adds Hindi ASR to the on-demand English/Telugu worker introduced in r17. The adapter
+ComfyUI r25 runs the [studio worker](../rvm-mobilenetv3/README.md#live-gpu-check). Its live 48-frame,
+512 × 512 GPU composite took 3.50 s with Fish resident.
+
+r24 adds Hindi ASR to the on-demand English/Telugu worker introduced in r17. The adapter
 retains r16's completed-step thermal checkpoints. Core r33 serializes all media
 preparation/inference and frees idle ComfyUI weights before Fish allocation. The recipe declares a
 **50 GiB admission budget/cap**. Live results and limits are in

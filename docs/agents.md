@@ -105,6 +105,8 @@ Use `status`, `queue`, `get_job`, `list_jobs`, `job_events`, `list_models` and `
   “painterly”, “watercolor” and “texture” literally. Verify outputs with your own model/user review.
 - Reuse an image output for upscale, matte, depth and fill. `inpaint_image(auto_mask="foreground")`
   supplies the clean background for parallax; big reveals may need a Klein edit instead of LaMa.
+- Studio video rendered 48 frames at 512 × 512 in 3.50 s through core on the Spark. Quality and
+  throughput for longer phone recordings depend on the footage. [Studio release check](../recipes/rvm-mobilenetv3/README.md#live-gpu-check)
 - Measured content workloads: Klein 512²/4 steps ~11 s, helpers at 2048² ~2–4 s, LTX
   1280×704/5 s with SFX ~126 s, Fish 700 characters with a 176-second FP32 reference ~103 s,
   speaker similarity ~2.4 s for 3 takes and ~40 s for 435 takes (2.2 h of audio) in one job.

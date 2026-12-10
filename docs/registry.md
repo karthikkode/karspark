@@ -6,11 +6,11 @@ Endpoint: **http://100.101.249.74:8080**. Core is the only public service; engin
 
 | Model | Recipe | Status | Memory |
 |---|---|---|---|
-| `rvm-mobilenetv3` | `comfyui:comfy` | 15.1 MB safetensors staged on Spark, core r45 and ComfyUI r25 built. CPU render passed. [Results and limits](../recipes/rvm-mobilenetv3/README.md#staging-verification). GPU acceptance pending. | Shares the 50 GiB ComfyUI budget. Peak and throughput await measurement. |
+| `rvm-mobilenetv3` | `comfyui:comfy` | Live on core r45 and ComfyUI r25. The 2 s, 512 × 512 GPU render took 3.50 s and preserved audio and frame timing. [Results and limits](../recipes/rvm-mobilenetv3/README.md#live-gpu-check). | Shares the 50 GiB ComfyUI budget. Whole-box usage reached 56.35 GiB across four samples with Fish and a downloader resident. |
 
 ## Release state (2026-12-06)
 
-The repository now targets Core **r44**, Fish **r21** and ComfyUI **r24**. Indic-Transcribe Core
+The December 6 release targeted Core **r44**, Fish **r21** and ComfyUI **r24**. Indic-Transcribe Core
 supports English, Telugu and Hindi. The active modes are `content` (default) and owner-authorised
 `text`. The updated content pairing awaits fresh co-resident memory validation. The November
 release passed checks for the 30-minute text hold, deployment adoption and automatic return. Core
@@ -145,7 +145,7 @@ See [usage](transcription.md), [results and limits](transcription-validation.md)
 |---|---|---|---|---|
 | qwen3.8-flash:hibana-nvfp4 | qwen3.8-flash, alias text | 10013 | karspark/hibana-nvfp4:1.4.0-r2 | 115 GiB budget; 262,144 tokens per request; eight slots; owner/coding access |
 | fish-drama-3:speech | fish-drama-3 | 10054 | karspark/fish-drama-3:3.0.0-r21 | 60 GiB budget, four compatible lanes per group, finish-only chunks, four encoded references and one prefill snapshot, durable WAV/results; 1–700 text characters and reference ≤180 s, or no reference with optional `voice_description` |
-| comfyui:comfy | FLUX.2, FLUX 3 Klein, Qwen layers, LTX-2.5, SeedVR2, ESRGAN, IndexTTS-2.5, BiRefNet, DA3, LaMa, Indic-Transcribe Core | 10020 | karspark/comfyui:0.42.4-r24 | 50 GiB budget; one family |
+| comfyui:comfy | FLUX.2, FLUX 3 Klein, Qwen layers, LTX-2.5, SeedVR2, ESRGAN, IndexTTS-2.5, BiRefNet, DA3, LaMa, Indic-Transcribe Core and RVM MobileNetV3 | 10020 | karspark/comfyui:0.42.4-r25 | 50 GiB budget; one family |
 
 With an 84.32-second reference, r17 reused 2,176 prompt rows on hits and reduced warm prefill from
 about 3.5 s to about 0.3 s. Fish logged 46.2 GiB peak GPU allocation during semantic generation
