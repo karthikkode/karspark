@@ -100,3 +100,27 @@ error in the face patch was 2.36/255 against the source. The background patch wa
 of the plate by the same measure. Four host samples reached 56.35 GiB used and 64.7 °C. Both content
 engines were ready after the job and the studio worker had exited. This measurement covers a
 two-second 512 × 512 sample.
+
+## Automatic matching on phone footage
+
+The December 10 release uses core r46, ComfyUI r27 and Fish r21. Core adopted Fish during
+the idle-window deployment. An independent download continued. All 135 core tests, 48 graph
+and sampler checks, and 13 in-image studio tests passed.
+
+| Live job | Input and background | Running time |
+|---|---|---|
+| `job_60556818ecaa46e2` and `job_1ebe7963ca5a4e2c` | Same 42 camera frames in warm and cool light | 4.31 s each |
+| `job_9fde640f32dd4396` and `job_dc6fe86642f74cc9` | Same 304-frame 720p cut on two furnished sets | 16.05 s and 16.04 s |
+| `job_45025c35b4254466` | Untrimmed 18.22 s HEVC phone video with a 90° display rotation | 26.10 s |
+
+All jobs used the default lighting match. Decoded outputs retained the displayed 1280 × 720
+dimensions, individual source video presentation times to the output's 90 kHz precision, and
+the audio timestamps and compressed AAC packet payloads. In the untrimmed take this covered
+544 video frames and 851 audio packets. Some fingers in the near-lens opening gesture had
+partial coverage. Cool daylight preserved the recorded warm skin and burgundy fabric in the
+test cut. The mean red-minus-blue value in the sampled skin areas was +39.9 in the source,
++63.5 on the warm plate and +32.6 on the cool plate on an 8-bit RGB scale.
+
+The highest observed host memory use was 58.95 GiB with Fish and a downloader resident
+(41 snapshots). Both content engines were ready after the final job. The measurements cover
+these 720p studio jobs. The wider co-resident content validation remains pending.

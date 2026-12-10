@@ -21,10 +21,13 @@ health checks passed. Machine-readable results are recorded at [validation/2026-
 
 ## Pending content validation
 
-The studio rollout on core r45, Fish r21 and ComfyUI r25 passed a 48-frame GPU composite through core.
-The output retained the source frame timings and AAC payload. Four samples recorded up to 56.35 GiB
-used across the host and 64.7 °C on the hottest thermal zone with an active downloader. The wider
-co-resident content workload suite remains pending. See the [studio release check](../recipes/rvm-mobilenetv3/README.md#live-gpu-check). The declared content
+Core r46, Fish r21 and ComfyUI r27 passed five studio-video jobs through core, including an
+18.22 s phone recording and the same trimmed take in two furnished studios. All five outputs
+preserved source video presentation times and AAC packet timing and payload. During these
+jobs, 41 host samples recorded up to 58.95 GiB used with Fish and a downloader resident.
+The wider co-resident content workload suite remains pending. See the
+[studio release check](../recipes/rvm-mobilenetv3/README.md#automatic-matching-on-phone-footage).
+The declared content
 budget remains 110 GiB, and `content_memory_validated` stays false. The measurements below describe
 the earlier stack, not this candidate. See [the validation rollout in modes.md](modes.md).
 
