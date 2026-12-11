@@ -163,8 +163,8 @@ PINS
 # tag | build context | prefetch fn | build args | optional build target
 HIBANA_NVFP4_BUILD="$HIBANA_NVFP4_TAG|engines/hibana|prefetch_hibana||hibana-nvfp4"
 HIBANA_ABLITERATED_BUILD="karspark/hibana-nvfp4-abliterated:1.4.0-r4|engines/hibana-abliterated|stage_hibana_abliterated||"
-CORE_BUILD="karspark/core:0.1.0-r46|core|prefetch_core|"
-COMFY_BUILD="karspark/comfyui:0.42.4-r27|engines/comfyui|prefetch_studio|"
+CORE_BUILD="karspark/core:0.1.0-r47|core|prefetch_core|"
+COMFY_BUILD="karspark/comfyui:0.42.4-r28|engines/comfyui|prefetch_studio|"
 FISH_BUILD="karspark/fish-drama-3:3.0.0-r21|engines/fish-drama-3|prefetch_fish_drama3|"
 IMAGES=(
   "karspark/hf-cli:2.2.0-xet1.7.0|engines/hf-cli||"
@@ -189,12 +189,12 @@ for line in "${IMAGES[@]}"; do
   if (( ! FORCE )) && ssh "$HOST" "docker image inspect $tag >/dev/null 2>&1"; then echo "have  $tag"; continue; fi
   echo "build $tag  <- $ctx"
   context_files=(.)
-  # r27 adds the adapter and RVM studio worker to r24. A clean machine builds the full
+  # r28 adds the updated adapter, studio worker and music worker to r24. A clean machine builds the full
   # source stage below. Reuse only this specific local base/release pair.
-  if [[ "$tag" == karspark/comfyui:0.42.4-r27 ]] && ssh "$HOST" 'docker image inspect karspark/comfyui:0.42.4-r24 >/dev/null 2>&1'; then
+  if [[ "$tag" == karspark/comfyui:0.42.4-r28 ]] && ssh "$HOST" 'docker image inspect karspark/comfyui:0.42.4-r24 >/dev/null 2>&1'; then
     pre=prefetch_rvm
     args="COMFY_BASE=karspark/comfyui:0.42.4-r24"
-    context_files=(Dockerfile adapter studio karspark_nodes .dl/rvm-53d74c6826735f01f4406b5ca9075eee27bec094.tar.gz)
+    context_files=(Dockerfile adapter studio music karspark_nodes .dl/rvm-53d74c6826735f01f4406b5ca9075eee27bec094.tar.gz)
   fi
   [ -n "$pre" ] && "$pre"
   ba=""; for a in $args; do ba+=" --build-arg $a"; done

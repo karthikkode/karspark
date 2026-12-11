@@ -47,7 +47,7 @@ interactive version is at `/docs`.
 ```jsonc
 {
   "type": "image",                    // image | layers | video | studio_video | talking_video | upscale_image | upscale_video |
-                                      // speech | transcription | speaker_similarity | remove_background |
+                                      // music | speech | transcription | speaker_similarity | remove_background |
                                       // depth | inpaint | text
   "model": "flux2-dev",               // optional: the type's default
   "priority": 2,                      // optional: your tier's default; capped at its ceiling
@@ -77,6 +77,19 @@ as the voice's reference, and clone later lines from it with `voice` + `voice_te
 `[whisper]`, `[laughs]` or `[sighs]` in `text` direct delivery in both modes. Sending `voice_description`
 with a reference, `voice_text` without one, or a built-in IndexTTS voice name is a `400`.
 IndexTTS-2.5 remains the default speech model. Fish runs in content mode alongside ComfyUI.
+
+#### Instrumental music (`music`)
+
+```json
+{"type":"music","model":"acestep-v15-xl-base","prompt":"Sparse piano and a low electronic pulse under documentary narration","duration":25,"bpm":72,"keyscale":"D minor","seed":24}
+```
+
+The pilot generates one instrumental cue from a required `prompt` (1–1,500 characters).
+Supply a `duration` of 10–30 seconds, or omit it for 25 seconds. Optional controls include
+`bpm` (integer, 30–300), `keyscale` (e.g. `D minor`) and `seed` (unsigned 32-bit integer, default 0).
+Collect both files from the completed job’s `outputs`. `music.wav` is the 48 kHz stereo recording.
+`receipt.json` records the prompt and generation settings. Place the cue and mix it with narration
+in your editor. See the [music recipe](../recipes/acestep-v15-xl-base/README.md).
 
 #### Studio video (`studio_video`)
 

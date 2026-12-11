@@ -102,6 +102,17 @@ async def test_sdk_image_layers_text_and_control(served, tmp_path):
     assert e.value.status == 401
 
 
+async def test_sdk_music_saves_audio_and_receipt(served, tmp_path):
+    def flow():
+        with Karspark(OWNER, served.url, retries=0) as ks:
+            job = ks.music("Piano and low strings", duration=15, bpm=72, keyscale="D minor", seed=42).wait(timeout=10)
+            assert job.model == "acestep-v15-xl-base"
+            assert job.data["params"]["keyscale"] == "D minor"
+            files = job.save(tmp_path / "cue")
+            assert {f.name for f in files} == {"music.wav", "receipt.json"}
+    await asyncio.to_thread(flow)
+
+
 async def test_sdk_studio_uses_uploaded_video_and_plate_for_single_and_batch(served, tmp_path):
     clip = tmp_path / "camera.mp4"
     clip.write_bytes(b"\x00\x00\x00\x18ftypmp42" + b"0" * 64)

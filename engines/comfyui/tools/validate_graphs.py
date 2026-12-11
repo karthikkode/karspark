@@ -146,6 +146,17 @@ async def main():
                  and spec["lighting_match"] == "auto" and spec["background_scale"] == 1.0)
     print(f"{'OK  ' if studio_ok else 'FAIL'} studio video worker      spec")
     bad += not studio_ok
+    music = workflows.build("music", {"prompt": "quiet synth pulse"}, {}, CTX)
+    music_ok = (music["model"] == "acestep-v15-xl-base" and music["duration"] == 25 and music["seed"] == 0
+                and music["bpm"] is None and music["keyscale"] is None)
+    for extra in ({"duration": 31}, {"seed": True}, {"bpm": 0}, {"keyscale": "H minor"}, {"lyrics": "sung"}):
+        try:
+            workflows.build("music", {"prompt": "sparse piano", **extra}, {}, CTX)
+            music_ok = False
+        except workflows.WorkflowError:
+            pass
+    print(f"{'OK  ' if music_ok else 'FAIL'} ACE-Step music worker    spec")
+    bad += not music_ok
     bad += check_prepare_talk()
     sys.exit(1 if bad else 0)
 

@@ -59,6 +59,17 @@ pauses the job, and raises `JobFailed` if it fails or is cancelled (`raise_on_fa
 
 Owner-authorised long text you might want to pause: `ks.text_job("write chapter 3 ...").wait().text`.
 
+To score a narrated scene, request an instrumental and save both outputs to a directory.
+
+```python
+cue = ks.music("Sparse piano and a quiet bass pulse for a science documentary",
+               duration=25, bpm=72, keyscale="D minor", seed=24)
+cue.wait().save("scene-01/music/")  # music.wav and receipt.json
+```
+
+The pilot accepts 10–30 seconds per cue (default 25). Align the stereo WAV with the narration in the
+editor and keep the receipt alongside the scene. [Music recipe](../../recipes/acestep-v15-xl-base/README.md).
+
 English/Telugu recorded-audio transcription runs in content mode:
 
 ```python

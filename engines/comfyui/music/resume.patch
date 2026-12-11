@@ -1,0 +1,46 @@
+--- a/diffusers/pipelines/ace_step/pipeline_ace_step.py
++++ b/diffusers/pipelines/ace_step/pipeline_ace_step.py
+@@ -171,7 +171,7 @@
+         "text_encoder->condition_encoder->audio_tokenizer->audio_token_detokenizer->transformer->vae"
+     )
+     _optional_components = ["audio_tokenizer", "audio_token_detokenizer"]
+-    _callback_tensor_inputs = ["latents"]
++    _callback_tensor_inputs = ["latents", "apg_momentum"]
+ 
+     def __init__(
+         self,
+@@ -832,6 +832,8 @@
+         cfg_interval_end: float = 1.0,
+         timesteps: Optional[List[float]] = None,
+         attention_kwargs: Optional[dict] = None,
++        resume_step: int = 0,
++        resume_apg: Optional[torch.Tensor] = None,
+     ) -> AudioPipelineOutput | tuple:
+         r"""
+         The call function to the pipeline for music generation.
+@@ -1168,8 +1170,14 @@
+         xt = latents
+         # APG momentum is stateful across steps, so instantiate once before the loop.
+         momentum_buffer = MomentumBuffer(momentum=-0.75) if do_cfg else None
+-        with self.progress_bar(total=num_steps) as progress_bar:
+-            for step_idx, t_sched in enumerate(self.scheduler.timesteps):
++        if resume_step:
++            if not 1 <= resume_step <= num_steps or resume_apg is None or not do_cfg:
++                raise ValueError("Invalid ACE-Step checkpoint")
++            self.scheduler.set_begin_index(resume_step)
++            momentum_buffer.running_average = resume_apg.to(device=device)
++        with self.progress_bar(total=num_steps - resume_step) as progress_bar:
++            for step_idx in range(resume_step, num_steps):
++                t_sched = self.scheduler.timesteps[step_idx]
+                 current_timestep = float(t_sched)
+                 t_curr_tensor = current_timestep * torch.ones((batch_size,), device=device, dtype=dtype)
+ 
+@@ -1247,7 +1255,7 @@
+                 # tensor inputs (see `callback_on_step_end_tensor_inputs`).
+                 if callback_on_step_end is not None:
+                     callback_kwargs = {}
+-                    local_vars = {"latents": xt}
++                    local_vars = {"latents": xt, "apg_momentum": momentum_buffer.running_average if do_cfg else None}
+                     for k in callback_on_step_end_tensor_inputs:
+                         if k in local_vars:
+                             callback_kwargs[k] = local_vars[k]

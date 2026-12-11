@@ -129,8 +129,9 @@ TRANSCRIPTION = Speech(ASR_CMD, ASR_ENV, "/opt/asr", "Indic-Transcribe", "transc
 # resident next to Fish or a ComfyUI family (its family is None in core: no /v1/free between jobs).
 SPEAKER = Speech(SPK_CMD, ASR_ENV, "/opt/spk", "ECAPA speaker", "score")
 STUDIO = Speech([sys.executable, "/opt/studio/worker.py"], ASR_ENV, "/opt/studio", "studio video", "render")
-WORKERS = {"speech": SPEECH, "transcription": TRANSCRIPTION, "speaker_similarity": SPEAKER, "studio_video": STUDIO}
-ONESHOT = (SPEAKER, STUDIO)
+MUSIC = Speech(["/opt/music/venv/bin/python", "/opt/music/worker.py"], ASR_ENV, "/opt/music", "ACE-Step", "generate")
+WORKERS = {"music": MUSIC, "speech": SPEECH, "transcription": TRANSCRIPTION, "speaker_similarity": SPEAKER, "studio_video": STUDIO}
+ONESHOT = (SPEAKER, STUDIO, MUSIC)
 
 
 async def _run_speech(job_id, spec, worker=SPEECH):
@@ -360,6 +361,7 @@ async def free(request):
     await TRANSCRIPTION.stop()
     await SPEAKER.stop()
     await STUDIO.stop()
+    await MUSIC.stop()
     async with request.app["session"].post(f"{COMFY}/free", json={"unload_models": True, "free_memory": True}) as r:
         return web.json_response({"ok": r.status == 200})
 
@@ -421,6 +423,7 @@ async def on_cleanup(app):
     await TRANSCRIPTION.stop()
     await SPEAKER.stop()
     await STUDIO.stop()
+    await MUSIC.stop()
     await app["session"].close()
     app["proc"].terminate()
 

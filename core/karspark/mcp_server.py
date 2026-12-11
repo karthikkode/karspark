@@ -48,6 +48,8 @@ generate_talking_video (LTX-2.5 driven by an uploaded speech file: keyframe imag
 last_frame, or video to re-sync an existing clip; the face follows the audio incl. laughs; the MP4 carries
 that audio; say who speaks in prompt/speaker, since LTX does not bind a track to one face); upscale_image/upscale_video; remove_background; estimate_depth; inpaint_image. Videos are silent unless
 audio=sfx, which adds effects, never narration. Generate speech separately and mix externally.
+generate_music makes a 10–30 second instrumental from a prompt in content mode. Optional bpm and keyscale
+guide the composition. Collect music.wav and receipt.json to keep the audio with its generation settings.
 generate_speech defaults to IndexTTS-2.5 (built-in narrator-male or a reference). Explicit fish-drama-3
 takes 1..700 text characters per chunk and either an uploaded voice with its exact voice_text (up to 4000
 chars) to clone, or no voice: then optional voice_description (up to 500 chars, e.g. "young American
@@ -95,7 +97,7 @@ def build_mcp(k) -> MCPServer:
         return await _result(k, p, view)
 
     # ---------------------------------------------------------------- generation
-    @mcp.tool(description="Atomically submit 1..100 independent jobs across images, video, speech and utilities. "
+    @mcp.tool(description="Atomically submit 1..100 independent jobs across images, video, speech, music and utilities. "
                           "Core schedules all engines together. Respect your tier's remaining open-job quota. "
                           "Use file IDs as inputs, retain idempotency_key for retries, and collect with wait_job.")
     async def submit_batch(ctx: Context, jobs: list[dict], idempotency_key: str | None = None):
@@ -135,6 +137,16 @@ def build_mcp(k) -> MCPServer:
                              idempotency_key: str | None = None, wait_s: float = 50):
         return await media(ctx, {"type": "image", "model": model, "prompt": prompt, "size": size, "reference_images": reference_images,
                                  "loras": loras, "steps": steps, "seed": seed, "turbo": turbo, "priority": priority,
+                                 "idempotency_key": idempotency_key}, wait_s)
+
+    @mcp.tool(description="Generate a 10–30 second instrumental cue. Describe the instruments and feel in prompt. "
+                          "Optional bpm and keyscale (such as 'D minor') guide the music. "
+                          "Returns music.wav and receipt.json with the generation settings.")
+    async def generate_music(ctx: Context, prompt: str, duration: float = 25, seed: int = 0,
+                             bpm: int | None = None, keyscale: str | None = None, model: str | None = None,
+                             priority: int | None = None, idempotency_key: str | None = None, wait_s: float = 50):
+        return await media(ctx, {"type": "music", "prompt": prompt, "duration": duration, "seed": seed,
+                                 "bpm": bpm, "keyscale": keyscale, "model": model, "priority": priority,
                                  "idempotency_key": idempotency_key}, wait_s)
 
     @mcp.tool(description="Split an image into RGBA layers (background first) with Qwen-Image-Layered, for parallax. "

@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import glob
 import logging
+import shutil
 import time
 
 from .engines import mem_available_gib

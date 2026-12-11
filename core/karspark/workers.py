@@ -23,6 +23,7 @@ POLL_S = 1.0
 FAST_POLL_S, FAST_POLL_FOR_S = 0.1, 5.0
 LOST_AFTER_S = 30
 MEMORY_WAIT_S = 60
+MUSIC_HEADROOM_GIB = 20  # Admission floor for the bounded ACE-Step cue worker on unified memory.
 
 
 class Workers:
@@ -141,16 +142,19 @@ class Workers:
                         "unconfirmed_engines": [cached.recipe.id]}
             cached.loaded_model = ""  # confirmed empty; None means unknown after adoption
             self.log.scheduler_event("family_evicted", engine=cached.recipe.id, for_engine=eng.id)
-        if not eng.family_cache:
-            # Comfy's /free acknowledges an asynchronous unload. Wait for real whole-box
-            # headroom before Fish allocates; Docker RAM limits do not cover all CUDA memory.
+        required_gib = 0 if eng.family_cache else eng.memory_gib
+        if fam == "acestep-v15-xl-base":
+            required_gib = MUSIC_HEADROOM_GIB
+        if required_gib:
+            # Comfy acknowledges an asynchronous unload. Wait for actual whole-box headroom
+            # before these workers allocate GPU weights and activations.
             deadline = time.monotonic() + MEMORY_WAIT_S
-            while self.engines.mem_free() < eng.memory_gib:
+            while self.engines.mem_free() < required_gib:
                 if stop():
                     return {"state": "withdrawn", "backend_stopped": True}
                 if time.monotonic() >= deadline:
                     return {"state": "failed", "backend_stopped": True, "error": {
-                        "message": f"insufficient memory for {eng.id}: need {eng.memory_gib:g} GiB available"}}
+                        "message": f"insufficient memory for {eng.id}: need {required_gib:g} GiB available"}}
                 await asyncio.sleep(POLL_S)
         return None
 
@@ -228,8 +232,8 @@ class Workers:
             state = st.get("state")
             if state == "running":
                 continue
-            if job["kind"] == "studio_video" and state in ("paused", "cancelled", "failed", "succeeded"):
-                # The adapter confirms the one-shot worker exited before exposing a final state.
+            if job["kind"] in ("studio_video", "music") and state in ("paused", "cancelled", "failed", "succeeded"):
+                # These workers exit and release their weights before the adapter publishes the state.
                 e.loaded_model = ""
             if state == "succeeded":
                 return {"state": "succeeded", "outputs": await self._register(job, st.get("outputs") or []),

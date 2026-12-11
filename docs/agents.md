@@ -48,6 +48,7 @@ the owner's text session takes precedence. One project cannot hold an endless fa
 |---|---|
 | images | `generate_image`: `flux2-dev` default; `flux3-klein` is faster for iterations |
 | narration | `generate_speech`: `indextts-2.5` default, `fish-drama-3` for cloning or described voices |
+| instrumental music | `generate_music` uses `acestep-v15-xl-base` to generate a 10–30 second cue. Give it a musical description and an optional duration, tempo (`bpm`), key (`keyscale`) and seed. Keep the 48 kHz stereo `music.wav` and `receipt.json` with your timeline. Use the editor to place accents against picture and set the level under dialogue. [Music recipe](../recipes/acestep-v15-xl-base/README.md). |
 | transcription | `transcribe_audio`: `indic-transcribe-core`, requires `language=en` (English), `te` (Telugu/mixed English) or `hi` (Hindi/mixed English) |
 | voice-clone QA | `check_speaker_similarity`: `ecapa-voxceleb`; one `reference` file ID + 1–500 `takes` (+ `labels`); whole-take and ~3 s window cosine scores. See [speaker-similarity.md](speaker-similarity.md) |
 | video | `generate_video`: `ltx-2.5`; no frames = t2v, first frame = i2v, first + last = transition |

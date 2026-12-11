@@ -204,6 +204,12 @@ three directories below. The shared `vllm-salient` image also serves the retaine
 | `muse-glimmer-30b:vllm-dflash` | `muse-glimmer-30b-nvfp4` and `muse-glimmer-30b-assistant` | 27.8 GiB |
 | `qwen3.8-27b:vllm` | `qwen3.8-27b-nvfp4` | 21.8 GiB |
 
+## Music generation trial
+
+| Candidate | Status | Weight size | Memory estimate |
+| --- | --- | --- | --- |
+| [ACE-Step 1.5 XL Base](../recipes/acestep-v15-xl-base/README.md) | Planned for a narrated-scene audition | 11.52 GB of runtime files | Upstream estimates at least 20 GB for XL with no offloading. Spark peak pending measurement. |
+
 ## Weights on disk
 
 | weights | dir | size | for |

@@ -15,6 +15,7 @@ image), flattened (no subgraphs, switches or math nodes; Python does that) and p
   da3-mono-large      utility_depth_anything3_image_...    image -> depth map (near = white) + sky mask
   lama                not a template (KarsparkInpaint)     image + mask -> the masked area filled
   indextts-2.5        speech worker in ../tts/worker.py
+  acestep-v15-xl-base  offline instrumental worker in ../music/worker.py
 
 Every sampler is KarsparkSampler (../karspark_nodes), so any job can pause at a step boundary and resume
 from its checkpoint. Templates that use KSampler are rebuilt from the same pieces (CFGGuider,
@@ -29,6 +30,9 @@ build(kind, params, inputs, ctx):
 
 Check graphs offline with scripts/validate-comfy-graphs.sh (ComfyUI's own validator, no GPU).
 """
+import re
+
+
 FLUX2 = {
     "unet": "flux2-dev-nvfp4.safetensors",
     "clip": "mistral_3_small_flux2_fp4_mixed.safetensors",
@@ -105,6 +109,7 @@ MODELS = {
     "video": ["ltx-2.5"],
     "talking_video": ["ltx-2.5"],
     "studio_video": ["rvm-mobilenetv3"],
+    "music": ["acestep-v15-xl-base"],
     "upscale_image": ["seedvr2-7b", "seedvr2-7b-sharp", "seedvr2-3b", "flux2-refine", "esrgan-anime", "esrgan-animevideo"],
     "upscale_video": ["seedvr2-3b", "seedvr2-7b", "seedvr2-7b-sharp", "esrgan-anime", "esrgan-animevideo"],
     "speech": ["indextts-2.5"],
@@ -148,7 +153,7 @@ class Graph:
 
 def build(kind, params, inputs, ctx):
     builders = {"image": build_image, "layers": build_layers, "video": build_video,
-                "talking_video": build_talking_video, "studio_video": build_studio_video,
+                "music": build_music, "talking_video": build_talking_video, "studio_video": build_studio_video,
                 "upscale_image": build_upscale_image, "upscale_video": build_upscale_video,
                 "speech": build_speech, "remove_background": build_remove_background, "depth": build_depth,
                 "inpaint": build_inpaint, "transcription": build_transcription,
@@ -159,6 +164,30 @@ def build(kind, params, inputs, ctx):
     if model not in MODELS[kind]:
         raise WorkflowError(f"model {model!r} can't do {kind}; use one of: {', '.join(MODELS[kind])}")
     return builders[kind]({**params, "model": model}, inputs, ctx)
+
+
+def build_music(params, inputs, ctx):
+    unknown = params.keys() - {"model", "prompt", "duration", "seed", "bpm", "keyscale"}
+    if unknown or inputs:
+        raise WorkflowError("music accepts model, prompt, duration, seed, bpm and keyscale, with no input files")
+    prompt = params.get("prompt")
+    if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > 1500:
+        raise WorkflowError("music prompt must contain 1 to 1500 characters")
+    duration = params.get("duration", 25)
+    if type(duration) not in (int, float) or not 10 <= duration <= 30:
+        raise WorkflowError("music duration must be 10 to 30 seconds")
+    seed = params.get("seed", 0)
+    if type(seed) is not int or not 0 <= seed <= 4294967295:
+        raise WorkflowError("music seed must be an integer from 0 to 4294967295")
+    bpm = params.get("bpm")
+    if bpm is not None and (type(bpm) is not int or not 30 <= bpm <= 300):
+        raise WorkflowError("music bpm must be an integer from 30 to 300")
+    keyscale = params.get("keyscale")
+    if keyscale is not None and (not isinstance(keyscale, str)
+                                 or not re.fullmatch(r"[A-G][#b]? (major|minor)", keyscale)):
+        raise WorkflowError("music keyscale must be a key such as D minor or F# major")
+    return {"model": params["model"], "prompt": prompt.strip(), "duration": float(duration),
+            "seed": seed, "bpm": bpm, "keyscale": keyscale, "job_dir": ctx["job_dir"], "out": ctx["out"]}
 
 
 def build_studio_video(params, inputs, ctx):

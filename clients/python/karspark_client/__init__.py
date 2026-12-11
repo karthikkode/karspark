@@ -195,6 +195,11 @@ class Karspark:
         return self.submit("speech", text=text, model=model, voice=voice, voice_text=voice_text,
                            voice_description=voice_description, **kw)
 
+    def music(self, prompt: str, *, duration: float = 25, seed: int = 0, bpm: int | None = None,
+              keyscale: str | None = None, **kw) -> "Job":
+        """Generate a 10–30 second instrumental. Outputs are music.wav and receipt.json."""
+        return self.submit("music", prompt=prompt, duration=duration, seed=seed, bpm=bpm, keyscale=keyscale, **kw)
+
     def transcribe(self, audio: Input, *, language: str, **kw) -> "Job":
         """English (en) or Telugu/mixed English (te); native-script transcript.txt and transcript.json."""
         return self.submit("transcription", audio=audio, language=language, **kw)

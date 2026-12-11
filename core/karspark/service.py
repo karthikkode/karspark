@@ -138,7 +138,14 @@ class Service:
         if kind == "speech" and isinstance(voice, str) and voice in workflows().VOICES:
             # IndexTTS accepts its built-in voice names. Fish validation rejects them explicitly.
             params["voice"], body = voice, {**body, "voice": None}
-        if kind not in ("text", "studio_video") and params.get("seed") is None:
+        if kind == "music":
+            params.setdefault("duration", 25)
+            if params.get("seed") is None:
+                params["seed"] = 0
+            for option in ("bpm", "keyscale"):
+                if params.get(option) is None:
+                    params.pop(option, None)
+        elif kind not in ("text", "studio_video") and params.get("seed") is None:
             params["seed"] = new_seed()  # fixed now, so a resumed job continues the same picture
         job_id = new_id()
         d = k.jobs.dir(job_id) / "in"
@@ -324,7 +331,7 @@ class Service:
                     "upscale_image": default_model("upscale_image"), "upscale_video": default_model("upscale_video"),
                     "remove_background": default_model("remove_background"), "depth": default_model("depth"),
                     "inpaint": default_model("inpaint"), "transcription": default_model("transcription"),
-                    "speaker_similarity": default_model("speaker_similarity")}
+                    "speaker_similarity": default_model("speaker_similarity"), "music": default_model("music")}
         for model, rids in k.cfg.model_index.items():
             r = k.cfg.recipes[rids[0]]
             caps = [c for c in r.capabilities if c == "text" or model in k.cfg.capability_models(c)]

@@ -70,7 +70,7 @@ async def test_tools_status_text_and_image(served):
                 "get_job", "wait_job", "pause_job", "resume_job", "cancel_job", "set_priority", "status", "list_jobs",
                 "queue", "job_events", "list_models", "usage", "recent_requests", "request_mode", "upload_file",
                 "remove_background", "estimate_depth", "inpaint_image", "submit_batch", "transcribe_audio", "generate_talking_video",
-                "check_speaker_similarity", "compose_studio_video"} <= names
+                "check_speaker_similarity", "compose_studio_video", "generate_music"} <= names
         st = await s.call_tool("status", {})
         data = json.loads(st.content[0].text)
         assert data["mode"]["current"] == "content" and data["you"]["tier"] == "owner"
@@ -125,6 +125,18 @@ async def test_tools_status_text_and_image(served):
     await k.log.flush()
     tools = [r["tool"] for r in await k.log.requests(path="/mcp", limit=200)]
     assert "generate_image" in tools and "status" in tools
+
+
+async def test_music_tool_submits_composition_controls(served):
+    app, _ = served
+    async with client(app, OWNER) as http, streamable_http_client("http://karspark/mcp", http_client=http) as (rd, wr), \
+            ClientSession(rd, wr) as s:
+        await s.initialize()
+        requested = {"prompt": "Sparse piano under narration", "duration": 17.5,
+                     "bpm": 72, "keyscale": "D minor", "seed": 5}
+        reply = await s.call_tool("generate_music", {**requested, "wait_s": 0})
+        assert not reply.is_error, reply.content[0].text
+        assert json.loads(reply.content[0].text)["params"] == {**requested, "model": "acestep-v15-xl-base"}
 
 
 async def test_studio_tool_submits_matching_and_scale(served):

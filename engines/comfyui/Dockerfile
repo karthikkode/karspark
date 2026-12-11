@@ -52,6 +52,15 @@ RUN echo 'dfc067a77e56bd88590264f7392a22328654acbabca8a2f9c66bcd4f3b107e1e  /tmp
       RobustVideoMatting-53d74c6826735f01f4406b5ca9075eee27bec094/LICENSE \
       RobustVideoMatting-53d74c6826735f01f4406b5ca9075eee27bec094/README.md \
  && rm /tmp/rvm.tar.gz
+# Use the content engine's GB10 build of PyTorch. Only music gets the pinned Diffusers runtime.
+COPY music /opt/music
+RUN python3 -m venv --system-site-packages /opt/music/venv \
+ && /opt/music/venv/bin/pip install --no-cache-dir -r /opt/music/requirements.txt \
+ && cd /opt/music/venv/lib/python3.12/site-packages \
+ && echo '3cdc7f437749c22f5668e403df7d59b4f1175e43f907c9f60cb6e9fc64bfefc3  diffusers/pipelines/ace_step/pipeline_ace_step.py' | sha256sum -c - \
+ && git apply /opt/music/resume.patch \
+ && cd /opt/music && HF_HUB_OFFLINE=1 /opt/music/venv/bin/python -m unittest test_worker \
+ && /opt/music/venv/bin/pip freeze > /opt/music/pip-freeze.txt
 COPY studio /opt/studio
 RUN cd /opt/studio && HF_HUB_OFFLINE=1 python3 -c "import av, numpy, PIL, matting, matching; matting.MattingNetwork('mobilenetv3', pretrained_backbone=False)"
 COPY karspark_nodes /opt/comfyui/custom_nodes/karspark_nodes

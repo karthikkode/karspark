@@ -2,6 +2,7 @@
 vLLM text engine and the ComfyUI adapter (step-by-step sampling, pause, cancel, outputs)."""
 import asyncio
 import json
+import wave
 from pathlib import Path
 
 import httpx
@@ -146,6 +147,12 @@ class FakeComfy:
                             "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537", "duration_s": 1,
                             "quality": {"status": "unreviewed", "flags": []}, "timing": "Source windows only"}))
                         j["outputs"] = [f"{jid}/out/transcript.txt", f"{jid}/out/transcript.json"]
+                    elif j["body"].get("kind") == "music":
+                        with wave.open(str(out / "music.wav"), "wb") as audio:
+                            audio.setparams((2, 2, 48000, 0, "NONE", "not compressed"))
+                            audio.writeframes(b"\0" * 4)
+                        (out / "receipt.json").write_text(json.dumps(j["body"]["params"]))
+                        j["outputs"] = [f"{jid}/out/music.wav", f"{jid}/out/receipt.json"]
                     elif j["body"].get("kind") == "studio_video":
                         source = out.parent / "in" / j["body"]["inputs"]["video"]
                         (out / "studio.mp4").write_bytes(source.read_bytes())
