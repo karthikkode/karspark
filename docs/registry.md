@@ -2,6 +2,12 @@
 
 Endpoint: **http://100.101.249.74:8080**. Core is the only public service; engines remain loopback-only.
 
+## Instrumental music (2026-12-12)
+
+| Model | Recipe | Verified result | Memory |
+| --- | --- | --- | --- |
+| [ACE-Step 1.5 XL Base](../recipes/acestep-v15-xl-base/README.md) | `comfyui:comfy` | A 25 s score took 80.51 s of job run time. A second 10 s recording supplied a percussion accent placed at 6.500 s in the narrated scene. | Worker peak CUDA allocation 12.03 GiB. The highest of eight whole-host samples during the job was 72.7 GiB with Fish resident. |
+
 ## Studio video (2026-12-10)
 
 | Model | Recipe | Status | Memory |
@@ -145,7 +151,7 @@ See [usage](transcription.md), [results and limits](transcription-validation.md)
 |---|---|---|---|---|
 | qwen3.8-flash:hibana-nvfp4 | qwen3.8-flash, alias text | 10013 | karspark/hibana-nvfp4:1.4.0-r2 | 115 GiB budget; 262,144 tokens per request; eight slots; owner/coding access |
 | fish-drama-3:speech | fish-drama-3 | 10054 | karspark/fish-drama-3:3.0.0-r21 | 60 GiB budget, four compatible lanes per group, finish-only chunks, four encoded references and one prefill snapshot, durable WAV/results; 1–700 text characters and reference ≤180 s, or no reference with optional `voice_description` |
-| comfyui:comfy | FLUX.2, FLUX 3 Klein, Qwen layers, LTX-2.5, SeedVR2, ESRGAN, IndexTTS-2.5, BiRefNet, DA3, LaMa, Indic-Transcribe Core and RVM MobileNetV3 | 10020 | karspark/comfyui:0.42.4-r27 | 50 GiB budget; one family |
+| comfyui:comfy | FLUX.2, FLUX 3 Klein, Qwen layers, LTX-2.5, SeedVR2, ESRGAN, IndexTTS-2.5, BiRefNet, DA3, LaMa, Indic-Transcribe Core, RVM MobileNetV3 and ACE-Step XL Base | 10020 | karspark/comfyui:0.42.4-r28 | 50 GiB budget; one family |
 
 With an 84.32-second reference, r17 reused 2,176 prompt rows on hits and reduced warm prefill from
 about 3.5 s to about 0.3 s. Fish logged 46.2 GiB peak GPU allocation during semantic generation
@@ -204,16 +210,11 @@ three directories below. The shared `vllm-salient` image also serves the retaine
 | `muse-glimmer-30b:vllm-dflash` | `muse-glimmer-30b-nvfp4` and `muse-glimmer-30b-assistant` | 27.8 GiB |
 | `qwen3.8-27b:vllm` | `qwen3.8-27b-nvfp4` | 21.8 GiB |
 
-## Music generation trial
-
-| Candidate | Status | Weight size | Memory estimate |
-| --- | --- | --- | --- |
-| [ACE-Step 1.5 XL Base](../recipes/acestep-v15-xl-base/README.md) | Planned for a narrated-scene audition | 11.52 GB of runtime files | Upstream estimates at least 20 GB for XL with no offloading. Spark peak pending measurement. |
-
 ## Weights on disk
 
 | weights | dir | size | for |
 |---|---|---|---|
+| `ACE-Music/acestep-v15-xl-base-diffusers@8f40447d` | `~/models/audio/acestep-v15-xl-base` | 11.52 GB in 23 verified runtime files | Instrumental score generation in content mode |
 | `bodhan-ai/indic-transcribe-core@e083ab7d` | `~/models/audio/indic-transcribe-core` | 4.89 GB selected files | `comfyui:comfy` transcription worker |
 | `nvidia/Qwen3.8-Flash-Next-NVFP4@fc694b54` | `~/models/llm/qwen3.8-flash-next-nvfp4` | 132.7 GB | `qwen3.8-flash:vllm-salient` |
 | `RadixArk/Qwen3.8-Flash-Next-NVFP4@7b719225` | `~/models/llm/qwen3.8-flash-next-hibana-base` | 135.25 GB | Base checkpoint for all Hibana Flash-Next recipes |

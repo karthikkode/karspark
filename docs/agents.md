@@ -97,6 +97,8 @@ Use `status`, `queue`, `get_job`, `list_jobs`, `job_events`, `list_models` and `
 
 ## Practical quality and cost guidance
 
+- ACE-Step generated one 25 s instrumental cue in 80.51 s of job run time. Collect the stem and place any required accents on the timeline. [Trial evidence](../recipes/acestep-v15-xl-base/README.md#narrated-scene-trial-on-december-12-2026).
+
 - Draft small, fix seeds while adjusting prompts, and upscale only approved outputs. Prefer still-image
   animation for shots needing only camera motion/parallax; use LTX for actual action.
 - Klein copies reference composition and may add its subject to an empty establishing shot. Attach a

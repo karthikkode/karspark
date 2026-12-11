@@ -21,6 +21,8 @@ health checks passed. Machine-readable results are recorded at [validation/2026-
 
 ## Pending content validation
 
+On December 12, a 25 s ACE-Step music job ran in 80.51 s on core r49 and ComfyUI r30 with Fish r21 resident. Eight distinct core telemetry samples during execution recorded up to 72.7 GiB of host memory use and 64.3 °C in the hottest thermal zone. The broader mixed-workload gate remains pending. [Music trial](../recipes/acestep-v15-xl-base/README.md).
+
 Core r46, Fish r21 and ComfyUI r27 passed five studio-video jobs through core, including an
 18.22 s phone recording and the same trimmed take in two furnished studios. All five outputs
 preserved source video presentation times and AAC packet timing and payload. During these
