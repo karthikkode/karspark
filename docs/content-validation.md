@@ -21,6 +21,14 @@ health checks passed. Machine-readable results are recorded at [validation/2026-
 
 ## Pending content validation
 
+On December 12, [ACE Music v1 Flash](../recipes/ace-music-v1-flash/README.md) ran through
+core r50 and ComfyUI r31 with Fish r21 resident. Two prompts with ABC scores and two without
+each returned 1,843,200 frames of stereo PCM24 at 48 kHz (38.4 s). Worker time ranged from
+87.44 to 96.34 s and peak PyTorch CUDA allocation reached 4.75 GiB. See the
+[render measurements](validation/2026-12-12-ace-music-flash.json).
+The service returned to idle with both engines ready. The 30 GiB admission check remains in
+place. Whole-host peak use, live pause and replay, and the broader release gate remain open.
+
 On December 12, a 25 s ACE-Step music job ran in 80.51 s on core r49 and ComfyUI r30 with Fish r21 resident. Eight distinct core telemetry samples during execution recorded up to 72.7 GiB of host memory use and 64.3 °C in the hottest thermal zone. The broader mixed-workload gate remains pending. [Music trial](../recipes/acestep-v15-xl-base/README.md).
 
 Core r46, Fish r21 and ComfyUI r27 passed five studio-video jobs through core, including an

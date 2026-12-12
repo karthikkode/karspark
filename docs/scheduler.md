@@ -62,7 +62,8 @@ by Fish after the chunk finishes; a paused completed WAV is reused on resume.
 | work | safe point / saved state |
 |---|---|
 | diffusion sampling | completed Euler step: updated latent, sigmas, seeded noise and next step index |
-| instrumental music pilot | Core pauses at a completed diffusion step. The per-job worker exits before core releases the shared media reservation. See the [music recipe](../recipes/acestep-v15-xl-base/README.md). |
+| [ACE-Step music](../recipes/acestep-v15-xl-base/README.md) | Saves a completed diffusion step. The worker exits before core releases the shared media reservation. |
+| [ACE Music v1 Flash](../recipes/ace-music-v1-flash/README.md) | Checks for pause at progress updates. The worker exits and discards partial work. Resume restarts composition from the saved seed. |
 | multi-stage graphs | completed stage output; non-sampling work reaches the next supported boundary |
 | SeedVR2 video | temporal chunk boundary |
 | Fish narration | completed short chunk; WAV and result are written durably |

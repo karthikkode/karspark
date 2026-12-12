@@ -130,8 +130,9 @@ TRANSCRIPTION = Speech(ASR_CMD, ASR_ENV, "/opt/asr", "Indic-Transcribe", "transc
 SPEAKER = Speech(SPK_CMD, ASR_ENV, "/opt/spk", "ECAPA speaker", "score")
 STUDIO = Speech([sys.executable, "/opt/studio/worker.py"], ASR_ENV, "/opt/studio", "studio video", "render")
 MUSIC = Speech(["/opt/music/venv/bin/python", "/opt/music/worker.py"], ASR_ENV, "/opt/music", "ACE-Step", "generate")
+FLASH = Speech(["/ace/venv/bin/python", "/ace/worker.py"], ASR_ENV, "/ace", "ACE Music Flash", "generate")
 WORKERS = {"music": MUSIC, "speech": SPEECH, "transcription": TRANSCRIPTION, "speaker_similarity": SPEAKER, "studio_video": STUDIO}
-ONESHOT = (SPEAKER, STUDIO, MUSIC)
+ONESHOT = (SPEAKER, STUDIO, MUSIC, FLASH)
 
 
 async def _run_speech(job_id, spec, worker=SPEECH):
@@ -247,7 +248,7 @@ async def run(request):
         graph = workflows.build(kind, params, inputs, ctx)
     except workflows.WorkflowError as e:
         return err(str(e))
-    worker = WORKERS.get(kind)
+    worker = FLASH if kind == "music" and graph["model"] == "ace-music-v1-flash" else WORKERS.get(kind)
     if worker is not None:
         RUNS[job_id] = {"prompt_id": None, "run_id": run_id, "cancel": False, "final": None, "speech": True}
         asyncio.ensure_future(_run_speech(job_id, graph, worker))

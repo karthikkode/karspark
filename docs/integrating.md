@@ -32,8 +32,8 @@ allowed and is capped. Every job reports `priority` (effective) and `priority_re
   reaches P0. Nothing starves.
 - Inside a class, projects share by tier weight. Your flood can't starve another project, and theirs can't
   starve yours.
-- P0 and P1 work from `owner` and `critical` keys may **preempt** a running P3 job. The P3 job is paused,
-  keeps its progress, and resumes first when the urgent work is done (at most 3 times per job).
+- P0 and P1 work from `owner` and `critical` keys may **preempt** a running P3 job. The P3 job is paused
+  and resumes first when the urgent work is done (at most 3 times per job).
 
 ## 3. Text: owner-authorised Flash-Next
 
@@ -73,7 +73,7 @@ curl -s $KS/v1/files/file_.../content -H "Authorization: Bearer $KEY" -o out.png
 | `talking_video` | `ltx-2.5` | `audio` (required), `image` (+ `last_frame`) or `video` (re-sync) | `prompt`, `speaker`, `size` (÷64, 576x1024), `fps`, `audio_start`, `duration` (≤ 20 s, default the audio). The MP4 carries the uploaded audio |
 | `upscale_video` | `seedvr2-3b` | `video` | `model` (`seedvr2-7b`, `seedvr2-7b-sharp`, `esrgan-anime`: anime, `scale: 3` = 720p to 4K, clips < ~8 s; `esrgan-animevideo`: ~10x faster, softer), `scale` (≤ 4) |
 | `speech` | `indextts-2.5` | `voice` (a 3–15 s clip to clone; optional) | `text` (≤ 20000 chars; blank line = paragraph), `voice` (`narrator-male` built in), `lang` (`EN` default, `ZH`, `JA`, `ES`, `FR`, `DE`, `KO`, `YUE`), `pause_ms` (600), `seed` |
-| `music` | `acestep-v15-xl-base` | none | Required `prompt`. Optional `duration` (10–30 seconds, default 25), `bpm`, `keyscale` and `seed`. Collect the 48 kHz stereo `music.wav` and `receipt.json` together. See the [music recipe](../recipes/acestep-v15-xl-base/README.md). |
+| `music` | [`acestep-v15-xl-base`](../recipes/acestep-v15-xl-base/README.md) (default, 10–30 s) or [`ace-music-v1-flash`](../recipes/ace-music-v1-flash/README.md) (10–60 s target) | none | Required `prompt` (1–1,500 characters). Optional `duration` (default 25), `bpm` (30–300), `keyscale`, `seed` and, for Flash only, inline `abc_score` (1–8,000 characters). Collect `music.wav` and `receipt.json`. For Flash use the actual WAV length in the receipt. [Parameters](api.md#instrumental-music-music) |
 | `transcription` | `indic-transcribe-core` | `audio` (required) | explicit `language=en` (English), `te` (Telugu/mixed English) or `hi` (Hindi/mixed English); outputs `transcript.txt/json` |
 | `speaker_similarity` | `ecapa-voxceleb` | `reference` (one audio file), `takes` (1–500 audio files) | `labels` (one per take), `window_s` (1–10, default 3), `hop_s` (default 1.5). Outputs `speaker_similarity.json`: whole-take and window cosine scores ([guide](speaker-similarity.md)) |
 | `remove_background` | `birefnet` | `image` | none. Outputs `mask` (white = subject) and `cutout` (RGBA) |
@@ -140,8 +140,8 @@ allocations are returned at completion.
 ## 5. Controlling your jobs
 
 ```
-POST  /v1/jobs/{id}/pause      pauses at a supported boundary; Fish finishes its chunk; progress is kept on disk
-POST  /v1/jobs/{id}/resume     continues from that step (same seed, same result)
+POST  /v1/jobs/{id}/pause      pauses at a supported boundary (Fish finishes its chunk)
+POST  /v1/jobs/{id}/resume     resumes from saved state or restarts Flash music from its seed
 POST  /v1/jobs/{id}/cancel     requests cancellation; confirmed after the backend stops
 PATCH /v1/jobs/{id}            {"priority": 1}   (capped by your tier)
 POST  /v1/jobs/cancel          {"state": "queued", "type": "video"}   bulk, your jobs only
@@ -169,8 +169,8 @@ coldcall keys need an owner-assigned supported tier before use; they gain no add
 
 - **Do** send an `Idempotency-Key` header on every job, so a retry after a timeout or Wi-Fi drop never
   makes a duplicate. The same key returns the same job.
-- **Do** fix your `seed` when you need reproducible results. Jobs without one get a seed at submit time, so
-  pause and resume stay exact.
+- **Do** fix your `seed` when you need reproducible results. Music defaults to seed 0.
+  Resuming a paused Flash music job repeats generation from the original seed.
 - **Do** use `batch` keys for bulk work. It runs whenever the GPU is free and steps aside for urgent work.
 - **Do** handle `429` (back off for `Retry-After`) and `503` text errors (the engine is restarting; retry).
 - **Don't** poll faster than every 5 s, or open a new SSE stream per second.

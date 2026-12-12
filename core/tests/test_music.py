@@ -47,3 +47,31 @@ async def test_music_low_memory_skips_generation_after_eviction(env, monkeypatch
     done = await env.until(lambda: _state(env, jid, "failed"))
     assert jid not in env.comfy.jobs and engine.loaded_model == ""
     assert "20 GiB" in done["error"]["message"]
+
+
+async def test_flash_worker_controls(env):
+    flash = {"type": "music", "model": "ace-music-v1-flash", "prompt": "Felt piano",
+             "duration": 36, "seed": 17, "abc_score": "X:1\nK:Dm\nD2 A2 F4 |"}
+    for bad in ({"model": "acestep-v15-xl-base", "duration": 15}, {"duration": 61}, {"abc_score": False},
+                {"abc_score": "no score"}, {"abc_score": "K:C\n" + "C" * 8000 + "|"}):
+        invalid = await env.c.post("/v1/jobs", json={**flash, **bad}, headers=env.owner)
+        assert invalid.status_code == 400, invalid.text
+    env.clock.advance(121)
+    reply = await env.c.post("/v1/jobs", json=flash, headers=env.owner)
+    assert reply.status_code == 201, reply.text
+    jid = reply.json()["id"]
+    done = await env.until(lambda: _state(env, jid, "succeeded"))
+    assert {o["name"] for o in done["outputs"]} == {"music.wav", "receipt.json"}
+    assert env.comfy.jobs[jid]["body"]["params"] == {k: v for k, v in flash.items() if k != "type"}
+    assert env.k.engines.engines["comfyui:comfy"].loaded_model == ""
+
+
+async def test_flash_needs_headroom_before_loading(env, monkeypatch):
+    env.clock.advance(121)
+    monkeypatch.setattr(env.k.engines, "mem_free", lambda: 29.0)
+    monkeypatch.setattr(workers, "MEMORY_WAIT_S", 0)
+    body = {"type": "music", "model": "ace-music-v1-flash", "prompt": "Piano"}
+    reply = await env.c.post("/v1/jobs", json=body, headers=env.owner)
+    jid = reply.json()["id"]
+    failed = await env.until(lambda: _state(env, jid, "failed"))
+    assert jid not in env.comfy.jobs and "30 GiB" in failed["error"]["message"]

@@ -80,16 +80,27 @@ IndexTTS-2.5 remains the default speech model. Fish runs in content mode alongsi
 
 #### Instrumental music (`music`)
 
+Submit a musical description with `POST /v1/jobs`. Both models run in content mode without file inputs.
+
 ```json
-{"type":"music","model":"acestep-v15-xl-base","prompt":"Sparse piano and a low electronic pulse under documentary narration","duration":25,"bpm":72,"keyscale":"D minor","seed":24}
+{"type":"music","model":"ace-music-v1-flash","prompt":"Sparse piano and a low electronic pulse under documentary narration","duration":35,"bpm":72,"keyscale":"D minor","seed":24}
 ```
 
-The pilot generates one instrumental cue from a required `prompt` (1–1,500 characters).
-Supply a `duration` of 10–30 seconds, or omit it for 25 seconds. Optional controls include
-`bpm` (integer, 30–300), `keyscale` (e.g. `D minor`) and `seed` (unsigned 32-bit integer, default 0).
-Collect both files from the completed job’s `outputs`. `music.wav` is the 48 kHz stereo recording.
-`receipt.json` records the prompt and generation settings. Place the cue and mix it with narration
-in your editor. See the [music recipe](../recipes/acestep-v15-xl-base/README.md).
+| `model` | `duration` in seconds | Score input | Resume |
+| --- | --- | --- | --- |
+| [`acestep-v15-xl-base`](../recipes/acestep-v15-xl-base/README.md) (default) | 10–30 | None | Continues from the saved diffusion step |
+| [`ace-music-v1-flash`](../recipes/ace-music-v1-flash/README.md) | 10–60 target | Optional `abc_score` | Restarts from the original seed |
+
+The `prompt` is required and accepts 1–1,500 characters including some non-whitespace text.
+Both models default to 25 seconds. Optional controls include `bpm` (integer, 30–300), `keyscale`
+(such as `D minor` or `F# major`) and `seed` (unsigned 32-bit integer, default 0).
+
+For Flash, `abc_score` accepts a 1–8,000 character string of inline ABC notation. Include a `K:`
+header followed by at least one complete bar ending in `|`. See the [score example](../recipes/ace-music-v1-flash/README.md#request-an-instrumental).
+
+Collect the 48 kHz stereo `music.wav` and `receipt.json` from the completed job’s `outputs`.
+Flash writes 24-bit PCM and reports the actual length as `duration` in the receipt. It may differ
+from `requested_duration`. Use the actual length for timeline placement.
 
 #### Studio video (`studio_video`)
 

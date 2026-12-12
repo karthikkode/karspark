@@ -67,8 +67,20 @@ cue = ks.music("Sparse piano and a quiet bass pulse for a science documentary",
 cue.wait().save("scene-01/music/")  # music.wav and receipt.json
 ```
 
-The pilot accepts 10–30 seconds per cue (default 25). Align the stereo WAV with the narration in the
-editor and keep the receipt alongside the scene. [Music recipe](../../recipes/acestep-v15-xl-base/README.md).
+The default [ACE-Step](../../recipes/acestep-v15-xl-base/README.md) accepts 10–30 seconds. Set
+`model="ace-music-v1-flash"` for a 10–60 second target and optional inline ABC notation.
+
+```python
+cue = ks.music("Instrumental strings with a soft piano motif", model="ace-music-v1-flash",
+               duration=35, bpm=100, keyscale="D minor", seed=24,
+               abc_score="X:1\nM:4/4\nL:1/4\nK:Dm\nD F A2 | G F E2 | D E F A | G E D2 |]")
+cue.wait().save("scene-02/music/")
+```
+
+Both accept a 1–1,500 character prompt, default to 25 seconds and allow an integer tempo of 30–300 BPM.
+[Flash](../../recipes/ace-music-v1-flash/README.md) accepts 1–8,000 characters of ABC notation with a
+`K:` header and at least one complete bar. It restarts from the original seed after a pause.
+For editing, use the actual `duration` of the 48 kHz stereo PCM24 WAV reported in `receipt.json`.
 
 English/Telugu recorded-audio transcription runs in content mode:
 

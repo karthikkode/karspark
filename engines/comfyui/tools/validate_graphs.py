@@ -157,6 +157,12 @@ async def main():
             pass
     print(f"{'OK  ' if music_ok else 'FAIL'} ACE-Step music worker    spec")
     bad += not music_ok
+    flash = workflows.build("music", {"prompt": "piano", "model": "ace-music-v1-flash",
+                                      "duration": 36, "abc_score": "K:Dm\nD4 F4 |"}, {}, CTX)
+    flash_ok = (flash["duration"] == 36 and flash["model"] == "ace-music-v1-flash"
+                and flash["abc_score"] == "K:Dm\nD4 F4 |")
+    print(f"{'OK  ' if flash_ok else 'FAIL'} ACE Music Flash worker   spec")
+    bad += not flash_ok
     bad += check_prepare_talk()
     sys.exit(1 if bad else 0)
 

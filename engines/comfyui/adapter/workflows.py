@@ -15,6 +15,7 @@ image), flattened (no subgraphs, switches or math nodes; Python does that) and p
   da3-mono-large      utility_depth_anything3_image_...    image -> depth map (near = white) + sky mask
   lama                not a template (KarsparkInpaint)     image + mask -> the masked area filled
   indextts-2.5        speech worker in ../tts/worker.py
+  ace-music-v1-flash   offline instrumental worker in ../../ace-music-v1-flash/worker.py
   acestep-v15-xl-base  offline instrumental worker in ../music/worker.py
 
 Every sampler is KarsparkSampler (../karspark_nodes), so any job can pause at a step boundary and resume
@@ -109,7 +110,7 @@ MODELS = {
     "video": ["ltx-2.5"],
     "talking_video": ["ltx-2.5"],
     "studio_video": ["rvm-mobilenetv3"],
-    "music": ["acestep-v15-xl-base"],
+    "music": ["acestep-v15-xl-base", "ace-music-v1-flash"],
     "upscale_image": ["seedvr2-7b", "seedvr2-7b-sharp", "seedvr2-3b", "flux2-refine", "esrgan-anime", "esrgan-animevideo"],
     "upscale_video": ["seedvr2-3b", "seedvr2-7b", "seedvr2-7b-sharp", "esrgan-anime", "esrgan-animevideo"],
     "speech": ["indextts-2.5"],
@@ -167,15 +168,23 @@ def build(kind, params, inputs, ctx):
 
 
 def build_music(params, inputs, ctx):
-    unknown = params.keys() - {"model", "prompt", "duration", "seed", "bpm", "keyscale"}
-    if unknown or inputs:
-        raise WorkflowError("music accepts model, prompt, duration, seed, bpm and keyscale, with no input files")
+    flash = params["model"] == "ace-music-v1-flash"
+    allowed = {"model", "prompt", "duration", "seed", "bpm", "keyscale"}
+    if flash:
+        allowed.add("abc_score")
+    if params.keys() - allowed or inputs:
+        raise WorkflowError("music accepts " + ", ".join(sorted(allowed)) + " with no input files")
+    score = params.get("abc_score")
+    if score is not None and (not isinstance(score, str) or len(score) > 8000
+                              or not re.search(r"(?ms)^K:[^\n]+\n.+?\|", score)):
+        raise WorkflowError("abc_score needs a K: header and a complete bar in at most 8000 characters")
     prompt = params.get("prompt")
     if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > 1500:
         raise WorkflowError("music prompt must contain 1 to 1500 characters")
     duration = params.get("duration", 25)
-    if type(duration) not in (int, float) or not 10 <= duration <= 30:
-        raise WorkflowError("music duration must be 10 to 30 seconds")
+    limit = 60 if flash else 30
+    if type(duration) not in (int, float) or not 10 <= duration <= limit:
+        raise WorkflowError(f"music duration must be 10 to {limit} seconds")
     seed = params.get("seed", 0)
     if type(seed) is not int or not 0 <= seed <= 4294967295:
         raise WorkflowError("music seed must be an integer from 0 to 4294967295")
@@ -186,7 +195,8 @@ def build_music(params, inputs, ctx):
     if keyscale is not None and (not isinstance(keyscale, str)
                                  or not re.fullmatch(r"[A-G][#b]? (major|minor)", keyscale)):
         raise WorkflowError("music keyscale must be a key such as D minor or F# major")
-    return {"model": params["model"], "prompt": prompt.strip(), "duration": float(duration),
+    return {**({"abc_score": score.strip()} if score else {}),
+            "model": params["model"], "prompt": prompt.strip(), "duration": float(duration),
             "seed": seed, "bpm": bpm, "keyscale": keyscale, "job_dir": ctx["job_dir"], "out": ctx["out"]}
 
 

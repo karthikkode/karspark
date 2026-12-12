@@ -80,6 +80,19 @@ prefetch_rvm() {
   printf '%s  %s\n' "$digest" "$archive" | sha256sum --status --check
 }
 
+prefetch_ace_music() {
+  local rev=73ec27d10620fcfb670c9ff6bc588b6a22bfd76e
+  local digest=8c72115cb57ad843768c9123a1911d41e6e48cc17282a83ebc7852a3b30ae1e8
+  local archive="$ROOT/engines/ace-music-v1-flash/.dl/ace.tar.gz"
+  mkdir -p "$(dirname "$archive")"
+  if [[ ! -s "$archive" ]]; then
+    curl --retry 2 -fsSL -o "$archive.part" "https://codeload.github.com/ACE-Music/ACE-Music-V1-Flash/tar.gz/$rev"
+    printf '%s  %s\n' "$digest" "$archive.part" | sha256sum --status --check
+    mv "$archive.part" "$archive"
+  fi
+  printf '%s  %s\n' "$digest" "$archive" | sha256sum --status --check
+}
+
 prefetch_studio() {
   prefetch_indic_asr
   prefetch_rvm
@@ -163,13 +176,15 @@ PINS
 # tag | build context | prefetch fn | build args | optional build target
 HIBANA_NVFP4_BUILD="$HIBANA_NVFP4_TAG|engines/hibana|prefetch_hibana||hibana-nvfp4"
 HIBANA_ABLITERATED_BUILD="karspark/hibana-nvfp4-abliterated:1.4.0-r4|engines/hibana-abliterated|stage_hibana_abliterated||"
-CORE_BUILD="karspark/core:0.1.0-r47|core|prefetch_core|"
-COMFY_BUILD="karspark/comfyui:0.42.4-r28|engines/comfyui|prefetch_studio|"
+CORE_BUILD="karspark/core:0.1.0-r50|core|prefetch_core|"
+COMFY_BASE_BUILD="karspark/comfyui:0.42.4-r28|engines/comfyui|prefetch_studio|"
+COMFY_BUILD="karspark/comfyui:0.42.4-r31|engines|prefetch_ace_music|"
 FISH_BUILD="karspark/fish-drama-3:3.0.0-r21|engines/fish-drama-3|prefetch_fish_drama3|"
 IMAGES=(
   "karspark/hf-cli:2.2.0-xet1.7.0|engines/hf-cli||"
   "$CORE_BUILD"
   "karspark/bench:4|bench||"
+  "$COMFY_BASE_BUILD"
   "$COMFY_BUILD"
   "$FISH_BUILD"
   "karspark/vllm-salient:2026-10-14-77154ca6|engines/vllm-salient/upstream||BASE=vllm/vllm-openai@sha256:a7deff2c216def98c193352aca50fb03a2ee29231355b3033dc3789009f6d23e"
@@ -177,7 +192,7 @@ IMAGES=(
   "$HIBANA_ABLITERATED_BUILD"
 )
 case "$BUILD_SELECTION" in
-  studio-video) IMAGES=("$CORE_BUILD" "$COMFY_BUILD") ;;
+  studio-video) IMAGES=("$CORE_BUILD" "$COMFY_BASE_BUILD" "$COMFY_BUILD") ;;
   fish-batch) IMAGES=("$CORE_BUILD" "$FISH_BUILD") ;;
   w3|deps) IMAGES=("karspark/hibana:1.4.0-r3|engines/hibana|prefetch_hibana|") ;;
   nvfp4|nvfp4-cache) IMAGES=("$HIBANA_NVFP4_BUILD") ;;
@@ -202,6 +217,10 @@ for line in "${IMAGES[@]}"; do
   [[ "$ctx" == engines/hibana-abliterated ]] && ba+=" --network=none"
   # Build from a directory on the Spark: a context streamed over ssh stdin stalls BuildKit's session.
   dir="scratch/.build-$(echo "$tag" | tr ':/' '__')"
+  if [[ "$ctx" == engines ]]; then
+    context_files=(ace-music-v1-flash/{Dockerfile,run.py,worker.py,.dl/ace.tar.gz} comfyui/adapter)
+    ba+=" -f ~/$dir/ace-music-v1-flash/Dockerfile"
+  fi
   tar_options=()
   if [[ "$ctx" == engines/hibana ]]; then
     tar_options+=(--exclude='*.whl' --exclude='*.whl.part')

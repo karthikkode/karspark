@@ -143,7 +143,9 @@ class Workers:
             cached.loaded_model = ""  # confirmed empty; None means unknown after adoption
             self.log.scheduler_event("family_evicted", engine=cached.recipe.id, for_engine=eng.id)
         required_gib = 0 if eng.family_cache else eng.memory_gib
-        if fam == "acestep-v15-xl-base":
+        if fam == "ace-music-v1-flash":
+            required_gib = 30  # Allow for both model stages, decoding and CUDA allocation peaks.
+        elif fam == "acestep-v15-xl-base":
             required_gib = MUSIC_HEADROOM_GIB
         if required_gib:
             # Comfy acknowledges an asynchronous unload. Wait for actual whole-box headroom

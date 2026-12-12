@@ -196,9 +196,10 @@ class Karspark:
                            voice_description=voice_description, **kw)
 
     def music(self, prompt: str, *, duration: float = 25, seed: int = 0, bpm: int | None = None,
-              keyscale: str | None = None, **kw) -> "Job":
-        """Generate a 10–30 second instrumental. Outputs are music.wav and receipt.json."""
-        return self.submit("music", prompt=prompt, duration=duration, seed=seed, bpm=bpm, keyscale=keyscale, **kw)
+              keyscale: str | None = None, model: str | None = None, abc_score: str | None = None, **kw) -> "Job":
+        """Generate an instrumental with ACE-Step (10–30s) or ace-music-v1-flash (10–60s target, optional ABC)."""
+        return self.submit("music", prompt=prompt, duration=duration, seed=seed, bpm=bpm, keyscale=keyscale,
+                           model=model, abc_score=abc_score, **kw)
 
     def transcribe(self, audio: Input, *, language: str, **kw) -> "Job":
         """English (en) or Telugu/mixed English (te); native-script transcript.txt and transcript.json."""

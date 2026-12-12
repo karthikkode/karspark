@@ -7,7 +7,7 @@ the contract, [api.md](api.md) for HTTP, [mcp.md](mcp.md) for tools.
 
 ## Active modes and text access
 
-- **Content is default:** Fish Drama 3 and ComfyUI stay resident. Images, narration, LTX-2.5 video,
+- **Content is default:** Fish Drama 3 and ComfyUI stay resident. Images, narration, music, LTX-2.5 video,
   layers, upscaling, background removal, depth and inpainting use one shared GPU slot.
 - **Text is for the owner:** `text` and `qwen3.8-flash` both select Flash-Next and require an owner/coding
   permission. Ordinary project keys receive 403. Plan and inspect results with your own model.
@@ -48,7 +48,7 @@ the owner's text session takes precedence. One project cannot hold an endless fa
 |---|---|
 | images | `generate_image`: `flux2-dev` default; `flux3-klein` is faster for iterations |
 | narration | `generate_speech`: `indextts-2.5` default, `fish-drama-3` for cloning or described voices |
-| instrumental music | `generate_music` uses `acestep-v15-xl-base` to generate a 10–30 second cue. Give it a musical description and an optional duration, tempo (`bpm`), key (`keyscale`) and seed. Keep the 48 kHz stereo `music.wav` and `receipt.json` with your timeline. Use the editor to place accents against picture and set the level under dialogue. [Music recipe](../recipes/acestep-v15-xl-base/README.md). |
+| instrumental music | `generate_music` defaults to [ACE-Step](../recipes/acestep-v15-xl-base/README.md) for 10–30 s. Set [`model="ace-music-v1-flash"`](../recipes/ace-music-v1-flash/README.md) for a 10–60 s target and optional inline `abc_score` (1–8,000 characters). Both require a prompt (1–1,500 characters) and accept `duration` (default 25), `bpm` (30–300), `keyscale` and `seed` (default 0). Save `music.wav` and `receipt.json`. |
 | transcription | `transcribe_audio`: `indic-transcribe-core`, requires `language=en` (English), `te` (Telugu/mixed English) or `hi` (Hindi/mixed English) |
 | voice-clone QA | `check_speaker_similarity`: `ecapa-voxceleb`; one `reference` file ID + 1–500 `takes` (+ `labels`); whole-take and ~3 s window cosine scores. See [speaker-similarity.md](speaker-similarity.md) |
 | video | `generate_video`: `ltx-2.5`; no frames = t2v, first frame = i2v, first + last = transition |
@@ -97,6 +97,11 @@ Use `status`, `queue`, `get_job`, `list_jobs`, `job_events`, `list_models` and `
 
 ## Practical quality and cost guidance
 
+- Flash music writes 48 kHz stereo PCM24. Read `duration` in the receipt for the actual length and
+  align accents in the editor. A pause discards intermediate work and resume starts from the saved
+  seed. With Fish resident, four 38.4 s cues took 87.44–96.34 s per worker on GB10.
+  Peak PyTorch CUDA allocation was 4.75 GiB. Allow 30 GiB of available host memory for admission.
+  Check mono compatibility and phrase timing before publishing a mix.
 - ACE-Step generated one 25 s instrumental cue in 80.51 s of job run time. Collect the stem and place any required accents on the timeline. [Trial evidence](../recipes/acestep-v15-xl-base/README.md#narrated-scene-trial-on-december-12-2026).
 
 - Draft small, fix seeds while adjusting prompts, and upscale only approved outputs. Prefer still-image
