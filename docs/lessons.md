@@ -4,6 +4,15 @@ Everything here was learned the hard way on this box before the 2026-10-22 wipe.
 re-adding a model. The full pre-wipe audit (unit files, launch scripts, the prefix-cache patch) is in git
 history at commit `f64547d`.
 
+## Deployment drift (2026-12-15)
+
+The running r50 service matched `b440119` on the ACE Music branch. Local main selected r41,
+origin/main selected r22, and the last measured content release used r39. Deploying from the
+nearest checkout would have removed live functionality. A matching tag alone also could not
+establish which sources were running, especially when tests mounted the working tree over an image.
+Use [the release procedure](standard.md#release-procedure) and `scripts/deploy.sh --check`.
+The memory gate stays separate from code and image verification.
+
 ## Fish reference caching (2026-12-05)
 
 - Prime the DAC encoder before caching reference tokens. In an isolated GB10 test the first BF16
@@ -114,8 +123,8 @@ history at commit `f64547d`.
   Read the ACPI zones: nvidia-smi read 8-15 C under them. A client-side "wait below 70 C on nvidia-smi" guard
   did not prevent this crash.
 - **Don't restart core during a mode switch.** A deploy in the middle of a switch to creative brought core back to
-  the saved mode, coding, and it reloaded Flash-Next (2026-10-24, about 10 min lost). `deploy.sh` now waits for
-  `/health` to show no switch before it restarts core.
+  the saved mode, coding, and it reloaded Flash-Next (2026-10-24, about 10 min lost). `deploy.sh` checks
+  health and owner status and refuses a busy restart. Use `--wait-idle` for an approved wait.
 - Llama + vLLM `llama3_json` allows only one tool call per turn, which is a bad fit for parallel-tool agents.
 
 ## Images (ComfyUI)

@@ -19,18 +19,19 @@ every request. Start here: [docs/integrating.md](docs/integrating.md).
 Each project gets its own key and tier (`scripts/karspark-keys create <project> <tier>`). Secrets stay
 in the Spark's `~/core/env` or the calling project's secret store; never print or commit the owner's key.
 
-Core r33 has **content** (default: Fish + ComfyUI, one shared media GPU slot) and **text** (Flash-Next,
+Core has **content** (default: Fish + ComfyUI, one shared media GPU slot) and **text** (Flash-Next,
 owner/coding permission). Core owns family batching and scheduling. Authorised text starts a five-minute
 grace, then text returns to content after a 30-minute idle hold. Agents use their own model for planning.
 Atomic `POST /v1/jobs/batch`, MCP `submit_batch` and SDK `submit_batch` accept ready independent work.
 See [modes](docs/modes.md) for the migration and combined-memory release gate.
-English and Telugu–English recorded-audio transcription uses Indic-Transcribe Core in content mode;
+English, Telugu–English and Hindi–English recorded-audio transcription uses Indic-Transcribe Core in content mode;
 see [the guide](docs/transcription.md) and [sample results/limits](docs/transcription-validation.md).
 
 For instrumental music, use [ACE-Step](recipes/acestep-v15-xl-base/README.md) for a 10–30 second cue or
 [ACE Music v1 Flash](recipes/ace-music-v1-flash/README.md) for a 10–60 second target with optional ABC notation.
 
-What's deployed: [docs/registry.md](docs/registry.md).
+Check the [current release and pending validation](docs/registry.md) with `scripts/deploy.sh --check`.
+Only a clean checkout of published `main` can deploy. Follow the [release procedure](docs/standard.md#release-procedure).
 
 ## Docs
 
@@ -47,7 +48,9 @@ What's deployed: [docs/registry.md](docs/registry.md).
 ```bash
 scripts/status.sh                                         # summary (also printed on SSH login)
 scripts/fetch-model.sh <hf-repo> <revision-sha> <kind>/<name>   # weights at a pinned revision
-scripts/deploy.sh                                         # validate config, build images, restart core (engines keep running)
+scripts/deploy.sh --check                                 # compare live, verified commit and origin/main
+scripts/deploy.sh --verify                                # rerun CPU tests and audit live without installing
+scripts/deploy.sh --help                                  # release actions and approval flags
 scripts/karspark-keys list                                # API keys
 (cd core && uv run pytest)                                # core's tests, no GPU
 scripts/validate-comfy-graphs.sh                          # every ComfyUI graph through ComfyUI's validator, no GPU

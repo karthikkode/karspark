@@ -1,0 +1,26 @@
+{
+  "karspark/comfyui:0.42.4-r28": {
+    "id": "sha256:e4c95790ac9fc32920f5c19e4189a642aaa195106bb6059517e133d334309790",
+    "inputs": "683b3c55f2da2bb0b9776442f644d040d89dbbc3dc86023d0861eea2a414217d"
+  },
+  "karspark/comfyui:0.42.4-r31": {
+    "id": "sha256:8c59d5446f03c22ba93fd3921705ec682b460934417c5f8922aa26fc6f600cff",
+    "inputs": "686d7c2e6605d1ebff3d575d9f32657cab768d05023ae3ac2695e237f0248763"
+  },
+  "karspark/core:0.1.0-r50": {
+    "id": "sha256:56675f468fd87db553e8c9f8ab666b72bcad32eeab7af2d1deeb8decc1851574",
+    "inputs": "6b3a6e1f48147ac5798492d7073b9967fb71f787cc5f7faa06c932348d0508a6"
+  },
+  "karspark/fish-drama-3:3.0.0-r21": {
+    "id": "sha256:dbdcd18247eab7197fc9189ffa45f9b7069dd90d2cd058084cadb0df0fb793eb",
+    "inputs": "67dc7c265ad5e6ff14073e65a6c5987c02a4076ee88465a114314f1a6bdc579c"
+  },
+  "karspark/hibana-nvfp4-abliterated:1.4.0-r4": {
+    "id": "sha256:4cad680f464fabfae1f1fb475052940a89dbf7795b60d3962a14a589df567efe",
+    "inputs": "ead48ce849c3a962ab755193deb1769d5b8711a6ad3a9356d35ad724ec2bac99"
+  },
+  "karspark/hibana-nvfp4:1.4.0-r2": {
+    "id": "sha256:3dbfa3a85619523921087d36e9eaf6612d6079d8dae3dfa4d9cea30405d778e9",
+    "inputs": "54396ac364175e3892ac273c494aae64095dc54890e9b074f9ba342760bbfe71"
+  }
+}

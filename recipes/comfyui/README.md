@@ -1,5 +1,11 @@
 # comfyui (images, layers, video, speech, music, transcription, speaker similarity)
 
+**Live candidate on 2026-12-15** — Core r50 runs ComfyUI r31 beside Fish r21 in `content`.
+The [registry](../../docs/registry.md) records the comparison with commit `b440119`.
+The [mixed-workload memory check](../../docs/content-validation.md#pending-content-validation)
+remains open and `content_memory_validated` is false. Use `scripts/deploy.sh --check` for a
+read-only comparison and follow the [deployment standard](../../docs/standard.md).
+
 One container, `karspark/comfyui:0.42.4-r31` ([engine](../../engines/comfyui/README.md)), serves every
 diffusion model. Weights are read-only from `~/models` via `extra_model_paths.yaml`. The graphs live in
 [workflows.py](../../engines/comfyui/adapter/workflows.py). Each one is the official ComfyUI template
@@ -13,17 +19,17 @@ ComfyUI r27 adds foreground lighting and colour matching and a centred backgroun
 [studio worker](../rvm-mobilenetv3/README.md). The original r25 worker completed a live 48-frame,
 512 × 512 GPU composite in 3.50 s with Fish resident.
 
-r24 adds Hindi ASR to the on-demand English/Telugu worker introduced in r17. The adapter
-retains r16's completed-step thermal checkpoints. Core r33 serializes all media
-preparation/inference and frees idle ComfyUI weights before Fish allocation. The recipe declares a
-**50 GiB admission budget/cap**. Live results and limits are in
-[content-validation.md](../../docs/content-validation.md); the older r15 timings below are historical.
-The [Fish r21 co-resident check](../../docs/content-validation.md#2026-12-05-fish-r21-co-resident-release)
-ran 1344×768 Klein, ESRGAN ×2 and 1280×704 LTX i2v with Fish’s four-lane state resident.
-The whole workflow peaked at 97.33 GiB and 83.8 °C. ComfyUI kept its original container and
-50 GiB budget. The transcription addition and validation limits are in [transcription.md](../../docs/transcription.md).
-r21 adds a per-job ECAPA-TDNN speaker-similarity worker (no family, no new budget); see
+r24 added Hindi ASR to the on-demand English/Telugu worker introduced in r17. The adapter
+retains r16's completed-step thermal checkpoints. See [transcription.md](../../docs/transcription.md)
+for the validation limits. ComfyUI r21 added a per-job ECAPA-TDNN speaker-similarity worker.
+It uses the existing media budget and keeps no model family resident. See
 [speaker-similarity.md](../../docs/speaker-similarity.md) and [its recipe README](../ecapa-voxceleb/README.md).
+
+Core serializes media preparation and inference and frees idle ComfyUI weights before Fish allocation.
+The [December 5 handoff check](../../docs/content-validation.md#2026-12-05-fish-r21-co-resident-release)
+ran 1344×768 Klein, ESRGAN ×2 and 1280×704 LTX i2v with four Fish lanes resident.
+The 97.33 GiB whole-box peak and 83.8 °C temperature were measured on core r39, **ComfyUI r21**
+and Fish r21. ComfyUI has retained its 50 GiB budget since that run.
 
 ## Models
 
@@ -173,7 +179,7 @@ control adapter, pinned upstream source, and the work needed to validate it with
 
 Runs in mode `content` with Fish (110 GiB declared together). ComfyUI loads weights on demand, and core
 frees the previous family before a different one runs: historical family sizes were about 34 GB for
-FLUX.2, 30 GB for Qwen-Image-Layered and 40 GB for LTX-2.5. Current whole-box measurements and their
+FLUX.2, 30 GB for Qwen-Image-Layered and 40 GB for LTX-2.5. Historical whole-box measurements and their
 limits are in [content-validation.md](../../docs/content-validation.md). The corrected core r32/Fish r13/
 ComfyUI r16 run rendered LTX 1280×704, 5 s/24 fps with sound effects in 125.95 active seconds at
 98.12 GiB whole-box peak (85.0 °C hottest ACPI zone). A separate ComfyUI pause/resume case
@@ -199,6 +205,6 @@ completed in 47.35 active seconds at 96.42 GiB peak. These are tested inputs, no
 The GPU ran at 82–90 C with the hottest ACPI zone at 90–97 C during back-to-back LTX clips. That run ended in a
 hard power-off (docs/lessons.md).
 
-Core r32 frees the idle ComfyUI family before fresh Fish work to protect reference-encoding headroom.
-The ComfyUI process stays resident; later image/video work reloads its family. The 2026-11-09 r30
-validation OOM and corrected workload results are recorded in the validation report.
+When core frees a family before Fish work, the ComfyUI process stays resident. Later image or video
+jobs reload their family. See the [November 9 memory incident](../../docs/content-validation.md#incidents-found-and-corrected)
+for the workload that led to this check.

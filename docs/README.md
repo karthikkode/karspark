@@ -32,7 +32,7 @@ Start with the row for what you're doing.
 | doc | covers |
 |---|---|
 | [../CLAUDE.md](../CLAUDE.md) | the rules for this repo and the box: read it first |
-| [standard.md](standard.md) | how anything gets onto the Spark: layout, names, recipes, the add-a-model checklist |
+| [standard.md](standard.md) | [release procedure](standard.md#release-procedure), drift check, rollback, layout, recipes and model checklist |
 | [Spark host maintenance](../host/README.md) | headless boot, MSI firmware, clock limits and model disk read-ahead |
 | [lessons.md](lessons.md) | working recipes, traps and incidents. Read before adding a model or touching the box |
 | [content-validation.md](content-validation.md) | release evidence: measured workloads, memory/thermal incidents, text transitions and limits |
@@ -49,6 +49,7 @@ A change that alters behaviour updates the docs that describe it **in the same c
 
 | you changed | update |
 |---|---|
+| release scripts or evidence | standard.md, registry.md, README.md, AGENTS.md, CLAUDE.md and affected recipe READMEs |
 | a route, parameter or response | api.md, `scripts/export-openapi.sh` (regenerates openapi.json), integrating.md if callers see it, the SDK |
 | an MCP tool or its defaults | mcp.md, the `INSTRUCTIONS` string in `core/karspark/mcp_server.py`, agents.md |
 | modes, tiers, scheduler config | modes.md / scheduler.md / integrating.md (tier table), agents.md (mode table) |

@@ -9,9 +9,14 @@ recipe in `recipes/<model>/<recipe>.yaml`, started by core as part of a mode (`c
 add a standalone systemd unit, a public port, or a key outside core's key store.
 
 ## Rules
-- Changes flow repo → Spark: edit recipes/config/core, then `scripts/deploy.sh` (validates, builds, copies
-  config, restarts core; running engines are adopted unless their recipe changed). Never hand-edit
-  `~/core/config` on the box.
+- Run `scripts/deploy.sh --check` on main to compare the live installation with Git and the
+  Spark verification record. Read [the release procedure](docs/standard.md#release-procedure).
+- Commit changes and merge to `main` before deployment. Require a clean checkout matching
+  `origin/main`. Publish only with permission. Use **only** `scripts/deploy.sh` for all releases,
+  validation candidates, trials, rollback and cleanup. Never deploy from another branch, override
+  the config directory, retag an image or hand-edit `~/core/config` or `~/core/release.json`.
+- Obtain owner approval before using `--allow-restart`, `--allow-reload` or `--validate-content`.
+  An exact match with Git and passing CPU tests do not approve a pending memory profile.
 - Update `docs/registry.md` and the recipe README in the same commit as the change. Any behaviour change
   also updates the docs that describe it, in the same commit (the table at the end of `docs/README.md`).
   Agents in other projects rely on `docs/agents.md` and the MCP `INSTRUCTIONS`, so keep both accurate.

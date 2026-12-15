@@ -1,25 +1,16 @@
-# Content-first release validation — 2026-11-09
-
-Core r32, ComfyUI r16 and Fish r13 implement the two-mode service. The co-resident memory gate is
-enabled from the corrected measurements below. The real text hold, automatic content return and final
-health checks passed. Machine-readable results are recorded at [validation/2026-11-09-content.json](validation/2026-11-09-content.json).
-
-## What the checks establish
-
-- 84 core tests cover shared media execution, priority/fairness/aging, bounded family batching,
-  idempotent atomic HTTP/MCP/SDK admission, access control, durable recovery and mode state.
-- 26 CPU ComfyUI graph/spec cases validate input graphs. Three sampler comparisons check uninterrupted
-  output against repeated pause/resume for Euler, Euler ancestral and rectified-flow ancestral sampling.
-- CPU checks inside Fish r13 cover scratch cleanup on success/pause/cancel/failure, durable WAV resume,
-  malformed reference audio and rejection above 180 seconds. They use neither GPU models nor Docker socket.
-- Live content jobs exercise Fish beside ComfyUI, LTX/Fish cache handoffs, family replacements, utility
-  jobs, mixed atomic batch retries, checkpoints and cancellation. The transition suite exercises the
-  fixed five-minute grace with content continuing, Fish draining and Flash-Next serving both text names.
-- The real 1,800-second hold, deployment adoption, saved timer and queued media recovery are verified
-  separately from fake-clock tests. Scheduler event timestamps and final health are recorded below
-  and in the JSON record; 39 output files from 34 successful media workloads passed ffprobe checks.
+# Content release validation
 
 ## Pending content validation
+
+**As of 2026-12-15, the live candidate is core r50, ComfyUI r31 and Fish r21.**
+The [registry](registry.md) records the comparison with commit `b440119`. Use
+`scripts/deploy.sh --check` to check for drift and follow the [deployment standard](standard.md).
+
+The declared budget is 110 GiB. [modes.yaml](../config/modes.yaml) keeps
+`content_memory_validated: false` until the current engines have measured whole-box peaks and input
+limits across mixed workloads and handoffs. The [December 5 check](#2026-12-05-fish-r21-co-resident-release)
+covered core r39, ComfyUI r21 and Fish r21. The music and studio measurements below each
+cover a specific workload on the indicated versions. See [modes.md](modes.md) for the rollout rules.
 
 On December 12, [ACE Music v1 Flash](../recipes/ace-music-v1-flash/README.md) ran through
 core r50 and ComfyUI r31 with Fish r21 resident. Two prompts with ABC scores and two without
@@ -37,11 +28,29 @@ preserved source video presentation times and AAC packet timing and payload. Dur
 jobs, 41 host samples recorded up to 58.95 GiB used with Fish and a downloader resident.
 The wider co-resident content workload suite remains pending. See the
 [studio release check](../recipes/rvm-mobilenetv3/README.md#automatic-matching-on-phone-footage).
-The declared content
-budget remains 110 GiB, and `content_memory_validated` stays false. The measurements below describe
-the earlier stack, not this candidate. See [the validation rollout in modes.md](modes.md).
 
-## Measurement method
+## Historical release on 2026-11-09
+
+Core r32, ComfyUI r16 and Fish r13 passed the co-resident memory check after the corrections
+described below. The real text hold, automatic content return and final health checks passed.
+[Machine-readable results](validation/2026-11-09-content.json) cover that release.
+
+### What the checks established
+
+- 84 core tests cover shared media execution, priority/fairness/aging, bounded family batching,
+  idempotent atomic HTTP/MCP/SDK admission, access control, durable recovery and mode state.
+- 26 CPU ComfyUI graph/spec cases validate input graphs. Three sampler comparisons check uninterrupted
+  output against repeated pause/resume for Euler, Euler ancestral and rectified-flow ancestral sampling.
+- CPU checks inside Fish r13 cover scratch cleanup on success/pause/cancel/failure, durable WAV resume,
+  malformed reference audio and rejection above 180 seconds. They use neither GPU models nor Docker socket.
+- Live content jobs exercise Fish beside ComfyUI, LTX/Fish cache handoffs, family replacements, utility
+  jobs, mixed atomic batch retries, checkpoints and cancellation. The transition suite exercises the
+  fixed five-minute grace with content continuing, Fish draining and Flash-Next serving both text names.
+- The real 1,800-second hold, deployment adoption, saved timer and queued media recovery are verified
+  separately from fake-clock tests. Scheduler event timestamps and final health are recorded below
+  and in the JSON record; 39 output files from 34 successful media workloads passed ffprobe checks.
+
+### Measurement method
 
 The box has about 121.69 GiB unified memory. A separate SSH logger samples `/proc/meminfo`
 (`MemTotal − MemAvailable`) and the hottest ACPI thermal zone once per second. Numbers below are
@@ -51,7 +60,7 @@ An explicit pause/resume can add attempts without being a failure retry. Contain
 compared before and after the corrected workload suite. Output files are downloaded and probed with
 ffprobe; format validation does not establish subjective speech/image/video quality.
 
-## Workload measurements
+### Workload measurements
 
 Initial media coverage used core r30, Fish r10/r11 and ComfyUI r15/r16; those timings demonstrate feature
 coverage, not proof that the later memory policy is safe. Final core r32/Fish r13 measurements follow:
@@ -81,7 +90,7 @@ hottest zone reached **94.6 °C**. These totals are not a clean performance benc
 continuation completed through two further thermal pause requests; its separate timing appears in
 the JSON record.
 
-## Live mode transition and restart evidence
+### Live mode transition and restart evidence
 
 All times below are **2026-11-09, IST (UTC+05:30)**. The test uses the configured wall-clock
 300-second grace and 1,800-second hold without accelerating either timer.
@@ -104,7 +113,7 @@ All times below are **2026-11-09, IST (UTC+05:30)**. The test uses the configure
 The queued Klein request had priority P0 and remained queued throughout text mode, demonstrating that
 media priority does not override the text idle hold. No extra text was sent during this observation.
 
-## Incidents found and corrected
+### Incidents found and corrected
 
 1. At about **15:36 IST**, the first long FP32 Fish reference with LTX cached reached **120.16 GiB**.
    Fish failed a CUDA allocation, core was OOM-killed and ComfyUI was affected. An automatic retry after
@@ -122,7 +131,7 @@ media priority does not override the text idle hold. No extra text was sent duri
    Core r32 withdraws preparation on pause/cancel, resends commands that race accepted inference and lets
    cancellation override a previously acknowledged pause. Backend 409 is not stop confirmation.
 
-## Operating envelope and limits
+### Operating envelope and limits
 
 Keep Fish chunks at **1–700 characters**, with exact reference transcript (≤4,000 characters) and a
 reference recording **≤180 seconds**. Prefer clean short voice references; the 176-second stress run
@@ -168,7 +177,7 @@ maximum-length references. The gate was kept false until the live handoff check 
 
 ## 2026-12-05 Fish r21 co-resident release
 
-Core `karspark/core:0.1.0-r39` serves Fish `karspark/fish-drama-3:3.0.0-r21` with four slots
+Core `karspark/core:0.1.0-r39` served Fish `karspark/fish-drama-3:3.0.0-r21` with four slots
 and a 60 GiB budget. The original `karspark/comfyui:0.42.4-r21` container stayed resident with one
 slot and a 50 GiB budget and was never restarted. Core serializes GPU work across engines. This
 tests **co-residency and handoffs**, not simultaneous Fish and ComfyUI inference. The
@@ -207,7 +216,7 @@ longer video, or sustained mixed loads. One-second sampling may miss transient s
 waveforms can change with batch peers. The owner listened to the earlier paired benchmark;
 the live run checked execution and output integrity, not subjective quality.
 
-After setting `content_memory_validated: true`, a normal `scripts/deploy.sh` restarted core and
+With `content_memory_validated: true` for that pairing, a normal `scripts/deploy.sh` restarted core and
 adopted both engine containers unchanged. The 127 core tests, 46 ComfyUI CPU checks and the Fish,
 transcription and speaker adapter lifecycle checks passed. A fresh atomic PrepNavi submission
 showed all four Fish jobs running in the same `/v1/status` response. Their start times were within

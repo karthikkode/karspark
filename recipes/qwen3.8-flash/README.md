@@ -51,19 +51,14 @@ Run `scripts/convert-weights.sh` with the `tensors` check on both draft `.pt` fi
 `mtp-t35-overlap-body.safetensors` and `mtp-t35-overlap-w3exp.safetensors` in the draft directory.
 See the [engine README](../../engines/hibana/README.md) for the upstream patch stack and launch settings.
 
-For an approved live benchmark, stage configs with
-`scripts/hibana-trial.sh prepare <deployed-git-ref> <new-bundle-dir>`. Run
-`scripts/hibana-trial.sh run <bundle-dir> spark -- bench/flash-next/run.sh <result-dir>` to benchmark
-each recipe through core and restore the prior config and mode. The bundle records engine identity,
-load times and resource snapshots. The [benchmark README](../../bench/flash-next/README.md) describes
-the requests, grading, and raw result files.
-
-Append one or more recipe names to `prepare` to stage experiments. The runner measures the existing
-text recipe first and then each trial in order, using the same benchmark command for every arm. Use
-`run-candidates` with a bundle containing only the unfinished candidate when the matched baseline
-results are already available. If a run loses its controller after saving the baseline results and
-before deploying a candidate, `resume-candidates` continues from the same bundle and retains the
-recorded mode for restoration. It first checks that the live config still matches the baseline.
+For a local comparison, use `scripts/hibana-trial.sh prepare <deployed-git-ref> <new-bundle-dir>`
+and append the recipe names to inspect. `prepare-release` also supports a local candidate diff.
+These commands have no access to live modes. Commit each intended selection to published main,
+retain the outgoing recipe, and use the [release procedure](../../docs/standard.md#release-procedure).
+Obtain approval for deployment and mode changes, then run the
+[benchmark](../../bench/flash-next/README.md) against the selected recipe through core.
+Use a committed revert and the same procedure to restore a previous selection. The old live
+bundle runner cannot deploy, promote or restore generated configs.
 
 The December 4 loop recipes are retired. The alesha-pro arm used 57% fewer tokens than Hibana
 NVFP4 on three matched coding tasks and took 240 s against 132 s. Titus took 283 s. All three
@@ -73,10 +68,6 @@ Stage `hibana-nvfp4-fp32` with `prepare` for a matched trial against the INT8 re
 The experimental recipe lets the existing automatic GDN backend select CuTe prefill. The trial
 uses the existing weights, image, FP8 KV cache, and 262,144-token context setting. Measure the
 shared KV pool and long-session concurrency because the FP32 state slots use more memory.
-
-For an approved default change, `prepare-release` stages the proposed repo config with the deployed
-baseline. `promote` deploys and validates the candidate, retains it after the validation command
-succeeds, and returns to the prior active mode. On failure it restores the baseline configuration.
 
 The [December 4 short coding trial](bench/2026-12-04-hibana-nvfp4/SUMMARY.md) measured three `xhigh`
 requests per recipe at 110.2 tok/s median for Hibana W3, 95.3 tok/s for the NVFP4 hybrid, and 44.1 tok/s

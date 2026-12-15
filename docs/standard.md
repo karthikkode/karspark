@@ -4,11 +4,65 @@ Nothing lands on the box except through this repo. **One user-facing service exi
 `:8080`. Every model, whether text, TTS or image, is an *engine* started from a recipe, and it is reached
 only through core. See [architecture.md](architecture.md) for why.
 
+## Release procedure
+
+**The release source is published `main`. The single entry point is `scripts/deploy.sh`.**
+A running candidate can match Git and pass every CPU check while still awaiting GPU measurements.
+The [registry](registry.md) identifies the live candidate and the [validation report](content-validation.md)
+records exactly which builds were measured.
+
+| Need | Command from main | Effect on Spark |
+|---|---|---|
+| Compare now | `scripts/deploy.sh --check` | Read-only. Checks origin, live files, images, containers and the last successful verification record. Local edits are reported and excluded. |
+| Test a commit against the existing service | `scripts/deploy.sh --verify` | Runs the full CPU suite and compares live with the local commit. No service changes or release record. Useful before publishing an existing build. |
+| Establish a record for an already identical installation | `scripts/deploy.sh --record-current` | Repeats verification and writes only the record after a match. Cannot install code or change the memory gate. |
+| Deploy a measured release | `scripts/deploy.sh --allow-restart` | Requires `content_memory_validated: true` and owner approval for a restart. |
+| Install an unmeasured candidate for owner-approved validation | `scripts/deploy.sh --validate-content --allow-restart` | Requires the gate to be false. The record keeps the candidate status until measurements are committed and the approved release is deployed. |
+| Change the cleanup helper or cron entry only | `scripts/deploy.sh --cleanup-only` | Requires the rest of the service to match. No restart. |
+
+1. Check the current baseline before editing. Commit the implementation, tests, registry and applicable
+   recipe and user docs together. Merge to `main`. Run `cd core && uv run --locked pytest` and
+   publish with permission. The script rejects staged, unstaged and untracked changes, other branches
+   and a mismatch with the actual `origin/main` tip for any installation or record update.
+2. Ask before a restart, reload, mode switch or large download. Add `--allow-reload` only for an
+   approved engine change. `--wait-idle` waits up to 30 minutes for idle content mode. Otherwise
+   the script refuses a busy service. `--cutover` is only for the first migration from the old gateway.
+3. Run the applicable command above. The default host is `spark`. Append `spark-lan` for the LAN.
+   A private Git archive fixes the test, build and upload inputs to one commit. The script validates
+   config, runs core tests, takes the Spark release lock and checks image identity. Core deployments
+   build missing images first. CPU checks use the actual image IDs for graph and sampler validation,
+   Fish, transcription, speaker similarity and studio video. No GPU model or Docker socket is mounted
+   in test containers. A separate image override is refused.
+4. Before replacing live files the script verifies staged hashes and checks owner status for active
+   jobs, queue, text streams, grace, pending switches and blocked engines. It compares the live
+   recipe labels and hashes with the commit to predict adoption. Changed recipes can reload.
+   After installation it checks systemd, health, engine readiness, actual image IDs, core code,
+   host and mounted config, helpers and cron. **Success requires a matching live service.**
+5. Run `scripts/deploy.sh --check` after deployment or any lost connection. It exits nonzero on drift
+   or missing evidence. The atomic `~/core/release.json` records the full verified commit, UTC time,
+   action, checks, file hashes, image IDs, build inputs and gate. A later docs-only commit may have
+   identical inputs. The command prints both commits in that case. The record never contains credentials.
+   `--record-current` identifies when a running service was verified, without claiming when it was built.
+6. For rollback, revert the offending change on `main`, publish with permission and use the same
+   procedure and approvals. On failure inspect the actual state before retrying. A failed deployment
+   can leave changed files or a restarted service. The previous verification record stays in place
+   until a matching installation passes its checks.
+
+### Image identity
+
+Bump `-rN` in the build list and service unit or recipe when build inputs change. Include dependent
+images, for example both core and ComfyUI for a shared workflow change. Update
+[`image_inputs.py`](../scripts/image_inputs.py) for new build contexts and inputs. The builder labels
+new release images with a digest of their repo inputs. A cached tag must match. The six pre-existing
+images in [legacy-images.json](../scripts/legacy-images.json) have no such label, so each is bound to
+its observed Spark image ID and source digest. A missing or replaced legacy image needs a new
+revision. Never edit a pin to silence a mismatch. `--force` is retired.
+
 ## Layout on the Spark (fixed)
 
 ```
 ~/
-├── core/                     env (pepper + owner key, chmod 600), config/ (recipes + config, copied by deploy)
+├── core/                     env (chmod 600), config/, release.json, deploy.lock
 ├── data/                     karspark.db, logs.db, jobs/<id>/{in,out,ckpt}, files/  (core's state; root-owned)
 ├── models/<kind>/<name>/     weights only. kind = llm | image | video | audio | vision
 ├── engines/<engine>/         engine STATE only (caches, token maps), deployed from repo engines/<engine>/spark/
@@ -55,7 +109,7 @@ docs/registry.md      what is deployed, measured numbers, status
 - Public model names are the recipe's `models:` list (e.g. `qwen3.8-flash`, `flux2-dev`). `text` is reserved:
   it means Flash-Next in the text mode, with the same coding permission and grace as the explicit model.
 - Containers: `ks-<model>-<recipe>`. Custom images: `karspark/<engine>[-<variant>]:<ver>`; bump `-rN` on
-  any change (builds skip existing tags).
+  any change. Existing release tags require a matching build fingerprint.
 
 ## A recipe
 
@@ -97,11 +151,12 @@ then an offline AutoModelForSpeechSeq2Seq load before removing the original.
    `engines/comfyui/adapter/workflows.py` (checked with `scripts/validate-comfy-graphs.sh`).
 5. **Mode:** add the recipe to a mode in `config/modes.yaml`. A mode's engines run together, so they must
    fit in memory together.
-6. **Deploy:** `scripts/deploy.sh`. It validates, builds images, copies the config and restarts core. Running engines
-   are adopted, not reloaded, unless their recipe changed (core compares a recipe hash label).
-7. **Verify** through core with a key: `/v1/models`, one real request or job, then measure memory and load
-   time (`/v1/status`, `engine_events`), and write them in the recipe README and registry.
-8. **Commit** recipe + registry together.
+6. **Commit and publish** the recipe, registry, documentation, tests and build changes together.
+7. **Deploy and verify** through the [release procedure](#release-procedure). Keep unmeasured content
+   profiles behind the validation gate.
+8. **Measure** through core with a key. Check `/v1/models`, one real job or request, memory and load
+   time. Record the measured limits in the recipe README and registry. Commit verification evidence
+   before promoting the candidate.
 
 ## Removing a model or recipe
 
@@ -114,12 +169,10 @@ Only in `~/scratch/<date>-<topic>/`. When one works, promote it through the chec
 delete the folder. Never run anything that holds the Docker socket (core, test configs) against the box
 without proving read-only first that it won't touch live engines (see lessons.md).
 
-The Flash-Next [Hibana trial](../recipes/qwen3.8-flash/README.md) stages a baseline and one config per
-trial from the repo and deploys them through `scripts/deploy.sh --config-root`. Each trial selects its
-candidate in the existing `text` mode and keeps the other recipes registered so core can stop their
-containers during transitions. The runner verifies and restores the baseline config and prior mode.
-For an approved promotion, the runner can retain the tested release config after the validation
-command succeeds, then return to the previous active mode.
+The [Hibana trial](../recipes/qwen3.8-flash/README.md) can prepare local configurations for
+review. Live trials follow the same published-commit procedure. The old `--config-root` option
+and live bundle promotion and restoration are retired. Keep the outgoing recipe registered until
+core has stopped its container. Restore a previous selection with a committed revert.
 
 ## Two-mode content release
 

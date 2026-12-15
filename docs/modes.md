@@ -76,12 +76,12 @@ thermal behavior and the OOM incident that led to this policy. API maxima beyond
 not performance or memory guarantees. No H3 download or model replacement is part of this release.
 
 `GET /v1/mode`, `/v1/status`, MCP `status` and `/ui` report the active mode, grace countdown, holds,
-switch progress, engine errors and thermal holds. Deployment uses `scripts/deploy.sh`, which runs core,
-graph and Fish adapter lifecycle checks. Obtain owner approval before a restart or model reload; an
+switch progress, engine errors and thermal holds. Follow the [release procedure](standard.md#release-procedure) from clean, published `main`.
+Use `scripts/deploy.sh --check` for an audit without a restart. Obtain owner approval before a restart or model reload; an
 existing approval for the deployment covers its planned transitions.
 
 The deployment gate requires `content_memory_validated: true`. For a changed, unmeasured memory profile,
-keep it false and use `scripts/deploy.sh --validate-content` only for approved live validation. Record
+keep it false and use `scripts/deploy.sh --validate-content --allow-restart` only for approved live validation. Record
 whole-box peaks and input limits in the registry, both recipe READMEs and the validation report before
 promoting it. The flag is a release record, not a runtime memory monitor.
 

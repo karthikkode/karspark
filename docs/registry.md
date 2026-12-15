@@ -2,40 +2,59 @@
 
 Endpoint: **http://100.101.249.74:8080**. Core is the only public service; engines remain loopback-only.
 
+## Live service on 2026-12-15
+
+**Core r50, ComfyUI r31 and Fish r21 are running on `edgexpert-bd12` as a validation candidate.**
+The read-only audit matched the installed service unit, all 16 configuration and recipe YAML files
+and the running application sources, including the Fish patches, to commit `b440119`.
+The running image IDs matched the corresponding local tags on the Spark. Commit `617b1f0` brought
+that runtime into `main` without changing the service.
+
+**The content memory check remains open.** [modes.yaml](../config/modes.yaml) still sets
+`content_memory_validated: false`. The [December 5 handoff measurements](content-validation.md#2026-12-05-fish-r21-co-resident-release)
+covered core r39, ComfyUI r21 and Fish r21. The [current candidate](content-validation.md#pending-content-validation)
+needs its own mixed-workload measurements before normal deployment. Check for drift with
+`scripts/deploy.sh --check` and follow the [deployment standard](standard.md).
+
+| mode | recipes | declared budget |
+|---|---|---|
+| content (default) | fish-drama-3:speech + comfyui:comfy | 60 + 50 = 110 GiB |
+| text (owner or coding access) | qwen3.8-flash:hibana-nvfp4-abliterated | 115 GiB |
+
+The media container RAM limits match the declared budgets. CUDA can use additional unified memory.
+All media workloads share one GPU reservation. Core frees the idle ComfyUI family before fresh Fish
+inference and waits for 60 GiB of available whole-box memory. Fish releases transient allocations
+between chunks. A failed eviction or uncertain backend stop blocks further media execution.
+
 ## Instrumental music (2026-12-12)
 
 | Model | Recipe | Verified result | Memory |
 | --- | --- | --- | --- |
 | [ACE Music v1 Flash](../recipes/ace-music-v1-flash/README.md) | `comfyui:comfy` | Live on core r50 and ComfyUI r31. Four 38.4 s cues took 87.44–96.34 s per worker with Fish r21 resident. Transformers BF16, drafter disabled. | Peak PyTorch CUDA allocation 4.75 GiB within the 50 GiB recipe. Whole-host peak unmeasured. |
-| [ACE-Step 1.5 XL Base](../recipes/acestep-v15-xl-base/README.md) | `comfyui:comfy` | A 25 s score took 80.51 s of job run time. A second 10 s recording supplied a percussion accent placed at 6.500 s in the narrated scene. | Worker peak CUDA allocation 12.03 GiB. The highest of eight whole-host samples during the job was 72.7 GiB with Fish resident. |
+| [ACE-Step 1.5 XL Base](../recipes/acestep-v15-xl-base/README.md) | `comfyui:comfy` | On core r49 and ComfyUI r30, a 25 s score took 80.51 s of job run time. A second 10 s recording supplied a percussion accent placed at 6.500 s in the narrated scene. | Worker peak CUDA allocation 12.03 GiB. The highest of eight whole-host samples during the job was 72.7 GiB with Fish resident. |
 
 ## Studio video (2026-12-10)
 
 | Model | Recipe | Status | Memory |
 |---|---|---|---|
-| `rvm-mobilenetv3` | `comfyui:comfy` | Live on core r46 and ComfyUI r27. Automatic foreground matching and centred background zoom. A 10.16 s 720p camera cut took 16.04–16.05 s on two studio backgrounds. The original 18.22 s phone take took 26.10 s. [Results and limits](../recipes/rvm-mobilenetv3/README.md#automatic-matching-on-phone-footage). | Shares the 50 GiB ComfyUI budget. Whole-host usage peaked at 58.95 GiB across 41 samples with Fish and a downloader resident. |
+| `rvm-mobilenetv3` | `comfyui:comfy` | Measured on core r46 and ComfyUI r27 with automatic foreground matching and centred background zoom. A 10.16 s 720p camera cut took 16.04–16.05 s on two studio backgrounds. The original 18.22 s phone take took 26.10 s. [Results and limits](../recipes/rvm-mobilenetv3/README.md#automatic-matching-on-phone-footage). | Shares the 50 GiB ComfyUI budget. Whole-host usage peaked at 58.95 GiB across 41 samples with Fish and a downloader resident. |
 
-## Release state (2026-12-06)
+## Service history
 
-The December 6 release targeted Core **r44**, Fish **r21** and ComfyUI **r24**. Indic-Transcribe Core
-supports English, Telugu and Hindi. The active modes are `content` (default) and owner-authorised
-`text`. The updated content pairing awaits fresh co-resident memory validation. The November
+The December 6 candidate targeted core r44, Fish r21 and ComfyUI r24. It supported Hindi,
+English and Telugu in Indic-Transcribe Core. The November
 release passed checks for the 30-minute text hold, deployment adoption and automatic return. Core
 began returning at 17:06:23.636 IST and content was ready at 17:12:40.389 IST.
 Queued Klein and fresh Fish work succeeded; final health showed an empty queue, no blocked engines
 and zero container restarts. See [content-validation.md](content-validation.md) for results, incidents
 and tested limits.
 
-| mode | recipes | declared budget |
-|---|---|---|
-| content (default) | fish-drama-3:speech + comfyui:comfy | 60 + 50 = 110 GiB |
-| text | qwen3.8-flash:hibana-nvfp4-abliterated | 115 GiB |
-
 The first job artifact sweep on 2026-12-06 removed 14,103 job folders and 23,486 output file records.
 Spark's user crontab runs [`cleanup-job-artifacts`](../spark-bin/cleanup-job-artifacts) every hour at
-minute 40. It uses a 48-hour cutoff and preserves job records and analytics. Core r42 provides the
-owner cleanup route. See
-[retention](logging.md#retention).
+minute 40. It uses a 48-hour cutoff and preserves job records and analytics. See the
+[owner cleanup route and retention policy](logging.md#retention).
+
+## Flash-Next trials and promotion
 
 The experimental `qwen3.8-flash:hibana-fast` recipe (110 GiB admission budget, four slots)
 completed a sequential comparison against Salient. It uses a separate RadixArk checkpoint and
@@ -49,8 +68,8 @@ The [December 3 trial](../recipes/qwen3.8-flash/bench/2026-12-03-hibana-paired/S
 Both recipes passed all scored checks. The sampled technical-prose regression keeps the W3 recipe
 experimental.
 
-The `qwen3.8-flash:hibana-nvfp4` recipe uses the installed RadixArk checkpoint and calibrated 3-bit
-trunk copies. The release has a 115 GiB admission budget, a 262,144-token request window, and eight
+The retained `qwen3.8-flash:hibana-nvfp4` control uses the installed RadixArk checkpoint and calibrated 3-bit
+trunk copies. It has a 115 GiB admission budget, a 262,144-token request window, and eight
 slots sharing the KV pool. Its image carries the fixes for NVFP4 expert routing under CUDA graphs and
 OpenCode chat compatibility. First-start FlashInfer compilation hit the memory guard with weights
 loaded during the 64K trial. The CPU-only prewarm produced the reusable kernel cache.
@@ -68,7 +87,7 @@ near-full sessions and 63.1 tok/s for four half-window sessions. Eight cached 32
 and the third near-full session queued. OpenAI Responses requires a compatible recipe such as Salient.
 
 The experimental `qwen3.8-flash:hibana-nvfp4-fp32` recipe (loopback port 10014) shares the
-default's image, weights, context setting, and admission budget. FP32 Gated DeltaNet state used
+control's image, weights, context setting, and admission budget. FP32 Gated DeltaNet state used
 CuTe prefill and reduced fresh 236K first-token time from 83.50 to 76.86 seconds. It passed the
 262,144-token boundary and admitted one near-full and three half-window requests at a time on
 the measured boot. The normal text preset uses INT8 state.
@@ -88,11 +107,6 @@ Removed from the recipe catalog on December 4: `vllm-looped`, `vllm-looped-graph
 `vllm-looped-mtp`, and `vllm-looped-titus`. Both 281 MB loop checkpoints were removed from the Spark.
 The fastest two-pass recipes took 240–283 seconds
 on the three matched coding tasks against 132 seconds on Hibana NVFP4. [Loop speed trial](../recipes/qwen3.8-flash/bench/2026-12-04-vllm-looped-speed/SUMMARY.md) · [Titus trial](../recipes/qwen3.8-flash/bench/2026-12-04-vllm-looped-titus/SUMMARY.md)
-
-These are admission budgets with matching media container RAM limits, not measured CUDA ceilings.
-Every media workload shares one GPU reservation. Core frees the idle ComfyUI family before fresh Fish
-inference and waits for 60 GiB available whole-box memory; Fish releases transient allocations between
-chunks. A failed eviction or uncertain backend stop blocks further media execution.
 
 ## Speaker similarity addition (2026-11-27, deployed)
 
@@ -150,9 +164,11 @@ See [usage](transcription.md), [results and limits](transcription-validation.md)
 
 | recipe | models | port | runtime | measurements / behavior |
 |---|---|---|---|---|
-| qwen3.8-flash:hibana-nvfp4 | qwen3.8-flash, alias text | 10013 | karspark/hibana-nvfp4:1.4.0-r2 | 115 GiB budget; 262,144 tokens per request; eight slots; owner/coding access |
+| qwen3.8-flash:hibana-nvfp4-abliterated | qwen3.8-flash, alias text | 10019 | karspark/hibana-nvfp4-abliterated:1.4.0-r4 | 115 GiB budget, 262,144 tokens per request, eight slots, owner/coding access |
 | fish-drama-3:speech | fish-drama-3 | 10054 | karspark/fish-drama-3:3.0.0-r21 | 60 GiB budget, four compatible lanes per group, finish-only chunks, four encoded references and one prefill snapshot, durable WAV/results; 1–700 text characters and reference ≤180 s, or no reference with optional `voice_description` |
-| comfyui:comfy | FLUX.2, FLUX 3 Klein, Qwen layers, LTX-2.5, SeedVR2, ESRGAN, IndexTTS-2.5, BiRefNet, DA3, LaMa, Indic-Transcribe Core, RVM MobileNetV3, ACE-Step XL Base and ACE Music v1 Flash | 10020 | karspark/comfyui:0.42.4-r31 (live validation) | 50 GiB budget, one family |
+| comfyui:comfy | FLUX.2, FLUX 3 Klein, Qwen layers, LTX-2.5, SeedVR2, ESRGAN, IndexTTS-2.5, BiRefNet, DA3, LaMa, Indic-Transcribe Core, ECAPA-TDNN, RVM MobileNetV3, ACE-Step XL Base and ACE Music v1 Flash | 10020 | karspark/comfyui:0.42.4-r31 | 50 GiB budget, one family |
+
+### Earlier content measurements
 
 With an 84.32-second reference, r17 reused 2,176 prompt rows on hits and reduced warm prefill from
 about 3.5 s to about 0.3 s. Fish logged 46.2 GiB peak GPU allocation during semantic generation
@@ -160,7 +176,7 @@ versus 46.0 GiB on r14. See the [matched four-job run](../recipes/fish-drama-3/R
 The [batch-four trial](../engines/fish-drama-3/README.md#batched-decode-investigation) finished 12 takes
 in 170.80 s vs 394.01 s solo (2.31×), with corpus WER 6.23% vs 6.34% and mean ECAPA 0.896 vs 0.897.
 Batch-four peak CUDA allocation/reservation was 54.02/56.77 GiB with the 84.32 s reference.
-The [live r21 co-resident check](content-validation.md#2026-12-05-fish-r21-co-resident-release)
+The [Fish r21 and ComfyUI r21 handoff check](content-validation.md#2026-12-05-fish-r21-co-resident-release)
 peaked at **97.33 GiB and 83.8 °C** with four Fish lanes and both engines resident. The
 59.68 s first group and 73.36 s post-LTX group each served four PrepNavi speech chunks.
 Core keeps the 60 GiB Fish and 50 GiB ComfyUI budgets and never executes the engines simultaneously.
@@ -202,11 +218,11 @@ no claim is made that only the current image tags remain on the box.
 ### Planner retirement
 
 The Muse Glimmer and Qwen 27B planner recipes were removed from the repository on 2026-12-06 after
-their earlier retirement from the service's modes. Deployment and weight removal on Spark are pending.
-After deploying, confirm both recipes are absent from the installed configuration before deleting the
-three directories below. The shared `vllm-salient` image also serves the retained Flash-Next baseline.
+their earlier retirement from the service's modes. The December 15 audit confirmed both were absent
+from the installed configuration. The audit did not check whether the weights below remain on disk.
+The shared `vllm-salient` image also serves the retained Flash-Next baseline.
 
-| Retired recipe | Weights pending removal under `~/models/llm/` | Disk usage |
+| Retired recipe | Former weights under `~/models/llm/` | Recorded disk usage |
 |---|---|---:|
 | `muse-glimmer-30b:vllm-dflash` | `muse-glimmer-30b-nvfp4` and `muse-glimmer-30b-assistant` | 27.8 GiB |
 | `qwen3.8-27b:vllm` | `qwen3.8-27b-nvfp4` | 21.8 GiB |
@@ -215,6 +231,8 @@ three directories below. The shared `vllm-salient` image also serves the retaine
 
 | weights | dir | size | for |
 |---|---|---|---|
+| [`fishaudio/drama-3@78e5ab79`](../recipes/fish-drama-3/README.md) | `~/models/audio/fish-drama-3` | 41.50 GB in 25 verified files | `fish-drama-3:speech` |
+| [`SJTU-TES/RobustVideoMatting@3c88b194`](../recipes/rvm-mobilenetv3/README.md) | `~/models/vision/rvm-mobilenetv3` | 15.13 MB converted safetensors | Studio video in `comfyui:comfy` |
 | [`ACE-Music/ACE-Music-V1-Flash@24af681c`](../recipes/ace-music-v1-flash/README.md) | `~/models/audio/ace-music-v1-flash` | 13.67 GB in 22 verified files | Instrumental scoring with optional ABC notation. Includes the unused DSpark drafter. |
 | `ACE-Music/acestep-v15-xl-base-diffusers@8f40447d` | `~/models/audio/acestep-v15-xl-base` | 11.52 GB in 23 verified runtime files | Instrumental score generation in content mode |
 | `bodhan-ai/indic-transcribe-core@e083ab7d` | `~/models/audio/indic-transcribe-core` | 4.89 GB selected files | `comfyui:comfy` transcription worker |
@@ -249,11 +267,14 @@ three directories below. The shared `vllm-salient` image also serves the retaine
 
 ## Images and build sources
 
-Core r38 comes from `core/Dockerfile`. Fish r17 uses `engines/fish-drama-3/Dockerfile` with pinned
-upstream source and Triton from ComfyUI r21, which uses `engines/comfyui/Dockerfile`. Flash-Next keeps its existing
-vllm-salient image. `scripts/build-images.sh` records exact active build tags. Archived audio/voice
-images remain historical artifacts and are not built as part of this deployment. Nothing is installed
-on the host. See the recipe/engine READMEs for revisions and upstream sources.
+[`scripts/build-images.sh`](../scripts/build-images.sh) records the build tags and dependencies.
+
+| Image | Build source |
+|---|---|
+| Core r50 | [Core Dockerfile](../core/Dockerfile) and the shared [workflow builder](../engines/comfyui/adapter/workflows.py) |
+| Fish r21 | [Fish Dockerfile](../engines/fish-drama-3/Dockerfile), pinned upstream source and Triton from ComfyUI r21 |
+| ComfyUI r31 | [ACE Music Dockerfile](../engines/ace-music-v1-flash/Dockerfile) on [ComfyUI r28](../engines/comfyui/Dockerfile) |
+| Flash-Next Hibana r4 | [Hibana NVFP4 abliterated Dockerfile](../engines/hibana-abliterated/Dockerfile) on [Hibana NVFP4 r2](../engines/hibana/Dockerfile) |
 
 ## Ports
 
@@ -275,10 +296,10 @@ The owner selected headless boot for the next maintenance restart. MSI firmware 
 LVFS were EC 10800 → 11000, SoC 10900 → 11100 and USB-C PD 522 → 525. Owner commands, verification
 and the reversible storage trial are in [host maintenance](../host/README.md).
 
-## Verification (2026-11-09)
+## Historical verification (2026-11-09)
 
-**84 core tests**, **26 CPU graph/spec cases**, and **3 sampler continuation regressions** pass.
-The Fish image also passes CPU lifecycle checks covering success/pause/cancel/failure cleanup,
+On core r32 and ComfyUI r16, **84 core tests**, **26 CPU graph/spec cases** and **3 sampler continuation regressions** passed.
+Fish r13 also passed CPU lifecycle checks covering success/pause/cancel/failure cleanup,
 completed-WAV resume, malformed reference audio and the 180-second reference limit. These isolated
 checks load no GPU model and mount no Docker socket. Live jobs, the real grace/hold interval,
 restart adoption and automatic return are tracked in [content-validation.md](content-validation.md).

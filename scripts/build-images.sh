@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Build the deployment images on the Spark from this repo (skips ones already present).
-#   scripts/build-images.sh [--force] [--studio-video | --fish-batch | --hibana | --hibana-nvfp4 | --hibana-nvfp4-abliterated | --hibana-nvfp4-cache | --hibana-deps | --vllm-looped] [ssh-host]
+# Build the deployment images on the Spark. Published tags are immutable.
+#   scripts/build-images.sh [--studio-video | --fish-batch | --hibana | --hibana-nvfp4 | --hibana-nvfp4-abliterated | --hibana-nvfp4-cache | --hibana-deps | --vllm-looped] [ssh-host]
 # The image switches select one image or fill its dependency cache.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-FORCE=0
 BUILD_SELECTION=""
 while [[ "${1:-}" == --* ]]; do
   case "$1" in
-    --force) FORCE=1 ;;
+    --list) BUILD_SELECTION=list ;;
+    --force) echo "Image tags are immutable. Bump the image revision and commit first." >&2; exit 2 ;;
     --studio-video) BUILD_SELECTION=studio-video ;;
     --fish-batch) BUILD_SELECTION=fish-batch ;;
     --hibana) BUILD_SELECTION=w3 ;;
@@ -22,6 +22,7 @@ while [[ "${1:-}" == --* ]]; do
   shift
 done
 HOST="${1:-spark}"
+[[ $# -le 1 && "$HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9_.@-]*$ ]] || { echo 'Invalid build arguments' >&2; exit 2; }
 HIBANA_NVFP4_TAG=karspark/hibana-nvfp4:1.4.0-r2
 
 # Inputs that must not be downloaded from the Spark (GitHub crawls at ~30 KB/s there): fetch on the laptop.
@@ -29,7 +30,11 @@ prefetch_core() {
   # core validates media params with the adapter's own graph builder, and installs from the uv lock.
   mkdir -p "$ROOT/core/.dl"
   cp "$ROOT/engines/comfyui/adapter/workflows.py" "$ROOT/core/.dl/workflows.py"
-  (cd "$ROOT/core" && uv export --no-dev --no-emit-project --format requirements-txt -q > requirements.txt)
+  (cd "$ROOT/core" && uv export --frozen --no-header --no-dev --no-emit-project --format requirements-txt -q |
+    cmp - <(sed '/^#/d' requirements.txt)) || {
+    echo "core/requirements.txt differs from uv.lock. Regenerate it and commit the change." >&2
+    exit 1
+  }
 }
 
 prefetch_comfyui() {
@@ -192,27 +197,61 @@ IMAGES=(
   "$HIBANA_ABLITERATED_BUILD"
 )
 case "$BUILD_SELECTION" in
+  list) printf '%s\n' "${IMAGES[@]%%|*}"; exit 0 ;;
   studio-video) IMAGES=("$CORE_BUILD" "$COMFY_BASE_BUILD" "$COMFY_BUILD") ;;
   fish-batch) IMAGES=("$CORE_BUILD" "$FISH_BUILD") ;;
   w3|deps) IMAGES=("karspark/hibana:1.4.0-r3|engines/hibana|prefetch_hibana|") ;;
   nvfp4|nvfp4-cache) IMAGES=("$HIBANA_NVFP4_BUILD") ;;
-  nvfp4-abliterated) IMAGES=("$HIBANA_ABLITERATED_BUILD") ;;
+  nvfp4-abliterated) IMAGES=("$HIBANA_NVFP4_BUILD" "$HIBANA_ABLITERATED_BUILD") ;;
   looped) IMAGES=("karspark/vllm-looped:0.34.0-r2|engines/vllm-looped|prefetch_vllm_looped|") ;;
 esac
+
+release_image() {
+  case "$1" in
+    karspark/core:*|karspark/comfyui:*|karspark/fish-drama-3:*|karspark/hibana-nvfp4:*|karspark/hibana-nvfp4-abliterated:*) return 0 ;;
+    *) return 1 ;;  # non-release and experimental images get no provenance label
+  esac
+}
+
+# deploy.sh supplies an archive. Give standalone builds of release images the
+# same isolation from working files, ignored downloads and stale generated code.
+for line in "${IMAGES[@]}"; do
+  release_image "${line%%|*}" || continue
+  if [[ -e "$ROOT/.git" ]]; then
+    revision=$(git -C "$ROOT" rev-parse --verify HEAD)
+    changes=$(git -C "$ROOT" status --porcelain --untracked-files=normal)
+    [[ -z "$changes" ]] || { echo 'Commit changes before building release images.' >&2; exit 1; }
+    archive=$(mktemp -d)
+    trap 'rm -rf -- "$archive"' EXIT
+    git -C "$ROOT" archive "$revision" | tar -C "$archive" -xf -
+    ROOT="$archive"
+  elif [[ ! ${KARSPARK_RELEASE_COMMIT:-} =~ ^[a-f0-9]{40}$ ]]; then
+    echo 'Build release images from a clean Git checkout or scripts/deploy.sh.' >&2
+    exit 1
+  fi
+  break
+done
+
+inspect_image() {
+  ssh "$HOST" "set -e; id=\$(docker image ls -q --no-trunc '$1'); if test -n \"\$id\"; then
+    docker image inspect -f '{{.Id}} {{with index .Config \"Labels\"}}{{with index . \"karspark.inputs\"}}{{.}}{{end}}{{end}}' '$1'
+  fi"
+}
+
 for line in "${IMAGES[@]}"; do
   IFS='|' read -r tag ctx pre args target <<<"$line"
-  if (( ! FORCE )) && ssh "$HOST" "docker image inspect $tag >/dev/null 2>&1"; then echo "have  $tag"; continue; fi
+  cached=$(inspect_image "$tag")
+  inputs=""
+  if release_image "$tag"; then
+    read -r image_id label <<<"$cached"
+    inputs=$(python3 "$ROOT/scripts/image_inputs.py" "$tag" "$image_id" "$label")
+  fi
+  if [[ -n "$cached" ]]; then echo "have  $tag"; continue; fi
   echo "build $tag  <- $ctx"
   context_files=(.)
-  # r28 adds the updated adapter, studio worker and music worker to r24. A clean machine builds the full
-  # source stage below. Reuse only this specific local base/release pair.
-  if [[ "$tag" == karspark/comfyui:0.42.4-r28 ]] && ssh "$HOST" 'docker image inspect karspark/comfyui:0.42.4-r24 >/dev/null 2>&1'; then
-    pre=prefetch_rvm
-    args="COMFY_BASE=karspark/comfyui:0.42.4-r24"
-    context_files=(Dockerfile adapter studio music karspark_nodes .dl/rvm-53d74c6826735f01f4406b5ca9075eee27bec094.tar.gz)
-  fi
   [ -n "$pre" ] && "$pre"
   ba=""; for a in $args; do ba+=" --build-arg $a"; done
+  [[ -n "$inputs" ]] && ba+=" --label karspark.inputs=$inputs"
   [[ -n "$target" ]] && ba+=" --target $target"
   [[ "$ctx" == engines/hibana-abliterated ]] && ba+=" --network=none"
   # Build from a directory on the Spark: a context streamed over ssh stdin stalls BuildKit's session.

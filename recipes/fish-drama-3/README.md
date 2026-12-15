@@ -1,5 +1,11 @@
 # Fish Audio Drama 3
 
+**Live candidate on 2026-12-15** — Core r50 runs Fish r21 beside ComfyUI r31 in `content`.
+The [registry](../../docs/registry.md) records the comparison with commit `b440119`.
+The [mixed-workload memory check](../../docs/content-validation.md#pending-content-validation)
+remains open and `content_memory_validated` is false. Use `scripts/deploy.sh --check` for a
+read-only comparison and follow the [deployment standard](../../docs/standard.md).
+
 | Item | Value |
 | --- | --- |
 | Checkpoint | [fishaudio/drama-3 at 78e5ab79](https://huggingface.co/fishaudio/drama-3/tree/78e5ab79e49aa9a25abe8799eff2c4d73a1c3216) |
@@ -16,7 +22,8 @@ Fetch with `bash scripts/fetch-model.sh fishaudio/drama-3 78e5ab79e49aa9a25abe87
 
 Use the same clean 10–15 second Indian English recording in both models. Save the exact transcript beside it for Fish Speech. Generate the same English narration without performance tags on the first pass. Start with the E-L01 opening, which includes Vajpayee, Pokhran, and Rajasthan. Then use a longer section with questions and pauses. Listen for accent, names, pauses, pitch variation and consistency across paragraphs. Keep the reference and results local to the project.
 
-Fish Speech uses `tools/api_server.py --llama-checkpoint-path /model --device cuda:0` with the model mounted at `/model`. Its client accepts the clip and its exact transcript through `--reference_audio` and `--reference_text`. Use `--reference_speaker 0` and prefix the synthesis text with `<|speaker:0|>`. See [Fish Audio's inference guide](https://speech.fish.audio/inference/).
+The [deployed recipe](speech.yaml) runs `job_server.py` with the model mounted at `/model`.
+Core is the only client endpoint.
 
 Submit Fish jobs to core with `type=speech`, `model=fish-drama-3`, the reference file ID as `voice`, and its transcript as `voice_text`. Upload the reference once and submit ready independent chunks together with `POST /v1/jobs/batch` or MCP `submit_batch`. To design a voice without a recording (r14), omit both and optionally send `voice_description` (up to 500 characters). See the [engine README](../../engines/fish-drama-3/README.md#runtime-r14-described-voices-without-a-reference). Content mode keeps the Fish checkpoint resident beside ComfyUI. In the initial single-lane run on GB10, startup took about four minutes and the first cloned chunk took 40 seconds with a 41.3 GiB peak GPU allocation.
 
@@ -26,7 +33,7 @@ Recipe `fish-drama-3:speech`, image `karspark/fish-drama-3:3.0.0-r21`, loopback 
 `content` mode beside ComfyUI. The recipe declares a **60 GiB** budget and container RAM/swap cap;
 ComfyUI declares 50 GiB. Container limits alone do not bound every unified-memory CUDA allocation.
 
-Runtime r17 keeps four encoded references on CPU and one prompt-prefix snapshot on the model device.
+Runtime r21 retains r17's cache of four encoded references on CPU and one prompt-prefix snapshot on the model device.
 Fish returns transient CUDA allocations after every chunk and fsyncs completed WAV/result data.
 It retains r10 sampling defaults and FP32 waveform decoding.
 `pause: finish` lets a chunk finish for a transition, preemption or thermal request. User pause/cancel
@@ -76,7 +83,7 @@ includes the isolated real-checkpoint comparison that preceded the live release.
 
 ## Four-lane r21 runtime
 
-Recipe r21 sets `slots: 4` with core r39. Core does not run the group and ComfyUI at the same time.
+The Fish recipe sets `slots: 4`. Core r39 introduced four-lane scheduling. Core serializes each group with ComfyUI work.
 Four ready requests must share the same API key, effective priority, uploaded reference file ID,
 exact transcript, encoder precision and sampling settings. Fewer or incompatible jobs, retries and
 described voices use r17's single-job path. Core does not delay ready jobs to fill a group.
@@ -85,7 +92,8 @@ The waveform depends on the group even for a fixed seed.
 In the isolated real-checkpoint benchmark, 12 takes took 394.01 s solo and 170.80 s grouped (2.31×).
 Corpus WER was 6.34% vs 6.23%, average ECAPA was 0.897 vs 0.896, and there were no new detected
 audio failure types. Peak CUDA allocation/reservation in batch four was 54.02/56.77 GiB with an
-84.32 s reference. The 60 GiB budget stays in place. The live co-resident check peaked at
+84.32 s reference. The 60 GiB budget stays in place. The December 5 handoff check on
+core r39, ComfyUI r21 and Fish r21 peaked at
 97.33 GiB and 83.8 °C across Fish, Klein, ESRGAN and LTX. The post-LTX group finished
 four jobs in 73.36 s. Four-lane memory at the 180 s reference limit is still unmeasured.
 See [release evidence](../../docs/content-validation.md#2026-12-05-fish-r21-co-resident-release)
