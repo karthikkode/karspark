@@ -5,8 +5,10 @@ Arbitrary remote URLs are never fetched (no SSRF).
 """
 from __future__ import annotations
 
+import asyncio
 import base64
 import binascii
+import io
 import mimetypes
 import os
 import re
@@ -48,18 +50,33 @@ class Files:
         self.job_artifact_s = job_artifact_days * 86400
 
     async def save(self, principal, name: str, raw: bytes, job_id=None, mime=None) -> dict:
+        return await self.save_stream(principal, name, io.BytesIO(raw), len(raw), job_id, mime)
+
+    async def save_stream(self, principal, name, source, size, job_id=None, mime=None) -> dict:
+        """Persist a seekable upload. Starlette supplies the actual parsed size for multipart files."""
         limit = principal.tier.max_upload_mb * 1024 * 1024
-        if job_id is None and len(raw) > limit:
+        if job_id is None and size > limit:
             raise JobError(f"file larger than your tier's {principal.tier.max_upload_mb} MB limit", 413)
         fid = new_id("file")
-        sniffed, ext = sniff(raw[:64])
+        sniffed, ext = sniff(source.read(64))
+        source.seek(0)
         mime = mime or (sniffed if sniffed != "application/octet-stream" else
                         mimetypes.guess_type(name)[0] or sniffed)
         safe = re.sub(r"[^A-Za-z0-9._-]", "_", os.path.basename(name or f"file.{ext}"))[:100] or f"file.{ext}"
         rel = Path("files") / fid / safe
         (self.data / rel).parent.mkdir(parents=True, exist_ok=True)
-        (self.data / rel).write_bytes(raw)
-        return await self._register(principal, fid, safe, rel, len(raw), mime, job_id)
+        dest = self.data / rel
+
+        def copy():
+            with dest.open("wb") as out:
+                shutil.copyfileobj(source, out, length=1024 * 1024)
+
+        try:
+            await asyncio.to_thread(copy)
+            return await self._register(principal, fid, safe, rel, size, mime, job_id)
+        except BaseException:
+            shutil.rmtree(dest.parent, ignore_errors=True)
+            raise
 
     async def register_output(self, principal, job_id, path: Path) -> dict:
         """A job output already in the job folder: registered in place, no copy."""
@@ -112,7 +129,8 @@ class Files:
                 os.link(self.path(f), dst)
             except OSError:
                 shutil.copyfile(self.path(f), dst)
-            raw_head = dst.read_bytes()[:64]
+            with dst.open("rb") as source:
+                raw_head = source.read(64)
         else:
             if value.startswith(("http://", "https://")):
                 raise JobError(f"{stem}: remote URLs aren't fetched; upload with POST /v1/files and pass the file_id")

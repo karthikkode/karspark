@@ -67,7 +67,7 @@ models: [qwen3.8-27b]                # public names it serves
 served_name: qwen3.8-27b             # what the backend calls it (text)
 port: 10030                          # fixed, 10001..10999, unique; bound on 127.0.0.1 only
 memory_gib: 32                       # startup admission budget; counts toward the mode's 115 GiB
-slots: 4                             # concurrent text requests (= --max-num-seqs); media shares one GPU reservation
+slots: 4                             # text requests or Fish lanes; media shares one GPU reservation
 load_timeout_s: 1200
 run: |                               # docker run args; core adds --name ks-..., -d, --init and its label
   --gpus all ... -p 127.0.0.1:${PORT}:8000 -v ${models}/llm/qwen3.8-27b-nvfp4:/model:ro -e HF_HUB_OFFLINE=1
@@ -145,6 +145,3 @@ file. Successful downloads record `HF_REVISION` beside their weights. The ASR im
 marker before copying the pinned, inspected implementation and notices. Transcription adds an
 on-demand worker to the existing content recipe, not an extra mode or public service. Its separate
 `transcription_validated` gate and measured limits are documented in [transcription.md](transcription.md).
-Maya 2 Native also uses an on-demand worker in that recipe. Its reference audio stays in the job
-directory, and the worker exits before core publishes the terminal state. See the
-[Maya recipe](../recipes/maya2-native/README.md).

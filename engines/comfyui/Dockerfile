@@ -1,7 +1,8 @@
 # ComfyUI engine (FLUX.2, Qwen-Image-Layered, LTX-2.5, SeedVR2) + IndexTTS-2.5 speech + the karspark job adapter
 # and pausable sampler nodes.
 # CUDA comes from the PyTorch cu130 wheels; the driver from the NVIDIA container runtime.
-FROM python:3.12-slim@sha256:cb33f7f771ecec2ef1225cf39b159591a040391bd73e4c01f00fdfc4c47611d2
+ARG COMFY_BASE=comfy-source
+FROM python:3.12-slim@sha256:cb33f7f771ecec2ef1225cf39b159591a040391bd73e4c01f00fdfc4c47611d2 AS comfy-source
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg libgl1 libglib2.0-0 git \
  && rm -rf /var/lib/apt/lists/*
 # torch 2.13 + cu130 is what ran FLUX.2 on this GB10 before the wipe. pip picks the matching vision/audio.
@@ -25,7 +26,6 @@ RUN mkdir /opt/indextts && tar -xzf /tmp/indextts.tar.gz -C /opt/indextts --stri
  && cd /opt/indextts && PYTHONPATH=/opt/indextts /opt/tts/venv/bin/python -c "import indextts.infer_v2_5, wetext" \
  && /opt/tts/venv/bin/pip freeze > /opt/tts/pip-freeze.txt
 COPY extra_model_paths.yaml /opt/comfyui/extra_model_paths.yaml
-COPY adapter /opt/adapter
 COPY tts/worker.py /opt/tts/worker.py
 COPY asr/requirements.txt /opt/asr/requirements.txt
 RUN python3 -m venv --system-site-packages /opt/asr/venv \
@@ -40,21 +40,29 @@ RUN python3 -m venv --system-site-packages /opt/spk/venv \
  && /opt/spk/venv/bin/python -c "from speechbrain.lobes.models.ECAPA_TDNN import ECAPA_TDNN; from speechbrain.lobes.features import Fbank; from speechbrain.processing.features import InputNormalization" \
  && /opt/spk/venv/bin/pip freeze > /opt/spk/pip-freeze.txt
 COPY speaker/worker.py /opt/spk/worker.py
-# Maya 2 Native runs in an on-demand worker and reuses the GB10 torch and Triton runtime.
-COPY maya/requirements.txt /opt/maya/requirements.txt
-RUN python3 -m venv --system-site-packages /opt/maya/venv \
- && /opt/maya/venv/bin/pip install --no-cache-dir -r /opt/maya/requirements.txt \
- && /opt/maya/venv/bin/pip freeze > /opt/maya/pip-freeze.txt
-COPY .dl/maya2-native.tar.gz /tmp/maya2-native.tar.gz
-COPY maya/ecapa-safetensors.patch /tmp/maya-ecapa-safetensors.patch
-RUN echo '187a293063506e5573136c3ac7b42ee7433c84874bfff3f348a499c67b7e3f0a  /tmp/maya2-native.tar.gz' | sha256sum -c - \
- && mkdir /opt/maya/upstream \
- && tar -xzf /tmp/maya2-native.tar.gz -C /opt/maya/upstream --strip-components=1 \
- && git -C /opt/maya/upstream apply /tmp/maya-ecapa-safetensors.patch \
- && rm /tmp/maya2-native.tar.gz /tmp/maya-ecapa-safetensors.patch \
- && echo /opt/maya/upstream > /opt/maya/venv/lib/python3.12/site-packages/maya-upstream.pth \
- && HF_HUB_OFFLINE=1 /opt/maya/venv/bin/python -c "import torch, torchaudio, triton; from maya3 import Maya3TTS; from serve.fast_backbone import StaticBackbone; from serve.fast_codec import StaticMimi; from serve.fast_depth_kernels import add_ln; from speechbrain.lobes.models.ECAPA_TDNN import ECAPA_TDNN; assert torch.version.cuda == '13.0'; assert triton.__version__ == '3.7.1'"
-COPY maya/worker.py /opt/maya/worker.py
+FROM ${COMFY_BASE}
+COPY adapter /opt/adapter
+# The studio worker uses the pinned upstream architecture, local safetensors and
+# ComfyUI's existing torch/torchvision/PyAV packages. No Torch Hub entrypoint.
+COPY .dl/rvm-53d74c6826735f01f4406b5ca9075eee27bec094.tar.gz /tmp/rvm.tar.gz
+RUN echo 'dfc067a77e56bd88590264f7392a22328654acbabca8a2f9c66bcd4f3b107e1e  /tmp/rvm.tar.gz' | sha256sum -c - \
+ && mkdir -p /opt/studio/rvm \
+ && tar -xzf /tmp/rvm.tar.gz -C /opt/studio/rvm --strip-components=1 \
+      RobustVideoMatting-53d74c6826735f01f4406b5ca9075eee27bec094/model \
+      RobustVideoMatting-53d74c6826735f01f4406b5ca9075eee27bec094/LICENSE \
+      RobustVideoMatting-53d74c6826735f01f4406b5ca9075eee27bec094/README.md \
+ && rm /tmp/rvm.tar.gz
+# Use the content engine's GB10 build of PyTorch. Only music gets the pinned Diffusers runtime.
+COPY music /opt/music
+RUN python3 -m venv --system-site-packages /opt/music/venv \
+ && /opt/music/venv/bin/pip install --no-cache-dir -r /opt/music/requirements.txt \
+ && cd /opt/music/venv/lib/python3.12/site-packages \
+ && echo '3cdc7f437749c22f5668e403df7d59b4f1175e43f907c9f60cb6e9fc64bfefc3  diffusers/pipelines/ace_step/pipeline_ace_step.py' | sha256sum -c - \
+ && git apply /opt/music/resume.patch \
+ && cd /opt/music && HF_HUB_OFFLINE=1 /opt/music/venv/bin/python -m unittest test_worker \
+ && /opt/music/venv/bin/pip freeze > /opt/music/pip-freeze.txt
+COPY studio /opt/studio
+RUN cd /opt/studio && HF_HUB_OFFLINE=1 python3 -c "import av, numpy, PIL, matting, matching; matting.MattingNetwork('mobilenetv3', pretrained_backbone=False)"
 COPY karspark_nodes /opt/comfyui/custom_nodes/karspark_nodes
 ENV PYTHONUNBUFFERED=1 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True HF_HUB_OFFLINE=1
 WORKDIR /opt/comfyui

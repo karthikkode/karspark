@@ -14,3 +14,6 @@ __pycache__/
 
 # Pinned Fish Speech build sources
 /engines/fish-drama-3/upstream/
+
+# Private Fish performance samples
+/.fish-ab/

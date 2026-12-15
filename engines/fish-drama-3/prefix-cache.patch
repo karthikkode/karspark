@@ -1,0 +1,63 @@
+--- a/fish_speech/models/text2semantic/fish_omni/generate.py
++++ b/fish_speech/models/text2semantic/fish_omni/generate.py
+@@ -12,6 +12,10 @@
+ from fish_speech.models.text2semantic.errors import InvalidInputError
+ from fish_speech.models.text2semantic.fish_omni.config import FishOmniConfig
+ from fish_speech.models.text2semantic.fish_omni.model import FishOmniModel
++from fish_speech.models.text2semantic.fish_omni.prefix_cache import (
++    PrefixSnapshot,
++    prefix_checkpoint,
++)
+ from fish_speech.models.text2semantic.fish_omni.tower import (
+     RAS_WINDOW_FRAMES,
+     REFERENCE_EPSILON_CUTOFF,
+@@ -234,7 +238,13 @@
+     positions = torch.arange(capacity, device=tower.device)
+ 
+     started = time.perf_counter()
+-    for start in range(0, prompt_rows, prefill_chunk_size):
++    count = prefix_checkpoint(model, prompt, prefill_chunk_size)
++    snapshot = getattr(model, "prefix_snapshot", None)
++    reused = count > 0 and snapshot is not None and snapshot.restore(model, prompt, count)
++    if count > 0 and not reused:
++        # Drop the old snapshot before cloning another set of cache buffers.
++        snapshot = model.prefix_snapshot = None
++    for start in range(count if reused else 0, prompt_rows, prefill_chunk_size):
+         end = min(start + prefill_chunk_size, prompt_rows)
+         chunk = frames[start:end]
+         embeddings = tower.embed_backbone(chunk, backbone.embed(chunk[:, 0]))
+@@ -250,8 +260,12 @@
+                 frames[start:paired_end],
+                 frames[start + 1 : paired_end + 1],
+             )
++        if not reused and count > 0 and end == count:
++            model.prefix_snapshot = PrefixSnapshot.capture(model, prompt, count)
++    reused_rows = count if reused else 0
+     logger.info(
+-        f"Drama 3 prefill: {prompt_rows} rows in {time.perf_counter() - started:.2f}s"
++        f"Drama 3 prefill: {prompt_rows - reused_rows} rows in "
++        f"{time.perf_counter() - started:.2f}s ({reused_rows} cached)"
+     )
+ 
+     hidden = hidden[-1:]
+@@ -266,6 +280,7 @@
+             top_p,
+             epsilon_cutoff,
+         )
++    decode_started = time.perf_counter()
+     for step in tqdm(range(max_new_tokens)):
+         position = prompt_rows - 1 + step
+         if graphs is not None:
+@@ -295,7 +310,11 @@
+                 inputs_embeds=embeddings[None],
+                 input_pos=positions[position + 1 : position + 2],
+             )[0].to(tower.device)
+-    return frames[prompt_rows : prompt_rows + produced].cpu(), finish_reason
++    result = frames[prompt_rows : prompt_rows + produced].cpu()
++    elapsed = time.perf_counter() - decode_started
++    logger.info(f"Drama 3 decode: {produced} frames in {elapsed:.2f}s "
++                f"({produced / elapsed:.2f} frames/s)")
++    return result, finish_reason
+ 
+ 
+ def resolve_epsilon_cutoff(

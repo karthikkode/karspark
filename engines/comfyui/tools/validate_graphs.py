@@ -80,14 +80,11 @@ SPEECH_CASES = [   # (label, params, inputs, should be rejected)
     ("speech own voice", {"text": "Hello.", "lang": "en"}, {"voice": "j1/in/voice.wav"}, False),
     ("speech no text", {"text": " "}, {}, True),
     ("speech unknown voice", {"text": "Hi.", "voice": "nobody"}, {}, True),
-    ("Maya Hindi clone", {"model": "maya2-native", "text": "नमस्ते।", "voice_text": "कैसे हैं आप?"},
-     {"voice": "j1/in/voice.wav"}, False),
-    ("Maya no reference", {"model": "maya2-native", "text": "नमस्ते।", "voice_text": "कैसे हैं आप?"}, {}, True),
-    ("Maya no transcript", {"model": "maya2-native", "text": "नमस्ते।"}, {"voice": "j1/in/voice.wav"}, True),
 ]
 TRANSCRIPTION_CASES = [
     ("ASR English", {"language": "en"}, {"audio": "j1/in/audio.wav"}, False),
     ("ASR Telugu/mixed", {"language": "te"}, {"audio": "j1/in/audio.wav"}, False),
+    ("ASR Hindi/mixed", {"language": "hi"}, {"audio": "j1/in/audio.wav"}, False),
     ("ASR no language", {}, {"audio": "j1/in/audio.wav"}, True),
     ("ASR no audio", {"language": "te"}, {}, True),
     ("ASR unknown language", {"language": "auto"}, {"audio": "j1/in/audio.wav"}, True),
@@ -130,7 +127,7 @@ async def main():
     for label, params, inputs, want_error in TRANSCRIPTION_CASES:
         try:
             spec = workflows.build("transcription", params, inputs, CTX)
-            ok = not want_error and spec["transcription"] and spec["language"] in ("en", "te")
+            ok = not want_error and spec["transcription"] and spec["language"] in ("en", "te", "hi")
         except workflows.WorkflowError:
             ok = want_error
         print(f"{'OK  ' if ok else 'FAIL'} {label:<24} spec")
@@ -143,6 +140,29 @@ async def main():
             ok = want_error
         print(f"{'OK  ' if ok else 'FAIL'} {label:<24} spec")
         bad += not ok
+    spec = workflows.build("studio_video", {}, {"video": CLIP, "background": R1}, CTX)
+    studio_ok = (spec["video"] == "/jobs/" + CLIP and spec["background"] == "/jobs/" + R1
+                 and spec["model"] == "rvm-mobilenetv3" and spec["grade"] == "neutral"
+                 and spec["lighting_match"] == "auto" and spec["background_scale"] == 1.0)
+    print(f"{'OK  ' if studio_ok else 'FAIL'} studio video worker      spec")
+    bad += not studio_ok
+    music = workflows.build("music", {"prompt": "quiet synth pulse"}, {}, CTX)
+    music_ok = (music["model"] == "acestep-v15-xl-base" and music["duration"] == 25 and music["seed"] == 0
+                and music["bpm"] is None and music["keyscale"] is None)
+    for extra in ({"duration": 31}, {"seed": True}, {"bpm": 0}, {"keyscale": "H minor"}, {"lyrics": "sung"}):
+        try:
+            workflows.build("music", {"prompt": "sparse piano", **extra}, {}, CTX)
+            music_ok = False
+        except workflows.WorkflowError:
+            pass
+    print(f"{'OK  ' if music_ok else 'FAIL'} ACE-Step music worker    spec")
+    bad += not music_ok
+    flash = workflows.build("music", {"prompt": "piano", "model": "ace-music-v1-flash",
+                                      "duration": 36, "abc_score": "K:Dm\nD4 F4 |"}, {}, CTX)
+    flash_ok = (flash["duration"] == 36 and flash["model"] == "ace-music-v1-flash"
+                and flash["abc_score"] == "K:Dm\nD4 F4 |")
+    print(f"{'OK  ' if flash_ok else 'FAIL'} ACE Music Flash worker   spec")
+    bad += not flash_ok
     bad += check_prepare_talk()
     sys.exit(1 if bad else 0)
 

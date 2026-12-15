@@ -70,7 +70,7 @@ async def test_tools_status_text_and_image(served):
                 "get_job", "wait_job", "pause_job", "resume_job", "cancel_job", "set_priority", "status", "list_jobs",
                 "queue", "job_events", "list_models", "usage", "recent_requests", "request_mode", "upload_file",
                 "remove_background", "estimate_depth", "inpaint_image", "submit_batch", "transcribe_audio", "generate_talking_video",
-                "check_speaker_similarity"} <= names
+                "check_speaker_similarity", "compose_studio_video", "generate_music"} <= names
         st = await s.call_tool("status", {})
         data = json.loads(st.content[0].text)
         assert data["mode"]["current"] == "content" and data["you"]["tier"] == "owner"
@@ -127,30 +127,33 @@ async def test_tools_status_text_and_image(served):
     assert "generate_image" in tools and "status" in tools
 
 
-async def test_maya_speech_tool_resolves_reference_and_preserves_language_defaults(served):
-    app, k = served
+async def test_music_tool_submits_composition_controls(served):
+    app, _ = served
     async with client(app, OWNER) as http, streamable_http_client("http://karspark/mcp", http_client=http) as (rd, wr), \
             ClientSession(rd, wr) as s:
         await s.initialize()
-        upload = await s.call_tool("upload_file", {"name": "voice.wav", "data_base64": "UklGRiQAAABXQVZFZm10IA=="})
-        reference = json.loads(upload.content[0].text)["file_id"]
-        args = {"model": "maya2-native", "text": "नमस्ते।", "voice": reference, "voice_text": "आज का सवाल।",
-                "wait_s": 0}
-        result = await s.call_tool("generate_speech", args)
-        assert not result.is_error, result.content
-        job = await k.jobs.get(json.loads(result.content[-1].text)["id"])
-        assert job["inputs"] == {"voice": "voice.wav"}
-        assert job["params"]["voice_text"] == args["voice_text"]
-        assert {"lang", "voice_lang", "pause_ms"}.isdisjoint(job["params"])
+        requested = {"prompt": "Sparse piano under narration", "duration": 17.5,
+                     "bpm": 72, "keyscale": "D minor", "seed": 5}
+        reply = await s.call_tool("generate_music", {**requested, "wait_s": 0})
+        assert not reply.is_error, reply.content[0].text
+        assert json.loads(reply.content[0].text)["params"] == {**requested, "model": "acestep-v15-xl-base"}
 
-        options = {"lang": "hi", "voice_lang": "en", "seed": 42, "temperature": 0.7, "top_p": 0.9, "top_k": 20}
-        result = await s.call_tool("generate_speech", {**args, **options})
-        assert not result.is_error, result.content
-        job = await k.jobs.get(json.loads(result.content[-1].text)["id"])
-        assert {field: job["params"][field] for field in options} == options
 
-        result = await s.call_tool("generate_speech", {**args, "voice": "narrator-male"})
-        assert result.is_error
+async def test_studio_tool_submits_matching_and_scale(served):
+    app, _ = served
+    async with client(app, OWNER) as http, streamable_http_client("http://karspark/mcp", http_client=http) as (rd, wr), \
+            ClientSession(rd, wr) as s:
+        await s.initialize()
+        ids = {}
+        for name, data in (("camera.mp4", "AAAAGGZ0eXBtcDQyAAAAAAAA"), ("plate.png", "iVBORw0KGgoAAAAAAAAAAAAA")):
+            upload = await s.call_tool("upload_file", {"name": name, "data_base64": data})
+            ids[name] = json.loads(upload.content[0].text)["file_id"]
+        args = {"video": ids["camera.mp4"], "background": ids["plate.png"], "wait_s": 0}
+        requested = {"lighting_match": "off", "background_scale": 1.25}
+        reply = await s.call_tool("compose_studio_video", {**args, **requested})
+        assert not reply.is_error, reply.content[0].text
+        params = json.loads(reply.content[0].text)["params"]
+        assert params == {"model": "rvm-mobilenetv3", "grade": "neutral", **requested}
 
 
 async def test_transcription_tool_returns_native_text_and_unreviewed_quality(served):

@@ -2,12 +2,26 @@
 
 Endpoint: **http://100.101.249.74:8080**. Core is the only public service; engines remain loopback-only.
 
-## Release state (2026-12-04)
+## Instrumental music (2026-12-12)
 
-Core **r38**, Fish **r14** and ComfyUI **r21** implement the content-first service with English/Telugu ASR.
-The active modes are `content` (default) and owner-authorised `text`. The co-resident memory gate is
-enabled from the corrected live measurements below. The November release's 30-minute text hold, deployment adoption and automatic
-return passed: core began returning at 17:06:23.636 IST and content was ready at 17:12:40.389 IST.
+| Model | Recipe | Verified result | Memory |
+| --- | --- | --- | --- |
+| [ACE Music v1 Flash](../recipes/ace-music-v1-flash/README.md) | `comfyui:comfy` | Live on core r50 and ComfyUI r31. Four 38.4 s cues took 87.44–96.34 s per worker with Fish r21 resident. Transformers BF16, drafter disabled. | Peak PyTorch CUDA allocation 4.75 GiB within the 50 GiB recipe. Whole-host peak unmeasured. |
+| [ACE-Step 1.5 XL Base](../recipes/acestep-v15-xl-base/README.md) | `comfyui:comfy` | A 25 s score took 80.51 s of job run time. A second 10 s recording supplied a percussion accent placed at 6.500 s in the narrated scene. | Worker peak CUDA allocation 12.03 GiB. The highest of eight whole-host samples during the job was 72.7 GiB with Fish resident. |
+
+## Studio video (2026-12-10)
+
+| Model | Recipe | Status | Memory |
+|---|---|---|---|
+| `rvm-mobilenetv3` | `comfyui:comfy` | Live on core r46 and ComfyUI r27. Automatic foreground matching and centred background zoom. A 10.16 s 720p camera cut took 16.04–16.05 s on two studio backgrounds. The original 18.22 s phone take took 26.10 s. [Results and limits](../recipes/rvm-mobilenetv3/README.md#automatic-matching-on-phone-footage). | Shares the 50 GiB ComfyUI budget. Whole-host usage peaked at 58.95 GiB across 41 samples with Fish and a downloader resident. |
+
+## Release state (2026-12-06)
+
+The December 6 release targeted Core **r44**, Fish **r21** and ComfyUI **r24**. Indic-Transcribe Core
+supports English, Telugu and Hindi. The active modes are `content` (default) and owner-authorised
+`text`. The updated content pairing awaits fresh co-resident memory validation. The November
+release passed checks for the 30-minute text hold, deployment adoption and automatic return. Core
+began returning at 17:06:23.636 IST and content was ready at 17:12:40.389 IST.
 Queued Klein and fresh Fish work succeeded; final health showed an empty queue, no blocked engines
 and zero container restarts. See [content-validation.md](content-validation.md) for results, incidents
 and tested limits.
@@ -19,8 +33,8 @@ and tested limits.
 
 The first job artifact sweep on 2026-12-06 removed 14,103 job folders and 23,486 output file records.
 Spark's user crontab runs [`cleanup-job-artifacts`](../spark-bin/cleanup-job-artifacts) every hour at
-minute 40. It uses a 48-hour cutoff and preserves job records and analytics. Core **r40** is prepared
-for deployment and provides the owner cleanup route the same script will use. See
+minute 40. It uses a 48-hour cutoff and preserves job records and analytics. Core r42 provides the
+owner cleanup route. See
 [retention](logging.md#retention).
 
 The experimental `qwen3.8-flash:hibana-fast` recipe (110 GiB admission budget, four slots)
@@ -80,22 +94,6 @@ Every media workload shares one GPU reservation. Core frees the idle ComfyUI fam
 inference and waits for 60 GiB available whole-box memory; Fish releases transient allocations between
 chunks. A failed eviction or uncertain backend stop blocks further media execution.
 
-## Maya 2 Native (staged candidate)
-
-Reference-voice cloning for Hindi narration. The Apache-2.0 Maya checkpoint is pinned to
-`maya-research/maya2-native@76aedafc325fb72413569a0e15121d58ea2ac312`. The worker also uses
-`kyutai/mimi@89091b3e466eb6a9d11e537bf26b144f194978f7` (CC BY 4.0) and the installed
-`speechbrain/spkrec-ecapa-voxceleb@0f99f2d0ebe89ac095bcc5903c4dd8f72b367286`. The publisher
-reports a 9.2 GB GPU allocator peak at one slot, plus the CUDA context. Spark measurements are pending.
-ComfyUI r22 and core r41 were built for staging. The worker uses the existing 50 GiB ComfyUI recipe
-in content mode. The [recipe guide](../recipes/maya2-native/README.md) describes the cloning contract.
-The Maya and Mimi fetches completed on 2026-12-06. Both Maya shards, its tokenizer, and the Mimi
-weights matched the upstream SHA-256 values.
-
-The live Spark uses Fish r21 and core r39 from the Fish batch worktree. Combine that source with
-the Maya changes before rollout so the current Fish recipe and its batch scheduler carry forward.
-Build the combined core with a new image revision because r41 was built from main.
-
 ## Speaker similarity addition (2026-11-27, deployed)
 
 `speaker_similarity` (core r38, ComfyUI r21) checks voice-clone takes against a reference voice with
@@ -153,8 +151,19 @@ See [usage](transcription.md), [results and limits](transcription-validation.md)
 | recipe | models | port | runtime | measurements / behavior |
 |---|---|---|---|---|
 | qwen3.8-flash:hibana-nvfp4 | qwen3.8-flash, alias text | 10013 | karspark/hibana-nvfp4:1.4.0-r2 | 115 GiB budget; 262,144 tokens per request; eight slots; owner/coding access |
-| fish-drama-3:speech | fish-drama-3 | 10054 | karspark/fish-drama-3:3.0.0-r14 | finish-only chunks, disabled reference cache, durable WAV/results, scratch cleanup; 1–700 text characters and reference ≤180 s, or no reference with an optional `voice_description` (r14) |
-| comfyui:comfy | FLUX.2, FLUX 3 Klein, Qwen layers, LTX-2.5, SeedVR2, ESRGAN, IndexTTS-2.5, BiRefNet, DA3, LaMa, Indic-Transcribe Core | 10020 | karspark/comfyui:0.42.4-r21 | 50 GiB budget; one family; on-demand ASR/TTS workers stop on eviction |
+| fish-drama-3:speech | fish-drama-3 | 10054 | karspark/fish-drama-3:3.0.0-r21 | 60 GiB budget, four compatible lanes per group, finish-only chunks, four encoded references and one prefill snapshot, durable WAV/results; 1–700 text characters and reference ≤180 s, or no reference with optional `voice_description` |
+| comfyui:comfy | FLUX.2, FLUX 3 Klein, Qwen layers, LTX-2.5, SeedVR2, ESRGAN, IndexTTS-2.5, BiRefNet, DA3, LaMa, Indic-Transcribe Core, RVM MobileNetV3, ACE-Step XL Base and ACE Music v1 Flash | 10020 | karspark/comfyui:0.42.4-r31 (live validation) | 50 GiB budget, one family |
+
+With an 84.32-second reference, r17 reused 2,176 prompt rows on hits and reduced warm prefill from
+about 3.5 s to about 0.3 s. Fish logged 46.2 GiB peak GPU allocation during semantic generation
+versus 46.0 GiB on r14. See the [matched four-job run](../recipes/fish-drama-3/README.md#reference-cache-benchmark).
+The [batch-four trial](../engines/fish-drama-3/README.md#batched-decode-investigation) finished 12 takes
+in 170.80 s vs 394.01 s solo (2.31×), with corpus WER 6.23% vs 6.34% and mean ECAPA 0.896 vs 0.897.
+Batch-four peak CUDA allocation/reservation was 54.02/56.77 GiB with the 84.32 s reference.
+The [live r21 co-resident check](content-validation.md#2026-12-05-fish-r21-co-resident-release)
+peaked at **97.33 GiB and 83.8 °C** with four Fish lanes and both engines resident. The
+59.68 s first group and 73.36 s post-LTX group each served four PrepNavi speech chunks.
+Core keeps the 60 GiB Fish and 50 GiB ComfyUI budgets and never executes the engines simultaneously.
 
 Corrected r32/r13 co-resident measurements: LTX 1280×704, 5 s/24 fps with sound effects took 125.95 s
 with 98.12 GiB whole-box peak; Fish with a 176.03-second FP32 reference and 700 characters took 103.35 s
@@ -206,6 +215,8 @@ three directories below. The shared `vllm-salient` image also serves the retaine
 
 | weights | dir | size | for |
 |---|---|---|---|
+| [`ACE-Music/ACE-Music-V1-Flash@24af681c`](../recipes/ace-music-v1-flash/README.md) | `~/models/audio/ace-music-v1-flash` | 13.67 GB in 22 verified files | Instrumental scoring with optional ABC notation. Includes the unused DSpark drafter. |
+| `ACE-Music/acestep-v15-xl-base-diffusers@8f40447d` | `~/models/audio/acestep-v15-xl-base` | 11.52 GB in 23 verified runtime files | Instrumental score generation in content mode |
 | `bodhan-ai/indic-transcribe-core@e083ab7d` | `~/models/audio/indic-transcribe-core` | 4.89 GB selected files | `comfyui:comfy` transcription worker |
 | `nvidia/Qwen3.8-Flash-Next-NVFP4@fc694b54` | `~/models/llm/qwen3.8-flash-next-nvfp4` | 132.7 GB | `qwen3.8-flash:vllm-salient` |
 | `RadixArk/Qwen3.8-Flash-Next-NVFP4@7b719225` | `~/models/llm/qwen3.8-flash-next-hibana-base` | 135.25 GB | Base checkpoint for all Hibana Flash-Next recipes |
@@ -220,8 +231,6 @@ three directories below. The shared `vllm-salient` image also serves the retaine
 | `Comfy-Org/Qwen-Image_ComfyUI@1f12b17b` (Qwen2.5-VL 7B fp8_scaled TE only) | `~/models/image/qwen-image-te` | 9.4 GB | `qwen-image-layered` |
 | `Comfy-Org/SeedVR2@df488797` (7B fp16, 7B sharp int8, 3B fp16, VAE) | `~/models/image/seedvr2` | 32.1 GB | `seedvr2-*` |
 | `IndexTeam/IndexTTS-2.5@c39ce5ba` (no emotion-text model) | `~/models/audio/indextts-2.5` | 4.3 GB | `indextts-2.5` |
-| `maya-research/maya2-native@76aedafc` (Apache-2.0) | `~/models/audio/maya2-native` | 5.02 GB selected files | staged, `maya2-native` ComfyUI worker |
-| `kyutai/mimi@89091b3e` (CC BY 4.0) | `~/models/audio/mimi` | 0.385 GB | staged, Maya's audio codec |
 | `facebook/w2v-bert-2.0@da985ba0` (safetensors only) | `~/models/audio/w2v-bert-2.0` | 2.3 GB | `indextts-2.5` |
 | `ai4bharat/IndicF5@fb652a96` (gated, MIT on the card; DiT + bundled Vocos weights in `model.safetensors`) | `~/models/audio/indicf5` | 1.4 GB | shelved (2026-11-22, Telugu trial; no recipe). Best local Telugu clone heard: ElevenLabs-voice clone ~0% CER, CAM++ 0.956 |
 | `charactr/vocos-mel-24khz@0feb3fdd` (`config.yaml` only; the pickle was checked tensor-for-tensor identical to IndicF5's bundled vocoder, then deleted) | `~/models/audio/vocos-mel-24khz` | 4 KB | shelved with IndicF5 and SPRING_F5 (2026-11-22) |
@@ -240,8 +249,8 @@ three directories below. The shared `vllm-salient` image also serves the retaine
 
 ## Images and build sources
 
-Core r37 comes from `core/Dockerfile`; Fish r14 from `engines/fish-drama-3/Dockerfile` (pinned
-upstream source; its Triton comes from the retained ComfyUI r17 image). ComfyUI r20 comes from `engines/comfyui/Dockerfile`; Flash-Next keeps its existing
+Core r38 comes from `core/Dockerfile`. Fish r17 uses `engines/fish-drama-3/Dockerfile` with pinned
+upstream source and Triton from ComfyUI r21, which uses `engines/comfyui/Dockerfile`. Flash-Next keeps its existing
 vllm-salient image. `scripts/build-images.sh` records exact active build tags. Archived audio/voice
 images remain historical artifacts and are not built as part of this deployment. Nothing is installed
 on the host. See the recipe/engine READMEs for revisions and upstream sources.

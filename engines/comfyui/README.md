@@ -1,6 +1,8 @@
 # Engine: comfyui
 
-Candidate image `karspark/comfyui:0.42.4-r22`, built by `scripts/build-images.sh` from the [Dockerfile](Dockerfile):
+The deployed validation image `karspark/comfyui:0.42.4-r31` is built by `scripts/build-images.sh`. The
+[base Dockerfile](Dockerfile) produces r28. The [Flash Dockerfile](../ace-music-v1-flash/Dockerfile)
+adds the Flash worker and refreshed adapter to that image.
 
 - `python:3.12-slim` (pinned digest) + torch **2.13.0+cu130**, torchvision 0.28.0, torchaudio 2.11.0,
   comfy-kitchen 0.2.39 (built 2026-10-22, 6.9 GB; full set in `/opt/pip-freeze.txt` inside the image)
@@ -16,6 +18,14 @@ Candidate image `karspark/comfyui:0.42.4-r22`, built by `scripts/build-images.sh
   `progress.json` each step; when `PAUSE` exists it saves the latent and step to `ckpt/` and stops. Running the
   same job again skips finished stages (`*.done.pt`) and continues the interrupted one from its saved step
   (ancestral noise is fast-forwarded, so the result matches an uninterrupted run)
+- r31 adds the [ACE Music v1 Flash worker](../../recipes/ace-music-v1-flash/README.md) in
+  `/ace/venv`. It uses stock Transformers BF16 with the [pinned upstream package](https://github.com/ACE-Music/ACE-Music-V1-Flash/tree/73ec27d10620fcfb670c9ff6bc588b6a22bfd76e).
+  The model reads the read-only `/models/audio/ace-music-v1-flash` mount and leaves the staged
+  DSpark drafter unused. A paused job restarts from the saved seed.
+- r28 adds an offline, per-job ACE-Step music worker. [Weights and job parameters](../../recipes/acestep-v15-xl-base/README.md)
+- r27 protects the hue of skin and clothing when a plate is lit by cool daylight.
+- r26 adds automatic foreground exposure and colour matching and a centred background zoom to studio video. It uses the existing matting weights.
+- r25 adds the on-demand [Robust Video Matting worker](../../recipes/rvm-mobilenetv3/README.md). It estimates one alpha value per pixel using recurrent state from the preceding video frames. The adapter runs the worker inside the ComfyUI container.
 - r16: Euler checkpoints save after the completed latent update. Thermal resumes always advance a step,
   avoiding repeated re-evaluation of the same hot step. CPU checks compare repeated pause/resume
   against uninterrupted Euler and seeded ancestral output, including rectified-flow sampling.
@@ -55,10 +65,6 @@ Candidate image `karspark/comfyui:0.42.4-r22`, built by `scripts/build-images.sh
   ruamel.yaml, joblib, soundfile) over the image's torch. Only model classes are imported; weights are the converted
   `embedding_model.safetensors`, strictly loaded. The adapter starts the worker for one job and awaits its exit
   before publishing the job's state. `scripts/validate-speaker.sh` checks SpeechBrain parity, decoding and lifecycle on CPU.
-- `maya/worker.py` (r22): Maya 2 Native reference-voice cloning in `/opt/maya/venv`. Uses one generation
-  slot, loads Mimi and converted ECAPA weights from read-only model paths, and checks 16 GiB available
-  whole-box memory before loading. The adapter awaits process exit at each job boundary. See
-  [pins, license and usage](../../recipes/maya2-native/README.md).
 
 **Changing `adapter/` or `extra_model_paths.yaml` means a new image:** bump the `-rN` suffix in
 `scripts/build-images.sh` and `recipes/comfyui/comfy.yaml`, since the build skips tags that already exist.

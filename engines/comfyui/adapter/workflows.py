@@ -15,7 +15,8 @@ image), flattened (no subgraphs, switches or math nodes; Python does that) and p
   da3-mono-large      utility_depth_anything3_image_...    image -> depth map (near = white) + sky mask
   lama                not a template (KarsparkInpaint)     image + mask -> the masked area filled
   indextts-2.5        speech worker in ../tts/worker.py
-  maya2-native        reference-voice speech worker in ../maya/worker.py
+  ace-music-v1-flash   offline instrumental worker in ../../ace-music-v1-flash/worker.py
+  acestep-v15-xl-base  offline instrumental worker in ../music/worker.py
 
 Every sampler is KarsparkSampler (../karspark_nodes), so any job can pause at a step boundary and resume
 from its checkpoint. Templates that use KSampler are rebuilt from the same pieces (CFGGuider,
@@ -30,6 +31,9 @@ build(kind, params, inputs, ctx):
 
 Check graphs offline with scripts/validate-comfy-graphs.sh (ComfyUI's own validator, no GPU).
 """
+import re
+
+
 FLUX2 = {
     "unet": "flux2-dev-nvfp4.safetensors",
     "clip": "mistral_3_small_flux2_fp4_mixed.safetensors",
@@ -94,7 +98,6 @@ SPEECH = {
 VOICES_DIR = "/models/audio/indextts-voices"
 VOICES = {"narrator-male": "narrator-male.wav"}
 SPEECH_LANGS = ("EN", "ZH", "JA", "ES", "FR", "DE", "KO", "YUE")
-MAYA_LANGS = ("as", "bn", "en", "gu", "hi", "kn", "ml", "mr", "or", "pa", "ta", "te")
 MAX_SPEECH_CHARS = 20000
 TRANSCRIPTION_REVISION = "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537"
 SPEAKER_REVISION = "0f99f2d0ebe89ac095bcc5903c4dd8f72b367286"   # speechbrain/spkrec-ecapa-voxceleb
@@ -106,9 +109,11 @@ MODELS = {
     "layers": ["qwen-image-layered"],
     "video": ["ltx-2.5"],
     "talking_video": ["ltx-2.5"],
+    "studio_video": ["rvm-mobilenetv3"],
+    "music": ["acestep-v15-xl-base", "ace-music-v1-flash"],
     "upscale_image": ["seedvr2-7b", "seedvr2-7b-sharp", "seedvr2-3b", "flux2-refine", "esrgan-anime", "esrgan-animevideo"],
     "upscale_video": ["seedvr2-3b", "seedvr2-7b", "seedvr2-7b-sharp", "esrgan-anime", "esrgan-animevideo"],
-    "speech": ["indextts-2.5", "maya2-native"],
+    "speech": ["indextts-2.5"],
     "transcription": ["indic-transcribe-core"],
     "speaker_similarity": ["ecapa-voxceleb"],
     "remove_background": ["birefnet"],
@@ -149,7 +154,7 @@ class Graph:
 
 def build(kind, params, inputs, ctx):
     builders = {"image": build_image, "layers": build_layers, "video": build_video,
-                "talking_video": build_talking_video,
+                "music": build_music, "talking_video": build_talking_video, "studio_video": build_studio_video,
                 "upscale_image": build_upscale_image, "upscale_video": build_upscale_video,
                 "speech": build_speech, "remove_background": build_remove_background, "depth": build_depth,
                 "inpaint": build_inpaint, "transcription": build_transcription,
@@ -162,12 +167,68 @@ def build(kind, params, inputs, ctx):
     return builders[kind]({**params, "model": model}, inputs, ctx)
 
 
+def build_music(params, inputs, ctx):
+    flash = params["model"] == "ace-music-v1-flash"
+    allowed = {"model", "prompt", "duration", "seed", "bpm", "keyscale"}
+    if flash:
+        allowed.add("abc_score")
+    if params.keys() - allowed or inputs:
+        raise WorkflowError("music accepts " + ", ".join(sorted(allowed)) + " with no input files")
+    score = params.get("abc_score")
+    if score is not None and (not isinstance(score, str) or len(score) > 8000
+                              or not re.search(r"(?ms)^K:[^\n]+\n.+?\|", score)):
+        raise WorkflowError("abc_score needs a K: header and a complete bar in at most 8000 characters")
+    prompt = params.get("prompt")
+    if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > 1500:
+        raise WorkflowError("music prompt must contain 1 to 1500 characters")
+    duration = params.get("duration", 25)
+    limit = 60 if flash else 30
+    if type(duration) not in (int, float) or not 10 <= duration <= limit:
+        raise WorkflowError(f"music duration must be 10 to {limit} seconds")
+    seed = params.get("seed", 0)
+    if type(seed) is not int or not 0 <= seed <= 4294967295:
+        raise WorkflowError("music seed must be an integer from 0 to 4294967295")
+    bpm = params.get("bpm")
+    if bpm is not None and (type(bpm) is not int or not 30 <= bpm <= 300):
+        raise WorkflowError("music bpm must be an integer from 30 to 300")
+    keyscale = params.get("keyscale")
+    if keyscale is not None and (not isinstance(keyscale, str)
+                                 or not re.fullmatch(r"[A-G][#b]? (major|minor)", keyscale)):
+        raise WorkflowError("music keyscale must be a key such as D minor or F# major")
+    return {**({"abc_score": score.strip()} if score else {}),
+            "model": params["model"], "prompt": prompt.strip(), "duration": float(duration),
+            "seed": seed, "bpm": bpm, "keyscale": keyscale, "job_dir": ctx["job_dir"], "out": ctx["out"]}
+
+
+def build_studio_video(params, inputs, ctx):
+    for name in ("video", "background"):
+        if not isinstance(inputs.get(name), str) or not inputs[name]:
+            raise WorkflowError(f"{name} is required for studio_video")
+    unknown = params.keys() - {"model", "grade", "lighting_match", "background_scale"}
+    if unknown:
+        raise WorkflowError(f"unsupported studio_video parameter: {', '.join(sorted(unknown))}")
+    grade = params.get("grade", "neutral")
+    if grade not in ("neutral", "warm", "cool"):
+        raise WorkflowError("grade must be neutral, warm or cool")
+    lighting_match = params.get("lighting_match", "auto")
+    if lighting_match not in ("auto", "off"):
+        raise WorkflowError("lighting_match must be auto or off")
+    scale = params.get("background_scale", 1.0)
+    if type(scale) not in (int, float) or not 1 <= scale <= 2:
+        raise WorkflowError("background_scale must be a number from 1 to 2")
+    return {"model": params["model"], "grade": grade, "lighting_match": lighting_match,
+            "background_scale": float(scale), "video": "/jobs/" + inputs["video"],
+            "background": "/jobs/" + inputs["background"], "job_dir": ctx["job_dir"],
+            "out": ctx["out"], "run_id": ctx["run_id"]}
+
+
 def build_transcription(params, inputs, ctx):
     if not inputs.get("audio"):
         raise WorkflowError("audio is required for transcription")
     language = params.get("language")
-    if language not in ("en", "te"):
-        raise WorkflowError("transcription requires language='en' or 'te' (Telugu, including mixed English)")
+    if language not in ("en", "te", "hi"):
+        raise WorkflowError("transcription requires language='en', 'te' (Telugu, including mixed English) "
+                            "or 'hi' (Hindi, including mixed English)")
     return {"transcription": True, "model": params["model"], "language": language,
             "model_dir": "/models/audio/indic-transcribe-core", "model_revision": TRANSCRIPTION_REVISION,
             "audio": "/jobs/" + inputs["audio"], "job_dir": ctx["job_dir"], "out": ctx["out"]}
@@ -700,12 +761,10 @@ def build_upscale_video(params, inputs, ctx):
 
 # ---------------------------------------------------------------- speech
 def build_speech(params, inputs, ctx):
-    """Text -> narration (WAV) via the adapter's speech workers.
+    """Text -> narration (WAV) via the IndexTTS worker.
 
     params: text (required), voice (a built-in name, default narrator-male; or upload one as the "voice"
             input, 3-15 s of clean speech), lang (EN default), seed, pause_ms (silence between paragraphs)."""
-    if params.get("model") == "maya2-native":
-        return build_maya_speech(params, inputs, ctx)
     text = str(params.get("text") or params.get("prompt") or "").strip()
     if not text:
         raise WorkflowError("text is required")
@@ -726,39 +785,6 @@ def build_speech(params, inputs, ctx):
         raise WorkflowError("pause_ms must be 0..5000")
     return {"speech": True, "text": text, "voice": voice, "lang": lang, "seed": _seed(params),
             "pause_ms": pause_ms, "job_dir": ctx["job_dir"], "out": ctx["out"], "paths": SPEECH}
-
-
-def build_maya_speech(params, inputs, ctx):
-    text, voice_text = params.get("text"), params.get("voice_text")
-    if not isinstance(text, str) or not text.strip() or len(text) > 700:
-        raise WorkflowError("Maya 2 Native requires 1–700 characters of text per job")
-    if not isinstance(inputs.get("voice"), str) or not inputs["voice"]:
-        raise WorkflowError("Maya 2 Native requires an uploaded reference voice")
-    if not isinstance(voice_text, str) or not voice_text.strip() or len(voice_text) > 4000:
-        raise WorkflowError("Maya 2 Native requires the exact voice_text transcript (1–4000 characters)")
-    for name in ("voice_description", "epsilon_cutoff", "fp32_encoder", "pause_ms"):
-        if params.get(name) is not None:
-            raise WorkflowError(f"{name} is not supported by Maya 2 Native")
-    seed = params.get("seed", 0)
-    if type(seed) is not int or not 0 <= seed < 2**63:
-        raise WorkflowError("Maya 2 Native seed must be an integer from 0 to 2**63 - 1")
-    spec = {"speech": True, "text": text, "voice": f"/jobs/{inputs['voice']}", "voice_text": voice_text,
-            "seed": seed, "job_dir": ctx["job_dir"], "out": ctx["out"], "run_id": ctx["run_id"]}
-    for name in ("lang", "voice_lang"):
-        value = params.get(name, "hi")
-        if not isinstance(value, str) or value.lower() not in MAYA_LANGS:
-            raise WorkflowError(f"{name} must be one of: {', '.join(MAYA_LANGS)}")
-        spec[name] = value.lower()
-    for name, lo, hi in (("temperature", 0.05, 2), ("top_p", 0, 1), ("top_k", 1, 2049)):
-        value = params.get(name)
-        if value is None:
-            continue
-        if (type(value) not in (int, float) or not lo <= value <= hi
-                or (name == "top_p" and value == 0) or (name == "top_k" and type(value) is not int)):
-            bounds = "(0, 1]" if name == "top_p" else f"{lo}..{hi}"
-            raise WorkflowError(f"{name} must be {'an integer' if name == 'top_k' else 'a number'} in {bounds}")
-        spec[name] = value
-    return spec
 
 
 # ---------------------------------------------------------------- 2.5D helpers: cut-out, depth, fill

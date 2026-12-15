@@ -9,6 +9,8 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import time
+
+import httpx
 from dataclasses import dataclass, field
 
 from . import policy
@@ -53,6 +55,15 @@ class Run:
     started: float = field(default_factory=time.time)
     command_t: float = 0.0            # when the command was given (a cancel the engine never confirms is forced)
     thermal_notified: bool = False
+    batch: SpeechBatch | None = None
+
+
+@dataclass
+class SpeechBatch:
+    runs: list[Run] = field(default_factory=list)
+    task: asyncio.Task | None = None
+    recovery: asyncio.Task | None = None
+    adopted: bool = False
 
 
 class Scheduler:
@@ -120,12 +131,28 @@ class Scheduler:
         match = next((m for m in self.cfg.modes.values()
                       if running and set(m.engines) == running == set(alive)), None)
         # Reattach surviving media before considering any new work or stopping an adopted engine.
+        # A crash can leave four jobs marked running before any are admitted.
+        # Probe each lane and adopt only actual backend work, or a completed WAV.
+        fish_adopted = SpeechBatch(adopted=True)
         for old in recovering:
-            if old["kind"] != "text":
-                eng = next((r for r in self.cfg.recipes.values() if old["model"] in r.models), None)
-                job = await self.jobs.get(old["id"])
-                if eng and self.engines.ready(eng.id) and job["state"] == "queued":
-                    await self._start_run(job, eng, "reattach surviving backend")
+            if old["kind"] == "text":
+                continue
+            eng = next((r for r in self.cfg.recipes.values() if old["model"] in r.models), None)
+            job = await self.jobs.get(old["id"])
+            if not eng or not self.engines.ready(eng.id):
+                continue
+            if eng.id == "fish-drama-3:speech" and eng.slots == 4:
+                state = await self._fish_backend_state(eng, job["id"])
+                if state in ("running", "unknown") or (state == "succeeded" and job["state"] == "queued"):
+                    run = await self._mark_running(job, eng, "reattach surviving Fish lane", fish_adopted)
+                    fish_adopted.runs.append(run)
+                    if old["state"] in ("cancelling", "pausing"):
+                        cmd = "cancel" if old["state"] == "cancelling" else "pause"
+                        await self.command(job["id"], cmd, "karspark", "restore the request after restart")
+            elif job["state"] == "queued":
+                await self._start_run(job, eng, "reattach surviving backend")
+        for run in fish_adopted.runs:
+            run.task = asyncio.create_task(self._run_job(run, self.cfg.recipes[run.engine]))
         if match:
             self.state.current = match.name
         else:
@@ -137,8 +164,21 @@ class Scheduler:
         self.task = asyncio.create_task(self._loop())
         self.started = True
 
+    async def _fish_backend_state(self, eng, jid):
+        try:
+            r = await self.workers.http.get(f"{eng.base_url}/v1/jobs/{jid}", timeout=10)
+            if r.status_code == 404:
+                return None
+            r.raise_for_status()
+            return r.json()["state"]
+        except (httpx.HTTPError, ValueError, KeyError):
+            # Unknown backend ownership retains the GPU reservation until the
+            # worker confirms completion or recovery stops Fish.
+            return "unknown"
+
     async def stop(self):
-        tasks = [t for t in (self.task, self.switch_task, *[r.task for r in self.runs.values()]) if t]
+        tasks = {t for t in (self.task, self.switch_task, *[r.task for r in self.runs.values()]) if t}
+        tasks.update(t for r in self.runs.values() if r.batch for t in (r.batch.task, r.batch.recovery) if t)
         for t in tasks:
             t.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
@@ -299,12 +339,56 @@ class Scheduler:
             await self.jobs.set(job["id"], "failed", actor="karspark", error={"message": "key revoked or tier retired"})
             return
         eng = self.cfg.recipes[plan.pick.item.engine]
-        self.fair_media.charge(job["key_id"], job["_weight"])
+        companions = self._fish_companions(job, eligible, eng, now)
+        group = SpeechBatch() if companions else None
+        for member in [job, *companions]:
+            self.fair_media.charge(member["key_id"], member["_weight"])
         if eng.family_cache and policy.family(job["model"]):
             if self.engines.engines[eng.id].loaded_model != policy.family(job["model"]):
                 self.family_since = now
             self.family_last_used = now
-        await self._start_run(job, eng, plan.pick.reason)
+        if group is None:
+            await self._start_run(job, eng, plan.pick.reason)
+        else:
+            for member in [job, *companions]:
+                group.runs.append(await self._mark_running(member, eng, plan.pick.reason, group))
+            for run in group.runs:
+                run.task = asyncio.create_task(self._run_job(run, eng))
+
+    def _fish_companions(self, job, waiting, eng, now):
+        # A four-lane Fish decode is one exclusive media reservation. Do not
+        # wait to fill it, cross key boundaries, or combine restored jobs.
+        if eng.id != "fish-drama-3:speech" or eng.slots != 4 or job["attempts"]:
+            return []
+        ref = self._fish_signature(job)
+        if ref is None:
+            return []
+        cls = policy.aged_class(self._item(job), now, self.cfg.sched.age_after_s)
+        peers = []
+        for j in waiting:
+            if (j["id"] != job["id"] and j["kind"] == "speech" and j["model"] == job["model"]
+                    and j["key_id"] == job["key_id"] and not j["attempts"]
+                    and policy.aged_class(self._item(j), now, self.cfg.sched.age_after_s) == cls
+                    and self._fish_signature(j) == ref):
+                peers.append(j)
+                if len(peers) == eng.slots - 1:
+                    return peers
+        return []
+
+    def _fish_signature(self, job):
+        ref = (job.get("inputs") or {}).get("voice")
+        if not ref:
+            return None
+        # Files.resolve_input hard-links the same uploaded reference into each
+        # job. Copies and independent uploads safely use the solo path.
+        try:
+            stat = (self.jobs.dir(job["id"]) / "in" / ref).stat()
+        except OSError:
+            return None
+        p = job["params"]
+        return (stat.st_dev, stat.st_ino, (p.get("voice_text") or "").strip(), bool(p.get("fp32_encoder")),
+                *(default if p.get(k) is None else p[k] for k, default in
+                  (("temperature", .7), ("top_p", 1.0), ("top_k", 0), ("epsilon_cutoff", .001))))
 
     def _too_hot(self, now) -> bool:
         """GB10 boxes power off with no log when a thermal zone spikes under minutes of full load (docs/lessons.md).
@@ -352,12 +436,16 @@ class Scheduler:
                                reason=f"preempted by {head['id']} (P{cls}, {head['project']})")
 
     async def _start_run(self, job, eng: Recipe, reason):
+        run = await self._mark_running(job, eng, reason)
+        run.task = asyncio.create_task(self._run_job(run, eng))
+
+    async def _mark_running(self, job, eng, reason, batch=None):
         now = self.clock()
         await self.jobs.set(job["id"], "running", actor="karspark", reason=reason, started=job["started"] or now,
                             attempts=job["attempts"] + 1, paused_by=None)
-        run = Run(job={**job, "state": "running"}, engine=eng.id, started=now)
+        run = Run(job={**job, "state": "running"}, engine=eng.id, started=now, batch=batch)
         self.runs[job["id"]] = run
-        run.task = asyncio.create_task(self._run_job(run, eng))
+        return run
 
     async def _run_job(self, run: Run, eng: Recipe):
         job = run.job
@@ -371,17 +459,12 @@ class Scheduler:
         if result["state"] in ("lost", "failed") and job["kind"] != "text" and not result.get("backend_stopped"):
             # A failed sibling eviction also leaves that sibling's GPU state uncertain.
             # Stop and verify every affected engine before releasing the global reservation.
-            affected = set(result.get("unconfirmed_engines", ())) | {eng.id}
-            self.blocked_engines.update(affected)
-            try:
-                for rid in sorted(affected):
-                    await self.engines.stop(rid)
-                    if await self.engines.runner.running(self.cfg.recipes[rid]):
-                        raise EngineError(f"backend {rid} still running after stop")
-                    self.blocked_engines.discard(rid)
-                await self.engines.ensure(list(self.cfg.modes[self.state.current].engines))
-            except Exception as exc:
-                self.log.scheduler_event("gpu_reservation_blocked", engine=eng.id, error=str(exc))
+            if run.batch is None:
+                await self._recover_media(eng, result)
+            else:
+                if run.batch.recovery is None:
+                    run.batch.recovery = asyncio.create_task(self._recover_media(eng, result))
+                await asyncio.shield(run.batch.recovery)
         elapsed = self.clock() - run.started
         cur = await self.jobs.get(job["id"]) or job
         run_s = (cur.get("run_s") or 0) + elapsed
@@ -424,6 +507,19 @@ class Scheduler:
         await self.workers.notify(await self.jobs.get(job["id"]))
         self.poke()
 
+    async def _recover_media(self, eng, result):
+        affected = set(result.get("unconfirmed_engines", ())) | {eng.id}
+        self.blocked_engines.update(affected)
+        try:
+            for rid in sorted(affected):
+                await self.engines.stop(rid)
+                if await self.engines.runner.running(self.cfg.recipes[rid]):
+                    raise EngineError(f"backend {rid} still running after stop")
+                self.blocked_engines.discard(rid)
+            await self.engines.ensure(list(self.cfg.modes[self.state.current].engines))
+        except Exception as exc:
+            self.log.scheduler_event("gpu_reservation_blocked", engine=eng.id, error=str(exc))
+
     async def command(self, job_id, cmd, actor, reason=None):
         """pause | preempt | cancel | switch a running job (the worker carries it out at a safe point)."""
         run = self.runs.get(job_id)
@@ -441,10 +537,17 @@ class Scheduler:
 
     async def _timeouts(self, now):
         for run in list(self.runs.values()):
+            if run.job["id"] not in self.runs:
+                continue
             if not run.engine:  # durable text waiting for a slot has accumulated no running time
                 continue
             j = await self.jobs.get(run.job["id"])
             if j and run.command == "cancel" and now - run.command_t > CANCEL_FORCE_S:
+                if run.batch is not None:
+                    live = [r for r in run.batch.runs if r.job["id"] in self.runs]
+                    if all(r.command == "cancel" and now - r.command_t > CANCEL_FORCE_S for r in live):
+                        await self._force_cancel_fish_batch(run.batch, live)
+                    continue
                 # The engine must be confirmed stopped before the reservation can be released.
                 self.blocked_engines.add(run.engine)
                 await self.engines.stop(run.engine)
@@ -468,6 +571,30 @@ class Scheduler:
             if (j["run_s"] or 0) + (now - run.started) > limit:
                 await self.command(j["id"], "cancel", actor="karspark", reason=f"timed out after {limit}s")
                 run.reason = f"timed out after {limit}s"
+
+    async def _force_cancel_fish_batch(self, batch, runs):
+        """A lane must never force-stop Fish while an uncancelled peer needs it."""
+        engine = runs[0].engine
+        self.blocked_engines.add(engine)
+        # Keep the GPU reservation while silencing pollers and confirming a
+        # stop. No consumer should publish a stale result or start recovery.
+        tasks = {r.task for r in runs if r.task}
+        tasks.update(t for t in (batch.task, batch.recovery) if t)
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        await self.engines.stop(engine)
+        if await self.engines.runner.running(self.cfg.recipes[engine]):
+            return
+        for run in runs:
+            jid = run.job["id"]
+            self.runs.pop(jid, None)
+            await self.jobs.set(jid, "cancelled", actor=run.actor,
+                                reason="all Fish lanes cancelled; engine stop confirmed")
+            self.jobs.purge(jid)
+            await self.workers.notify(await self.jobs.get(jid))
+        self.blocked_engines.discard(engine)
+        await self.engines.ensure(list(self.cfg.modes[self.state.current].engines))
 
     # ---------------------------------------------------------------- text
     async def withdraw_text_job(self, job_id):

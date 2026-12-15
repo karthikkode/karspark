@@ -1,0 +1,7 @@
+# Isolated benchmark, based on the exact serving runtime. No service or port.
+FROM karspark/fish-drama-3:3.0.0-r17
+COPY batch-decode.patch /tmp/batch-decode.patch
+RUN patch --batch -p1 < /tmp/batch-decode.patch
+COPY batch_decode.py ./fish_speech/models/text2semantic/fish_omni/batch_decode.py
+COPY tools/batch_quality.py ./tools/batch_quality.py
+CMD ["python", "tools/batch_quality.py"]

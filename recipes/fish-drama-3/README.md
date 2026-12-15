@@ -6,7 +6,7 @@
 | Full revision | `78e5ab79e49aa9a25abe8799eff2c4d73a1c3216` |
 | Weights | `~/models/audio/fish-drama-3` (41,502,571,262 bytes) |
 | Runtime | [Native ARM64 Fish Speech image](../../engines/fish-drama-3/README.md) |
-| Status | All 25 files passed upstream checksum verification. Runtime r13 uses the tested ARM64 FP8 path, disabled reference caching, durable results and per-chunk CUDA scratch cleanup. Defaults: temperature 0.7, top-p 1.0, top-k 0, `epsilon_cutoff` 0.001; jobs can override them. |
+| Status | All 25 files passed upstream checksum verification. Runtime r21 uses the ARM64 FP8 path, four compatible decode lanes, bounded reference caches, durable results and CUDA scratch cleanup. Defaults: temperature 0.7, top-p 1.0, top-k 0, `epsilon_cutoff` 0.001; jobs can override them. |
 
 Fish Audio specifies at least 48 GB GPU memory for the official FP8 weights. The pinned checkpoint includes its codec. Review the [license in the pinned checkpoint](https://huggingface.co/fishaudio/drama-3/blob/78e5ab79e49aa9a25abe8799eff2c4d73a1c3216/LICENSE) before production use.
 
@@ -18,16 +18,17 @@ Use the same clean 10–15 second Indian English recording in both models. Save 
 
 Fish Speech uses `tools/api_server.py --llama-checkpoint-path /model --device cuda:0` with the model mounted at `/model`. Its client accepts the clip and its exact transcript through `--reference_audio` and `--reference_text`. Use `--reference_speaker 0` and prefix the synthesis text with `<|speaker:0|>`. See [Fish Audio's inference guide](https://speech.fish.audio/inference/).
 
-Submit Fish jobs to core with `type=speech`, `model=fish-drama-3`, the reference file ID as `voice`, and its transcript as `voice_text`. To design a voice without a recording (r14), omit both and optionally send `voice_description` (up to 500 characters); see [the engine README](../../engines/fish-drama-3/README.md#runtime-r14-described-voices-without-a-reference). The content mode keeps Fish beside ComfyUI and loads the checkpoint and serves one short chunk at a time through the internal job adapter. In the initial run on GB10, startup took about four minutes and the first cloned chunk took 40 seconds with a 41.3 GiB peak GPU allocation.
+Submit Fish jobs to core with `type=speech`, `model=fish-drama-3`, the reference file ID as `voice`, and its transcript as `voice_text`. Upload the reference once and submit ready independent chunks together with `POST /v1/jobs/batch` or MCP `submit_batch`. To design a voice without a recording (r14), omit both and optionally send `voice_description` (up to 500 characters). See the [engine README](../../engines/fish-drama-3/README.md#runtime-r14-described-voices-without-a-reference). Content mode keeps the Fish checkpoint resident beside ComfyUI. In the initial single-lane run on GB10, startup took about four minutes and the first cloned chunk took 40 seconds with a 41.3 GiB peak GPU allocation.
 
 ## Deployed content runtime
 
-Recipe `fish-drama-3:speech`, image `karspark/fish-drama-3:3.0.0-r14`, loopback port 10054, in default
+Recipe `fish-drama-3:speech`, image `karspark/fish-drama-3:3.0.0-r21`, loopback port 10054, in default
 `content` mode beside ComfyUI. The recipe declares a **60 GiB** budget and container RAM/swap cap;
 ComfyUI declares 50 GiB. Container limits alone do not bound every unified-memory CUDA allocation.
 
-Runtime r13 disables reference caching, returns transient CUDA allocations after every chunk, and
-fsyncs completed WAV/result data. It retains r10 sampling defaults and FP32 waveform decoding.
+Runtime r17 keeps four encoded references on CPU and one prompt-prefix snapshot on the model device.
+Fish returns transient CUDA allocations after every chunk and fsyncs completed WAV/result data.
+It retains r10 sampling defaults and FP32 waveform decoding.
 `pause: finish` lets a chunk finish for a transition, preemption or thermal request. User pause/cancel
 is acknowledged after synthesis; resume reuses a completed WAV. One job accepts 1–700 text characters,
 a voice recording of at most **180 seconds**, and its exact transcript (up to 4,000 characters).
@@ -46,3 +47,46 @@ completed in 8.08 seconds at 59.59 GiB peak. Both passed on their first attempt 
 See [content-validation.md](../../docs/content-validation.md) for exact inputs, thermal limits,
 startup/runtime costs and the release evidence. Older r10 whole-box samples (54.8 GiB typical,
 64.8 GiB p99, older outlier 87.4 GiB) came from a different residency profile and are historical only.
+
+## Reference cache benchmark
+
+On 2026-12-05, the first four PrepNavi chapter 3 chunks used the same 84.32-second BF16 reference
+and seeds 11–14. The r14 times below are the first four jobs of an eight-job submission. r17 received
+four jobs together. Its first reference lookup missed, then the three warm jobs skipped about 1.1 s
+of reference encoding and reused 2,176 prompt rows.
+
+| Seed | Core run time r14 → r17 | Prefill r14 → r17 | Fish semantic frames/s r14 → r17 | Audio duration |
+| --- | ---: | ---: | ---: | ---: |
+| 11 | 44.24 → 44.27 s | 3.52 → 4.24 s | 15.40 → 15.05 | 28.235 s |
+| 12 | 40.24 → 35.19 s | 3.49 → 0.31 s | 15.28 → 16.66 | 26.146 s |
+| 13 | 38.23 → 34.26 s | 3.50 → 0.30 s | 15.21 → 16.66 | 24.892 s |
+| 14 | 42.25 → 38.19 s | 3.51 → 0.31 s | 15.38 → 16.68 | 28.189 s |
+
+The Fish semantic rate includes prefill. r17 logged 16.82 frames/s for decode alone on all four
+jobs. All four WAV pairs matched in duration and had sample and log-spectral correlation of 1.000.
+Fish reported 46.0 GiB peak GPU allocation during semantic generation on r14 and 46.2 GiB on r17.
+
+The four matched jobs generated 107.46 audio seconds. From first start to last finish they took
+164.96 s on r14 and 151.93 s on r17, or 0.651 and 0.707 audio seconds per second. From submission,
+they took 207.00 s and 255.80 s, or 0.519 and 0.420 audio seconds per second. The r17 batch waited
+104 s for its first slot behind live image work, versus 42 s for the r14 baseline. The full r14
+eight-job run took 346.78 s and produced 197.65 audio seconds (0.570 audio seconds per second).
+The [batched decode investigation](../../engines/fish-drama-3/README.md#batched-decode-investigation)
+includes the isolated real-checkpoint comparison that preceded the live release.
+
+## Four-lane r21 runtime
+
+Recipe r21 sets `slots: 4` with core r39. Core does not run the group and ComfyUI at the same time.
+Four ready requests must share the same API key, effective priority, uploaded reference file ID,
+exact transcript, encoder precision and sampling settings. Fewer or incompatible jobs, retries and
+described voices use r17's single-job path. Core does not delay ready jobs to fill a group.
+The waveform depends on the group even for a fixed seed.
+
+In the isolated real-checkpoint benchmark, 12 takes took 394.01 s solo and 170.80 s grouped (2.31×).
+Corpus WER was 6.34% vs 6.23%, average ECAPA was 0.897 vs 0.896, and there were no new detected
+audio failure types. Peak CUDA allocation/reservation in batch four was 54.02/56.77 GiB with an
+84.32 s reference. The 60 GiB budget stays in place. The live co-resident check peaked at
+97.33 GiB and 83.8 °C across Fish, Klein, ESRGAN and LTX. The post-LTX group finished
+four jobs in 73.36 s. Four-lane memory at the 180 s reference limit is still unmeasured.
+See [release evidence](../../docs/content-validation.md#2026-12-05-fish-r21-co-resident-release)
+and [implementation details](../../engines/fish-drama-3/README.md#batched-decode-investigation).

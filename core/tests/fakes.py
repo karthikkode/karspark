@@ -2,6 +2,7 @@
 vLLM text engine and the ComfyUI adapter (step-by-step sampling, pause, cancel, outputs)."""
 import asyncio
 import json
+import wave
 from pathlib import Path
 
 import httpx
@@ -89,6 +90,7 @@ class FakeComfy:
         self.data, self.steps = data, steps
         self.jobs = {}
         self.runs = []      # (job_id, start_step)
+        self.batches = []
         self.frees = 0
         self.hold = False   # True: don't advance (simulates a long step)
 
@@ -99,6 +101,13 @@ class FakeComfy:
         if p == "/v1/free":
             self.frees += 1
             return httpx.Response(200, json={"ok": True})
+        if p == "/v1/run_batch":
+            bodies = json.loads(req.content)["jobs"]
+            self.batches.append(bodies)
+            for body in bodies:
+                response = self.handle(httpx.Request("POST", req.url.copy_with(path="/v1/run"), json=body))
+                assert response.status_code == 202
+            return httpx.Response(202, json={"job_ids": [body["job_id"] for body in bodies]})
         if p == "/v1/run":
             b = json.loads(req.content)
             j = self.jobs.get(b["job_id"])
@@ -138,6 +147,16 @@ class FakeComfy:
                             "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537", "duration_s": 1,
                             "quality": {"status": "unreviewed", "flags": []}, "timing": "Source windows only"}))
                         j["outputs"] = [f"{jid}/out/transcript.txt", f"{jid}/out/transcript.json"]
+                    elif j["body"].get("kind") == "music":
+                        with wave.open(str(out / "music.wav"), "wb") as audio:
+                            audio.setparams((2, 2, 48000, 0, "NONE", "not compressed"))
+                            audio.writeframes(b"\0" * 4)
+                        (out / "receipt.json").write_text(json.dumps(j["body"]["params"]))
+                        j["outputs"] = [f"{jid}/out/music.wav", f"{jid}/out/receipt.json"]
+                    elif j["body"].get("kind") == "studio_video":
+                        source = out.parent / "in" / j["body"]["inputs"]["video"]
+                        (out / "studio.mp4").write_bytes(source.read_bytes())
+                        j["outputs"] = [f"{jid}/out/studio.mp4"]
                     elif j["body"].get("kind") == "speaker_similarity":
                         takes = j["body"]["inputs"]["takes"]
                         labels = j["body"]["params"].get("labels") or [None] * len(takes)

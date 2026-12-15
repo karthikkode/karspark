@@ -2,8 +2,8 @@ kind: media
 capabilities: [speech]
 models: [fish-drama-3]
 port: 10054
-memory_gib: 60  # admission budget; measured whole-box peaks in docs/content-validation.md
-slots: 1
+memory_gib: 60  # b4 test: 54.02 GiB allocated / 56.77 GiB reserved; see recipe README
+slots: 4
 pause: finish
 family_cache: false
 load_timeout_s: 1200
@@ -13,4 +13,4 @@ run: |
   -v ${models}/audio/fish-drama-3:/model:ro
   -v ${data}/jobs:/jobs
   -e HF_HUB_OFFLINE=1
-  karspark/fish-drama-3:3.0.0-r14 python job_server.py
+  karspark/fish-drama-3:3.0.0-r21 python job_server.py

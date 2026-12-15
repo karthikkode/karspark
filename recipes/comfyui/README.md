@@ -1,16 +1,27 @@
-# comfyui (images, layers, video, speech, transcription, speaker similarity)
+# comfyui (images, layers, video, speech, music, transcription, speaker similarity)
 
-One container, `karspark/comfyui:0.42.4-r21` ([engine](../../engines/comfyui/README.md)), serves every
+One container, `karspark/comfyui:0.42.4-r31` ([engine](../../engines/comfyui/README.md)), serves every
 diffusion model. Weights are read-only from `~/models` via `extra_model_paths.yaml`. The graphs live in
 [workflows.py](../../engines/comfyui/adapter/workflows.py). Each one is the official ComfyUI template
 for that model, flattened, and checked with `scripts/validate-comfy-graphs.sh`.
 
-Status: r17 adds an on-demand English/Telugu ASR worker beside the existing content families. It retains
-r16's completed-step thermal checkpoints. Core r33 serializes all media
+ComfyUI r31 adds [ACE Music v1 Flash](../ace-music-v1-flash/README.md) alongside
+[ACE-Step XL Base](../acestep-v15-xl-base/README.md). Both run offline as per-job workers inside
+the same recipe. The `music` capability uses the shared media slot and 50 GiB budget.
+
+ComfyUI r27 adds foreground lighting and colour matching and a centred background zoom to the
+[studio worker](../rvm-mobilenetv3/README.md). The original r25 worker completed a live 48-frame,
+512 × 512 GPU composite in 3.50 s with Fish resident.
+
+r24 adds Hindi ASR to the on-demand English/Telugu worker introduced in r17. The adapter
+retains r16's completed-step thermal checkpoints. Core r33 serializes all media
 preparation/inference and frees idle ComfyUI weights before Fish allocation. The recipe declares a
 **50 GiB admission budget/cap**. Live results and limits are in
 [content-validation.md](../../docs/content-validation.md); the older r15 timings below are historical.
-The transcription addition and validation limits are in [transcription.md](../../docs/transcription.md).
+The [Fish r21 co-resident check](../../docs/content-validation.md#2026-12-05-fish-r21-co-resident-release)
+ran 1344×768 Klein, ESRGAN ×2 and 1280×704 LTX i2v with Fish’s four-lane state resident.
+The whole workflow peaked at 97.33 GiB and 83.8 °C. ComfyUI kept its original container and
+50 GiB budget. The transcription addition and validation limits are in [transcription.md](../../docs/transcription.md).
 r21 adds a per-job ECAPA-TDNN speaker-similarity worker (no family, no new budget); see
 [speaker-similarity.md](../../docs/speaker-similarity.md) and [its recipe README](../ecapa-voxceleb/README.md).
 
@@ -18,7 +29,7 @@ r21 adds a per-job ECAPA-TDNN speaker-similarity worker (no family, no new budge
 
 | model (`"model"`) | what | weights | revision |
 |---|---|---|---|
-| `indic-transcribe-core` | English or Telugu/mixed recorded audio to raw native-script text/JSON; on-demand worker, not a graph | `bodhan-ai/indic-transcribe-core` → `~/models/audio/indic-transcribe-core` | `e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537` |
+| `indic-transcribe-core` | English, Telugu/mixed or Hindi/mixed recorded audio to raw native-script text/JSON; on-demand worker, not a graph | `bodhan-ai/indic-transcribe-core` → `~/models/audio/indic-transcribe-core` | `e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537` |
 | `ecapa-voxceleb` | speaker similarity: cosine of ECAPA-TDNN speaker embeddings, reference vs. each take, whole take and ~3 s windows; per-job worker, not a graph | `speechbrain/spkrec-ecapa-voxceleb` → `~/models/audio/ecapa-voxceleb` | `0f99f2d0ebe89ac095bcc5903c4dd8f72b367286` |
 | `flux2-dev` | FLUX.2 [dev] NVFP4 (pure). Default: Turbo LoRA v2 at 12 steps. Up to 6 reference images for character consistency | `black-forest-labs/FLUX.2-dev-NVFP4` → `~/models/image/flux2-dev-nvfp4`; Mistral-3 FP4 TE, Turbo LoRA, VAE from `Comfy-Org/flux2-dev` → `~/models/image/flux2-dev-comfy` | `142b87e7`, `ed33133c` |
 | `flux3-klein` | FLUX 3 Image Klein, 5.6B distilled, NVFP4, 16 steps, CFG 1. Up to 6 reference images (`ReferenceMultiLatent`). ~3.5x faster than `flux2-dev` with the same character identity; line art a little softer. It copies a reference into every shot, so pass the sheet only to shots that show the character. Prompts with "painterly", "watercolor" or "texture" come out blotchy and grainy; ask for "smooth flat cel colours, crisp line art, no grain" | `black-forest-labs/flux-3-image-klein-comfy` → `~/models/image/flux3-klein-comfy` (NVFP4 diffusion model, `qwen3vl_4b` int8 TE); VAE from `flux2-dev` | `feef60b0` |
@@ -27,15 +38,23 @@ r21 adds a per-job ECAPA-TDNN speaker-similarity worker (no family, no new budge
 | `seedvr2-7b`, `seedvr2-7b-sharp`, `seedvr2-3b` | SeedVR2 one-step upscaler for images and video (7B fp16 = best quality, 7B sharp int8 = more detail, 3B fp16 = faster, video default) | `Comfy-Org/SeedVR2` → `~/models/image/seedvr2` | `df488797` |
 | `esrgan-animevideo` | realesr-animevideov3, Real-ESRGAN's compact model for anime video: ~10x faster than `esrgan-anime`, a little softer | official GitHub release v0.2.5.0 (sha256 `b8a8376811077954d82ca3fcf476f1ac3da3e8a68a4f4d71363008000a18b75d`), `scripts/fetch-pth.sh` → `~/models/image/upscale-gan` |
 | `esrgan-anime` (also the first step of `flux2-refine`) | RealESRGAN x4plus anime 6B. Instant, adds no detail | official GitHub release v0.2.2.4, converted to safetensors by `scripts/fetch-pth.sh` → `~/models/image/upscale-gan` | sha256 `f872d837…` (.pth) |
+| `ace-music-v1-flash` (`music`) | Instrumental cues with a 10–60 second target and optional inline ABC score. [Weights and parameters](../ace-music-v1-flash/README.md) | `ACE-Music/ACE-Music-V1-Flash` → `~/models/audio/ace-music-v1-flash` | `24af681c6be59f85cca8213a898de2e0b854ea04` |
+| `acestep-v15-xl-base` (`music`) | Instrumental cues of 10–30 seconds at 48 kHz stereo. [Trial and parameters](../acestep-v15-xl-base/README.md) | `ACE-Music/acestep-v15-xl-base-diffusers` → `~/models/audio/acestep-v15-xl-base` | `8f40447d` |
+| `rvm-mobilenetv3` (`studio_video`) | Recurrent human matting and studio compositing for recorded camera video. See the [worker recipe](../rvm-mobilenetv3/README.md). | `SJTU-TES/RobustVideoMatting` → `~/models/vision/rvm-mobilenetv3` | `3c88b194` |
 | `birefnet` (`remove_background`, and `inpaint` with `auto_mask`) | BiRefNet (general), ComfyUI's native `RemoveBackground`: a soft foreground matte at 1024 px. ToonOut (BiRefNet tuned on anime) was tried and dropped: it kept chunks of wall with the character | `Comfy-Org/BiRefNet` → `~/models/vision/birefnet` (MIT) | `25511f87` |
 | `da3-mono-large` (`depth`) | Depth Anything 3 mono-large, ComfyUI's native DA3 nodes: relative depth (near = white) and a sky mask | `Comfy-Org/Depth-Anything-3` → `~/models/vision/depth-anything-3` (Apache-2.0) | `1aaeea51` |
 | `lama` (`inpaint`) | LaMa big-lama through spandrel (`KarsparkInpaint`). Fills small and medium holes well; a large hole comes out as a soft smear | `fashn-ai/LaMa` `big-lama.pt` (TorchScript of the official Apache-2.0 weights) → `scripts/convert-weights.sh` → `~/models/image/lama/big-lama.safetensors` | `da55aaf9` |
 | character LoRAs | for `flux2-dev` | `~/models/image/loras/<name>.safetensors` | ours |
 | `indextts-2.5` | IndexTTS-2.5 zero-shot TTS (bf16): text → narration WAV in a cloned voice. Not a ComfyUI graph: the adapter runs it in a worker process with its own venv, and `/v1/free` stops it like any family swap | `IndexTeam/IndexTTS-2.5` → `~/models/audio/indextts-2.5` (no `qwen0.6bemo4-merge`: emotion-from-text is off); `facebook/w2v-bert-2.0` → `~/models/audio/w2v-bert-2.0`; `funasr/campplus` → `~/models/audio/campplus`; `nvidia/bigvgan_v2_22khz_80band_256x` (generator only) → `~/models/audio/bigvgan-v2-22khz` | `c39ce5ba`, `da985ba0`, `e4b6ede7`, `633ff708` |
-| `maya2-native` | Maya 2 Native reference-conditioned narration, 24 kHz mono WAV. Hindi by default. The adapter starts and stops the worker per job | `~/models/audio/maya2-native`, `~/models/audio/mimi`, `~/models/audio/ecapa-voxceleb` | [Maya 2 Native pins and validation](../maya2-native/README.md) |
 | voice `narrator-male` | the built-in narrator: `examples/voice_05.wav` of the `IndexTeam/IndexTTS-2-Demo` space (a calm male storyteller, Chinese speaker, 8.4 s; original sha256 `eefb7f4a…`), made mono and turned down 7 dB (`ffmpeg -ac 1 -af volume=-7dB`): the original peaks at 0 dBFS and IndexTTS copies its loudness, which clipped (274 full-scale samples in 10 s, now 17) | `~/models/audio/indextts-voices/narrator-male.wav` (sha256 `e6ec91e4…`) | space `b01840e8` |
 
 ## Job parameters (served by karspark-core from phase 2: `/v1/jobs`, MCP)
+
+**Instrumental music** (`music`) defaults to `acestep-v15-xl-base` (10–30 seconds).
+Select `model="ace-music-v1-flash"` for a 10–60 second target or to include an inline `abc_score`.
+Both need a prompt, default to 25 seconds and take optional `bpm`, `keyscale` and `seed`.
+Use the actual duration of Flash's 48 kHz stereo PCM24 WAV for editing. Flash restarts from its
+seed on resume. ACE-Step resumes from the saved diffusion step. See the [API](../../docs/api.md#instrumental-music-music).
 
 **Images** (`image`, `layers`): PNG files.
 
@@ -84,7 +103,7 @@ loaded next to the diffusion models, so they never cost a family swap.
 {"type": "inpaint", "image": "<file_id>", "mask": "<file_id>", "grow": 16}   // mask: white = fill
 ```
 
-**Speech** (`speech`): IndexTTS narration returns a 22.05 kHz mono WAV by default. Explicit `maya2-native` returns a 24 kHz mono WAV from a reference voice. Fish runs in a separate speech recipe. Video is silent by default or carries SFX when requested; mux narration separately.
+**Speech** (`speech`): IndexTTS narration returns a 22.05 kHz mono WAV by default. Fish runs in a separate speech recipe. Video is silent by default or carries SFX when requested; mux narration separately.
 
 ```jsonc
 {"text": "Paragraph one.\n\nParagraph two.", "voice": "narrator-male", "lang": "EN", "pause_ms": 600, "seed": 7}

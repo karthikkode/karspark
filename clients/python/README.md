@@ -30,6 +30,10 @@ vid = ks.video("slow push-in, waves crash below", first_frame="start.png", last_
 print(vid)                                               # <Job job_... video queued P2>
 vid.wait().save("clip.mp4")
 
+# Match a recorded person to a studio background. A 1.15× crop enlarges furniture in the frame.
+ks.studio_video("camera.mp4", "studio.png", background_scale=1.15).wait().save("studio.mp4")
+# Defaults: lighting_match="auto", background_scale=1, grade="neutral". Use lighting_match="off" to skip matching.
+
 # talking video (LTX-2.5 + a speech file): the face follows the audio, and the MP4 carries it.
 # Length = the audio (<= 20 s). Name the speaker: one track drives the whole shot.
 talk = ks.talking_video("close-up, he answers softly", "line.wav", image="keyframe.png",
@@ -54,6 +58,29 @@ ks.jobs(state="queued,running"); ks.cancel_jobs(state="queued", type="image")
 pauses the job, and raises `JobFailed` if it fails or is cancelled (`raise_on_failure=False` to inspect).
 
 Owner-authorised long text you might want to pause: `ks.text_job("write chapter 3 ...").wait().text`.
+
+To score a narrated scene, request an instrumental and save both outputs to a directory.
+
+```python
+cue = ks.music("Sparse piano and a quiet bass pulse for a science documentary",
+               duration=25, bpm=72, keyscale="D minor", seed=24)
+cue.wait().save("scene-01/music/")  # music.wav and receipt.json
+```
+
+The default [ACE-Step](../../recipes/acestep-v15-xl-base/README.md) accepts 10–30 seconds. Set
+`model="ace-music-v1-flash"` for a 10–60 second target and optional inline ABC notation.
+
+```python
+cue = ks.music("Instrumental strings with a soft piano motif", model="ace-music-v1-flash",
+               duration=35, bpm=100, keyscale="D minor", seed=24,
+               abc_score="X:1\nM:4/4\nL:1/4\nK:Dm\nD F A2 | G F E2 | D E F A | G E D2 |]")
+cue.wait().save("scene-02/music/")
+```
+
+Both accept a 1–1,500 character prompt, default to 25 seconds and allow an integer tempo of 30–300 BPM.
+[Flash](../../recipes/ace-music-v1-flash/README.md) accepts 1–8,000 characters of ABC notation with a
+`K:` header and at least one complete bar. It restarts from the original seed after a pause.
+For editing, use the actual `duration` of the 48 kHz stereo PCM24 WAV reported in `receipt.json`.
 
 English/Telugu recorded-audio transcription runs in content mode:
 
@@ -94,10 +121,6 @@ retried with backoff (honouring `Retry-After`), `retries=5` by default. Every jo
 Tested against the real app with fake engines: `core/tests/test_client.py`.
 
 ## Batches and waiting
-
-For Hindi voice cloning, submit `ks.speech(text, model="maya2-native", voice="reference.wav", voice_text=transcript)`.
-The client can upload the local recording. Pass `voice_lang="en"` for an English reference and use
-`lang` to set the output language. [Maya model guide](../../recipes/maya2-native/README.md)
 
 ```python
 voice = ks.upload("reference.wav")

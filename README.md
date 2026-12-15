@@ -6,14 +6,14 @@ If it isn't in this repo, it isn't supposed to be on the Spark.
 ## One service for every model
 
 ```
-http://100.101.249.74:8080/v1     text APIs, /v1/jobs (images, speech, transcription, video, utilities), /v1/files
+http://100.101.249.74:8080/v1     text APIs, /v1/jobs (images, speech, music, transcription, video, utilities), /v1/files
 http://100.101.249.74:8080/mcp    the `karspark` MCP server (Streamable HTTP)
 http://100.101.249.74:8080/ui     live dashboard: mode, engines, queue, jobs
 Authorization: Bearer <project key>          (or x-api-key: <key> for Anthropic SDKs)
 ```
 
 **karspark-core** owns the GPU. Projects call it as a black box: they submit work, and core decides what
-is loaded, queues by priority and fair share, pauses and resumes jobs without losing progress, and logs
+is loaded, queues by priority and fair share, handles pauses and resumptions, and logs
 every request. Start here: [docs/integrating.md](docs/integrating.md).
 
 Each project gets its own key and tier (`scripts/karspark-keys create <project> <tier>`). Secrets stay
@@ -26,6 +26,9 @@ Atomic `POST /v1/jobs/batch`, MCP `submit_batch` and SDK `submit_batch` accept r
 See [modes](docs/modes.md) for the migration and combined-memory release gate.
 English and Telugu–English recorded-audio transcription uses Indic-Transcribe Core in content mode;
 see [the guide](docs/transcription.md) and [sample results/limits](docs/transcription-validation.md).
+
+For instrumental music, use [ACE-Step](recipes/acestep-v15-xl-base/README.md) for a 10–30 second cue or
+[ACE Music v1 Flash](recipes/ace-music-v1-flash/README.md) for a 10–60 second target with optional ABC notation.
 
 What's deployed: [docs/registry.md](docs/registry.md).
 

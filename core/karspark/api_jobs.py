@@ -192,21 +192,22 @@ async def upload(request: Request, p=Depends(principal)):
     log_info(request)["skip_request_body"] = True
     ctype = request.headers.get("content-type", "")
     if ctype.startswith("multipart/form-data"):
-        form = await request.form()
-        up = form.get("file")
-        if up is None or not hasattr(up, "read"):
-            raise JobError("multipart field 'file' is required")
-        raw, name = await up.read(), up.filename or "upload"
+        async with request.form() as form:
+            up = form.get("file")
+            if up is None or not hasattr(up, "file"):
+                raise JobError("multipart field 'file' is required")
+            if not up.size:
+                raise JobError("empty file")
+            f = await k.files.save_stream(p, up.filename or "upload", up.file, up.size)
     else:
         body = await _json(request)
         try:
             raw = base64.b64decode((body.get("data") or "").split(",", 1)[-1])
         except ValueError:
             raise JobError("data must be base64")
-        name = body.get("name") or "upload"
-    if not raw:
-        raise JobError("empty file")
-    f = await k.files.save(p, name, raw)
+        if not raw:
+            raise JobError("empty file")
+        f = await k.files.save(p, body.get("name") or "upload", raw)
     return JSONResponse({**file_view(f), "object": "file", "expires": f["expires"]}, status_code=201)
 
 

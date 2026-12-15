@@ -12,6 +12,7 @@ The old Whisper audit and realtime voice routes remain inactive.
 |---|---|---|
 | `en` | English-only | English in Latin script, potentially uppercase |
 | `te` | Telugu, including mixed English | Native Telugu script; English words may be rendered phonetically in Telugu |
+| `hi` | Hindi, including mixed English | Devanagari; English words come back in Devanagari ("GDP" → "जीडीपी") |
 
 This is transcription, not translation. Raw words are not rewritten by another language model.
 Spoken numbers may remain words. Missing/other language codes are rejected rather than guessed.

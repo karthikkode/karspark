@@ -46,8 +46,8 @@ interactive version is at `/docs`.
 
 ```jsonc
 {
-  "type": "image",                    // image | layers | video | talking_video | upscale_image | upscale_video |
-                                      // speech | transcription | speaker_similarity | remove_background |
+  "type": "image",                    // image | layers | video | studio_video | talking_video | upscale_image | upscale_video |
+                                      // music | speech | transcription | speaker_similarity | remove_background |
                                       // depth | inpaint | text
   "model": "flux2-dev",               // optional: the type's default
   "priority": 2,                      // optional: your tier's default; capped at its ceiling
@@ -64,6 +64,9 @@ checked against the real graph builder at submit time, so mistakes are a `400` n
 For local Drama 3 cloning, submit a `speech` job with `model: "fish-drama-3"`,
 `text` (1–700 characters), `voice` (the uploaded recording's file ID) and
 `voice_text` (its transcript, up to 4,000 characters). Use one job per chunk.
+Upload the reference once and submit ready chunks together with `POST /v1/jobs/batch`. Fish can
+decode four at a time when jobs share the same key, effective priority, reference file ID, exact
+transcript, encoder and sampling settings. Smaller groups run one job at a time.
 
 To design a new Drama 3 voice without a recording, omit `voice` and `voice_text` and optionally send
 `voice_description` (1–500 characters of plain language, no `<|` tokens), for example
@@ -75,11 +78,43 @@ as the voice's reference, and clone later lines from it with `voice` + `voice_te
 with a reference, `voice_text` without one, or a built-in IndexTTS voice name is a `400`.
 IndexTTS-2.5 remains the default speech model. Fish runs in content mode alongside ComfyUI.
 
-For Maya 2 Native, submit a `speech` job with `model: "maya2-native"`, `text` (1–700 characters),
-`voice` (uploaded audio file ID, up to 30 seconds) and its exact `voice_text` (1–4,000 characters).
-`lang` is the output language and `voice_lang` is the reference language. Both default to `hi`.
-The WAV is mono at 24 kHz. Pause and cancel wait for the current chunk boundary. See the
-[Maya recipe guide](../recipes/maya2-native/README.md) for supported languages and rollout status.
+#### Instrumental music (`music`)
+
+Submit a musical description with `POST /v1/jobs`. Both models run in content mode without file inputs.
+
+```json
+{"type":"music","model":"ace-music-v1-flash","prompt":"Sparse piano and a low electronic pulse under documentary narration","duration":35,"bpm":72,"keyscale":"D minor","seed":24}
+```
+
+| `model` | `duration` in seconds | Score input | Resume |
+| --- | --- | --- | --- |
+| [`acestep-v15-xl-base`](../recipes/acestep-v15-xl-base/README.md) (default) | 10–30 | None | Continues from the saved diffusion step |
+| [`ace-music-v1-flash`](../recipes/ace-music-v1-flash/README.md) | 10–60 target | Optional `abc_score` | Restarts from the original seed |
+
+The `prompt` is required and accepts 1–1,500 characters including some non-whitespace text.
+Both models default to 25 seconds. Optional controls include `bpm` (integer, 30–300), `keyscale`
+(such as `D minor` or `F# major`) and `seed` (unsigned 32-bit integer, default 0).
+
+For Flash, `abc_score` accepts a 1–8,000 character string of inline ABC notation. Include a `K:`
+header followed by at least one complete bar ending in `|`. See the [score example](../recipes/ace-music-v1-flash/README.md#request-an-instrumental).
+
+Collect the 48 kHz stereo `music.wav` and `receipt.json` from the completed job’s `outputs`.
+Flash writes 24-bit PCM and reports the actual length as `duration` in the receipt. It may differ
+from `requested_duration`. Use the actual length for timeline placement.
+
+#### Studio video (`studio_video`)
+
+Upload the camera clip and a studio background image through `POST /v1/files`, then submit their file IDs.
+
+```json
+{"type":"studio_video","video":"file_camera","background":"file_studio","lighting_match":"auto","background_scale":1.15,"grade":"neutral"}
+```
+
+The default model is `rvm-mobilenetv3`. With `lighting_match: "auto"` (default), the worker adjusts
+the recorded person's exposure and colour to suit the background. Use `"off"` to skip foreground
+matching. `background_scale` is a number from 1 to 2 (default 1) that zooms the background around
+its centre. The final `grade` can be `neutral` (default), `warm` or `cool`. Retrieve
+`studio.mp4` from the completed job’s outputs. See the [studio recipe](../recipes/rvm-mobilenetv3/README.md).
 
 #### Talking video (`talking_video`, model `ltx-2.5`)
 

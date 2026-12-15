@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build the deployment images on the Spark from this repo (skips ones already present).
-#   scripts/build-images.sh [--force] [--maya2-native | --hibana | --hibana-nvfp4 | --hibana-nvfp4-abliterated | --hibana-nvfp4-cache | --hibana-deps | --vllm-looped] [ssh-host]
+#   scripts/build-images.sh [--force] [--studio-video | --fish-batch | --hibana | --hibana-nvfp4 | --hibana-nvfp4-abliterated | --hibana-nvfp4-cache | --hibana-deps | --vllm-looped] [ssh-host]
 # The image switches select one image or fill its dependency cache.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -9,7 +9,8 @@ BUILD_SELECTION=""
 while [[ "${1:-}" == --* ]]; do
   case "$1" in
     --force) FORCE=1 ;;
-    --maya2-native) BUILD_SELECTION=maya2-native ;;
+    --studio-video) BUILD_SELECTION=studio-video ;;
+    --fish-batch) BUILD_SELECTION=fish-batch ;;
     --hibana) BUILD_SELECTION=w3 ;;
     --hibana-nvfp4) BUILD_SELECTION=nvfp4 ;;
     --hibana-nvfp4-abliterated) BUILD_SELECTION=nvfp4-abliterated ;;
@@ -66,17 +67,35 @@ prefetch_indic_asr() {
   done
 }
 
-prefetch_comfy_workers() {
-  prefetch_indic_asr
-  local archive="$ROOT/engines/comfyui/.dl/maya2-native.tar.gz"
-  local sha=c6b376868e268551d065c4206193e96257bef4a1
-  local digest=187a293063506e5573136c3ac7b42ee7433c84874bfff3f348a499c67b7e3f0a
+prefetch_rvm() {
+  mkdir -p "$ROOT/engines/comfyui/.dl"
+  local rev=53d74c6826735f01f4406b5ca9075eee27bec094
+  local digest=dfc067a77e56bd88590264f7392a22328654acbabca8a2f9c66bcd4f3b107e1e
+  local archive="$ROOT/engines/comfyui/.dl/rvm-$rev.tar.gz"
   if [[ ! -s "$archive" ]]; then
-    curl --retry 2 -fsSL -o "$archive.part" "https://codeload.github.com/MayaResearch/maya2-native/tar.gz/$sha"
+    curl --retry 2 -fsSL -o "$archive.part" "https://codeload.github.com/PeterL1n/RobustVideoMatting/tar.gz/$rev"
     printf '%s  %s\n' "$digest" "$archive.part" | sha256sum --status --check
     mv "$archive.part" "$archive"
   fi
-  printf '%s  %s\n' "$digest" "$archive" | sha256sum --check
+  printf '%s  %s\n' "$digest" "$archive" | sha256sum --status --check
+}
+
+prefetch_ace_music() {
+  local rev=73ec27d10620fcfb670c9ff6bc588b6a22bfd76e
+  local digest=8c72115cb57ad843768c9123a1911d41e6e48cc17282a83ebc7852a3b30ae1e8
+  local archive="$ROOT/engines/ace-music-v1-flash/.dl/ace.tar.gz"
+  mkdir -p "$(dirname "$archive")"
+  if [[ ! -s "$archive" ]]; then
+    curl --retry 2 -fsSL -o "$archive.part" "https://codeload.github.com/ACE-Music/ACE-Music-V1-Flash/tar.gz/$rev"
+    printf '%s  %s\n' "$digest" "$archive.part" | sha256sum --status --check
+    mv "$archive.part" "$archive"
+  fi
+  printf '%s  %s\n' "$digest" "$archive" | sha256sum --status --check
+}
+
+prefetch_studio() {
+  prefetch_indic_asr
+  prefetch_rvm
 }
 
 prefetch_fish_drama3() {
@@ -157,20 +176,24 @@ PINS
 # tag | build context | prefetch fn | build args | optional build target
 HIBANA_NVFP4_BUILD="$HIBANA_NVFP4_TAG|engines/hibana|prefetch_hibana||hibana-nvfp4"
 HIBANA_ABLITERATED_BUILD="karspark/hibana-nvfp4-abliterated:1.4.0-r4|engines/hibana-abliterated|stage_hibana_abliterated||"
-CORE_BUILD="karspark/core:0.1.0-r41|core|prefetch_core|"
-COMFY_BUILD="karspark/comfyui:0.42.4-r22|engines/comfyui|prefetch_comfy_workers|"
+CORE_BUILD="karspark/core:0.1.0-r50|core|prefetch_core|"
+COMFY_BASE_BUILD="karspark/comfyui:0.42.4-r28|engines/comfyui|prefetch_studio|"
+COMFY_BUILD="karspark/comfyui:0.42.4-r31|engines|prefetch_ace_music|"
+FISH_BUILD="karspark/fish-drama-3:3.0.0-r21|engines/fish-drama-3|prefetch_fish_drama3|"
 IMAGES=(
   "karspark/hf-cli:2.2.0-xet1.7.0|engines/hf-cli||"
   "$CORE_BUILD"
   "karspark/bench:4|bench||"
+  "$COMFY_BASE_BUILD"
   "$COMFY_BUILD"
-  "karspark/fish-drama-3:3.0.0-r14|engines/fish-drama-3|prefetch_fish_drama3|"
+  "$FISH_BUILD"
   "karspark/vllm-salient:2026-10-14-77154ca6|engines/vllm-salient/upstream||BASE=vllm/vllm-openai@sha256:a7deff2c216def98c193352aca50fb03a2ee29231355b3033dc3789009f6d23e"
   "$HIBANA_NVFP4_BUILD"
   "$HIBANA_ABLITERATED_BUILD"
 )
 case "$BUILD_SELECTION" in
-  maya2-native) IMAGES=("$COMFY_BUILD" "$CORE_BUILD") ;;
+  studio-video) IMAGES=("$CORE_BUILD" "$COMFY_BASE_BUILD" "$COMFY_BUILD") ;;
+  fish-batch) IMAGES=("$CORE_BUILD" "$FISH_BUILD") ;;
   w3|deps) IMAGES=("karspark/hibana:1.4.0-r3|engines/hibana|prefetch_hibana|") ;;
   nvfp4|nvfp4-cache) IMAGES=("$HIBANA_NVFP4_BUILD") ;;
   nvfp4-abliterated) IMAGES=("$HIBANA_ABLITERATED_BUILD") ;;
@@ -180,12 +203,24 @@ for line in "${IMAGES[@]}"; do
   IFS='|' read -r tag ctx pre args target <<<"$line"
   if (( ! FORCE )) && ssh "$HOST" "docker image inspect $tag >/dev/null 2>&1"; then echo "have  $tag"; continue; fi
   echo "build $tag  <- $ctx"
+  context_files=(.)
+  # r28 adds the updated adapter, studio worker and music worker to r24. A clean machine builds the full
+  # source stage below. Reuse only this specific local base/release pair.
+  if [[ "$tag" == karspark/comfyui:0.42.4-r28 ]] && ssh "$HOST" 'docker image inspect karspark/comfyui:0.42.4-r24 >/dev/null 2>&1'; then
+    pre=prefetch_rvm
+    args="COMFY_BASE=karspark/comfyui:0.42.4-r24"
+    context_files=(Dockerfile adapter studio music karspark_nodes .dl/rvm-53d74c6826735f01f4406b5ca9075eee27bec094.tar.gz)
+  fi
   [ -n "$pre" ] && "$pre"
   ba=""; for a in $args; do ba+=" --build-arg $a"; done
   [[ -n "$target" ]] && ba+=" --target $target"
   [[ "$ctx" == engines/hibana-abliterated ]] && ba+=" --network=none"
   # Build from a directory on the Spark: a context streamed over ssh stdin stalls BuildKit's session.
   dir="scratch/.build-$(echo "$tag" | tr ':/' '__')"
+  if [[ "$ctx" == engines ]]; then
+    context_files=(ace-music-v1-flash/{Dockerfile,run.py,worker.py,.dl/ace.tar.gz} comfyui/adapter)
+    ba+=" -f ~/$dir/ace-music-v1-flash/Dockerfile"
+  fi
   tar_options=()
   if [[ "$ctx" == engines/hibana ]]; then
     tar_options+=(--exclude='*.whl' --exclude='*.whl.part')
@@ -198,7 +233,7 @@ for line in "${IMAGES[@]}"; do
   fi
   ssh "$HOST" "rm -rf ~/$dir && mkdir -p ~/$dir"
   tar -C "$ROOT/$ctx" --exclude=.venv --exclude=__pycache__ --exclude=.pytest_cache --exclude=tests \
-    "${tar_options[@]}" -cf - . | ssh "$HOST" "tar -C ~/$dir -xf -"
+    "${tar_options[@]}" -cf - "${context_files[@]}" | ssh "$HOST" "tar -C ~/$dir -xf -"
   if [[ "$BUILD_SELECTION" == deps ]]; then
     ssh "$HOST" "docker buildx build -q --target hibana-deps --output type=cacheonly ~/$dir >/dev/null && rm -rf ~/$dir"
   else

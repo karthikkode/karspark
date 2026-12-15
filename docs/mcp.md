@@ -47,10 +47,12 @@ job history and its `artifacts_expired_at` timestamp.
 | `estimate_depth(image, resolution=1008, priority?, wait_s=50)` | Depth Anything 3 mono-large: `depth` (near = white, sky at the far end) and `sky` (white = sky), at the input size |
 | `inpaint_image(image, mask?, auto_mask?, grow=16, priority?, wait_s=50)` | LaMa: fills `mask` (white = fill), or `auto_mask="foreground"` removes the subject in one job (the clean background behind the characters). Soft on big holes; a `flux3-klein` edit fills big reveals better |
 | `generate_video(prompt, first_frame?, last_frame?, duration=5, size="1280x720", fps=24, audio="none", seed?, priority?, wait_s=50)` | LTX-2.5; the frames choose t2v, i2v or first-to-last; `audio="sfx"` for sound effects only |
+| `compose_studio_video(video, background, grade="neutral", lighting_match="auto", background_scale=1, priority?, idempotency_key?, wait_s=50)` | Supply a camera clip and a still background as file IDs. Returns `studio.mp4` with the recorded person and audio. Automatic matching adjusts the person’s exposure and colour. Use `lighting_match="off"` to skip it. Increase `background_scale` up to 2 to enlarge the background. Final grades are `neutral`, `warm` and `cool`. See the [studio recipe](../recipes/rvm-mobilenetv3/README.md). |
 | `generate_talking_video(prompt, audio, image?, last_frame?, video?, speaker?, size="576x1024", fps=24, audio_start?, duration?, seed?, priority?, wait_s=50)` | LTX-2.5 driven by an uploaded audio `file_id`: the face follows the speech (laughs and gasps too), and the MP4 carries that audio. `image` (+ `last_frame`) generates from a keyframe; `video` re-syncs an existing clip (re-rendered between its first frame and its frame at the end of the audio). Length follows the audio, at most 20 s. One track drives the whole shot: say who speaks in `prompt`/`speaker` |
 | `upscale_video(video, model="seedvr2-3b", scale=2, priority?, wait_s=50)` | SeedVR2 (`seedvr2-7b` for hero shots); `esrgan-anime` for anime: clean lines, fast, `scale=3` takes 720p to 4K (clips under ~8 s); `esrgan-animevideo` ~10x faster, softer |
-| `generate_speech(text, voice?, model?, voice_text?, voice_description?, lang?, voice_lang?, pause_ms?, seed?, priority?, wait_s=50)` | IndexTTS-2.5 defaults to `narrator-male`, `EN`, and 600 ms paragraph pauses. Fish Drama 3 clones from a file ID and transcript or designs a voice. Maya 2 Native requires a file ID and transcript. |
-| `transcribe_audio(audio, language, priority?, idempotency_key?, wait_s=50)` | Indic-Transcribe Core; `en` for English, `te` for Telugu/mixed English. Raw transcript and quality metadata; source windows are not word timestamps. See [transcription.md](transcription.md) |
+| `generate_speech(text, voice?, model?, voice_text?, voice_description?, lang?, pause_ms?, seed?, priority?, wait_s=50)` | IndexTTS-2.5 defaults to `narrator-male`, `EN`, and 600 ms paragraph pauses. Fish Drama 3 clones from a file ID and transcript or designs a voice. |
+| `generate_music(prompt, duration=25, seed=0, bpm?, keyscale?, model?, abc_score?, priority?, idempotency_key?, wait_s=50)` | The default [ACE-Step](../recipes/acestep-v15-xl-base/README.md) accepts 10–30 second cues. Choose [`model="ace-music-v1-flash"`](../recipes/ace-music-v1-flash/README.md) for a 10–60 second target and optional inline `abc_score` (1–8,000 characters). Collect `music.wav` and `receipt.json`. Use the rendered length of Flash’s 48 kHz stereo PCM24 file. |
+| `transcribe_audio(audio, language, priority?, idempotency_key?, wait_s=50)` | Indic-Transcribe Core accepts `en` for English, `te` for Telugu/mixed English or `hi` for Hindi/mixed English. Raw transcript and quality metadata; source windows are not word timestamps. See [transcription.md](transcription.md) |
 | `check_speaker_similarity(reference, takes, labels?, window_s=3, hop_s=1.5, priority?, idempotency_key?, wait_s=50)` | ECAPA-TDNN (VoxCeleb): cosine similarity of each take to the reference voice, whole take and sliding windows; the reply inlines per-take `score`/`min_segment_score` when they fit. Uncalibrated: compare sibling takes. See [speaker-similarity.md](speaker-similarity.md) |
 | every generation tool | also takes `idempotency_key`: a repeated call returns the same job |
 | `upload_file(name, data_base64)` | returns a `file_id` to pass as any image, video or audio input |
@@ -113,11 +115,13 @@ and nullable `eta_s`. Core groups work across all projects, so manual model/mode
 
 `generate_speech(model="fish-drama-3", text="...", voice=<file_id>, voice_text="...")` runs a short cloned
 chunk (text 1..700 characters, transcript up to 4000); IndexTTS remains the default.
+Consecutive Fish chunks with the same recording and transcript can reuse encoding and prompt prefill.
 `generate_speech(model="fish-drama-3", text="...", voice_description="young American woman, mid-20s, warm")`
 designs a voice with no recording (description optional, up to 500 characters). The voice varies with
 seed and wording, so keep one 20–30 s clip per character and clone later lines from it. Fish finishes the
 chunk before yielding. Coldcall/realtime and dedicated native-audio audit modes are inactive.
 
-`generate_speech(model="maya2-native", text="…", voice=<file_id>, voice_text="…")` clones the uploaded
-voice in Hindi by default. `lang` and `voice_lang` select output and reference language independently.
-See the [Maya recipe guide](../recipes/maya2-native/README.md) for request limits and rollout status.
+Upload a narration reference once and submit all ready Fish chunks together with `submit_batch`.
+Fish can decode four at a time when the jobs share the same key, effective priority, reference file ID,
+exact transcript, encoder and sampler settings. Smaller groups run one at a time. The seed remains
+per job, but the waveform can depend on batch peers. Outputs and pause/cancel stay separate.

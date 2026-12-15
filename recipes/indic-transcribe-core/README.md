@@ -22,7 +22,8 @@ verifies it before copying audited source/licence files. Weights remain read-onl
 runtime Hub downloads are disabled. A dedicated venv pins soundfile 0.14.0 and reuses the image's torch
 2.13/cu130, torchaudio 2.11, Transformers 5.20.2 and sentencepiece 0.2.2.
 
-Use explicit `language=en` for English-only or `language=te` for Telugu/mixed English. Raw repetitions
+Use explicit `language=en` for English-only, `language=te` for Telugu/mixed English or `language=hi` for
+Hindi/mixed English (Devanagari output; English words come back in Devanagari). Raw repetitions
 are preserved, source preprocessing is retained, EOS is checked before completion, and <=30-second
 chunks are saved durably. See [transcription.md](../../docs/transcription.md) for the API and limits.
 Recorded [validation](../../docs/transcription-validation.md) covers 70 public human-read clips,

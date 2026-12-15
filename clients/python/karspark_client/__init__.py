@@ -91,10 +91,12 @@ class Karspark:
     # ------------------------------------------------------------ files
     def upload(self, data: bytes | os.PathLike | str, name: str | None = None) -> str:
         """Upload bytes or a local file; returns a file_id usable as any image/video input."""
-        if not isinstance(data, bytes):
-            p = Path(data)
-            data, name = p.read_bytes(), name or p.name
-        r = self.request("POST", "/v1/files", files={"file": (name or "upload.bin", data)})
+        if isinstance(data, bytes):
+            r = self.request("POST", "/v1/files", files={"file": (name or "upload.bin", data)})
+        else:
+            path = Path(data)
+            with path.open("rb") as source:
+                r = self.request("POST", "/v1/files", files={"file": (name or path.name, source)})
         return r["file_id"]
 
     def download(self, file: str | dict, dest: os.PathLike | str) -> Path:
@@ -123,7 +125,7 @@ class Karspark:
             body["priority"] = priority
         if webhook:
             body["webhook"] = webhook
-        for k in ("image", "video", "first_frame", "last_frame", "mask"):
+        for k in ("image", "video", "first_frame", "last_frame", "mask", "background"):
             if k in body:
                 body[k] = self._input(body[k])
         if type in ("transcription", "talking_video") and "audio" in body:
@@ -152,7 +154,7 @@ class Karspark:
         items = []
         for original in jobs:
             body = {k: v for k, v in original.items() if v is not None}
-            for key in ("image", "video", "first_frame", "last_frame", "mask"):
+            for key in ("image", "video", "first_frame", "last_frame", "mask", "background"):
                 if key in body:
                     body[key] = self._input(body[key])
             if (body.get("type") or body.get("kind")) in ("transcription", "talking_video") and "audio" in body:
@@ -187,12 +189,17 @@ class Karspark:
         return self.submit("layers", image=image, layers=layers, prompt=prompt, **kw)
 
     def speech(self, text: str, *, model: str | None = None, voice: Input | None = None,
-               voice_text: str | None = None, voice_description: str | None = None,
-               voice_lang: str | None = None, **kw) -> "Job":
-        """IndexTTS narrates by default. Fish can clone a reference or design a voice.
-        Maya needs a reference and its exact voice_text and defaults both languages to Hindi."""
+               voice_text: str | None = None, voice_description: str | None = None, **kw) -> "Job":
+        """IndexTTS by default (narrator-male unless voice is given). Fish (model='fish-drama-3') clones a
+        reference voice given its exact voice_text, or without voice designs one from voice_description."""
         return self.submit("speech", text=text, model=model, voice=voice, voice_text=voice_text,
-                           voice_description=voice_description, voice_lang=voice_lang, **kw)
+                           voice_description=voice_description, **kw)
+
+    def music(self, prompt: str, *, duration: float = 25, seed: int = 0, bpm: int | None = None,
+              keyscale: str | None = None, model: str | None = None, abc_score: str | None = None, **kw) -> "Job":
+        """Generate an instrumental with ACE-Step (10–30s) or ace-music-v1-flash (10–60s target, optional ABC)."""
+        return self.submit("music", prompt=prompt, duration=duration, seed=seed, bpm=bpm, keyscale=keyscale,
+                           model=model, abc_score=abc_score, **kw)
 
     def transcribe(self, audio: Input, *, language: str, **kw) -> "Job":
         """English (en) or Telugu/mixed English (te); native-script transcript.txt and transcript.json."""
@@ -204,6 +211,14 @@ class Karspark:
         audio="sfx" adds sound effects only (never music or voices)."""
         return self.submit("video", prompt=prompt, first_frame=first_frame, last_frame=last_frame,
                            duration=duration, size=size, audio=audio, **kw)
+
+    def studio_video(self, video: Input, background: Input, *, grade: str = "neutral",
+                     lighting_match: str = "auto", background_scale: float = 1.0, **kw) -> "Job":
+        """Match the recorded person to a still background (lighting_match="auto" or "off").
+        background_scale (1–2) zooms the background. grade (neutral, warm, cool) applies to the composite.
+        """
+        return self.submit("studio_video", video=video, background=background, grade=grade,
+                           lighting_match=lighting_match, background_scale=background_scale, **kw)
 
     def talking_video(self, prompt: str, audio: Input, *, image: Input | None = None,
                       last_frame: Input | None = None, video: Input | None = None,
