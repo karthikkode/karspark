@@ -136,13 +136,105 @@ def generate(lm,codec_net,dec,prefix,seed,device):
     return dec(codec_net.quantizer.from_codes(codes))[0,0].cpu().float()
 
 
+
+# Profiles share the same prompt and per-line seed. Only the sampler changes.
+PROFILES = {
+    'original': (.60, .90, 1., False),
+    'guarded': (.60, .90, 1., True),
+    'precise': (.43, .82, 1.04, True),
+    'fluid': (.76, .95, 1.06, True),
+}
+
+
+class CodebookMask:
+    def __init__(self, start):
+        self.start = start
+
+    def __call__(self, input_ids, scores):
+        n = input_ids.shape[1] - self.start
+        lo = BASE + n % 7 * 4096
+        result = torch.full_like(scores, -torch.inf)
+        result[:, lo:lo+4096] = scores[:, lo:lo+4096]
+        if n >= 7 and n % 7 == 0:
+            result[:, 128258] = scores[:, 128258]
+        return result
+
+
+@torch.no_grad()
+def audition(job, plan, targets, digest, seed, net, dec, tok, name):
+    require(name == 'indic-speak' and plan['epoch'] <= 4, 'Expected an Indic-Speak epoch 1–4')
+    profiles = plan.get('profiles', ['original'])
+    require(isinstance(profiles, list) and 1 <= len(profiles) <= len(PROFILES)
+            and all(isinstance(k,str) and k in PROFILES for k in profiles)
+            and len(set(profiles)) == len(profiles) and len(targets)*len(profiles) <= 100,
+            'Invalid sampler selection')
+    folder = Path('/speech-adapters') / plan['adapter_job']
+    lm = LlamaForCausalLM.from_pretrained(str(ROOT/name), local_files_only=True, dtype=torch.bfloat16,
+                                          attn_implementation='sdpa', use_safetensors=True)
+    attach(lm)
+    lm.eval().to('cuda')
+    params = {k:v for k,v in lm.named_parameters() if v.requires_grad}
+    require(len(params)==224, 'Wrong projection layout')
+    identity = dict(model=name+'-lora', base=PINS[name][0], seed=seed, format='snac-r32-v1',
+                    adapter_job=plan['adapter_job'], epoch=plan['epoch'])
+    state = restore(folder / f"e{plan['epoch']:02d}.safetensors", params, identity)
+    outputs, stats = [], []
+    total = len(targets)*len(profiles)
+    cache = job/'ckpt'
+    cache.mkdir(exist_ok=True)
+    for i,r in enumerate(targets):
+        prefix = prompt(tok,name,r['text'])
+        x = torch.tensor([prefix],device='cuda')
+        for key in profiles:
+            check(job)
+            progress(job,'reading-'+key,len(stats),total)
+            base = key+'-'+r['id']
+            receipt = cache/(base+'.json')
+            if not receipt.exists():
+                temp, top, penalty, guarded = PROFILES[key]
+                torch.manual_seed(seed+i)
+                out = lm.generate(input_ids=x,attention_mask=torch.ones_like(x),max_new_tokens=1050,
+                                  do_sample=True,temperature=temp,top_p=top,top_k=50,
+                                  repetition_penalty=penalty, eos_token_id=[128258,128009,128001],
+                                  logits_processor=[CodebookMask(len(prefix))] if guarded else [],
+                                  pad_token_id=128263)
+                ids = out[0,len(prefix):].tolist()
+                audio = []
+                for t in ids:
+                    if not BASE <= t < BASE+7*4096:
+                        break
+                    audio.append(t)
+                frames = [audio[k:k+7] for k in range(0,len(audio)-6,7)]
+                good = [f for f in frames if all(0<=t-BASE-4096*j<4096 for j,t in enumerate(f))]
+                files = []
+                if good:
+                    z = net.quantizer.from_codes(unpack(sum(good,[]),'cuda'))
+                    for label,decoder in [('vocos',dec),('snac',net.decoder)]:
+                        fname = base+'-'+label+'.wav'
+                        torch.manual_seed(seed+i)
+                        wav(job/'out'/fname,decoder(z)[0,0].float().cpu())
+                        files.append(fname)
+                save_json(receipt,dict(id=r['id'],profile=key,frames=len(good),dropped=len(frames)-len(good),
+                                       partial=len(audio)%7,ended=ids[-1]==128258,files=files))
+            row = json.loads(receipt.read_bytes())
+            stats.append(row)
+            outputs.extend(row['files'])
+    save_json(job/'out/report.json',dict(identity,step=state['step'],manifest_sha256=digest,
+              profiles=PROFILES,readings=stats,peak_gib=peak()))
+    progress(job,'complete',total,total)
+    return dict(state='succeeded',outputs=[f'{job.name}/out/{o}' for o in ['report.json',*outputs]])
+
 def run(spec):
     job=Path(spec['job_dir'])
     model=spec['model']
     name=model.removesuffix('-lora')
     require(name in PINS and JOB_ID.fullmatch(job.name),'Unknown adapter')
     plan,targets,digest=read_manifest(spec,job)
-    require(plan['action']=='train','Only training supported')
+    if plan['action']=='audition':
+        require(name=='indic-speak','Svara training only')
+        check(job)
+        pcm(spec['clips'][0],job,plan['clips'][0])
+        return audition(job,plan,targets,digest,spec['seed'],codec('cuda'),vocoder('cuda'),tokenizer(name),name)
     seed=spec['seed']
     folder=Path('/speech-adapters')/job.name
     require(not folder.is_symlink(),'Bad folder')

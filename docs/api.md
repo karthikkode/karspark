@@ -315,3 +315,5 @@ model. Retired coldcall keys fail authentication until explicitly assigned a sup
 Core r52 and ComfyUI r33 add [Indic-Speak and Svara](../recipes/speech-adapters/README.md) to `voice_lora`.
 Use `indic-speak-lora` or `svara-tts-v1-lora` with a training manifest. The release checks
 the SNAC token layout and both decoders offline. The combined memory gate remains pending.
+
+ComfyUI r34 also supports owner-only `indic-speak-lora` auditions with paired Vocos and SNAC outputs. See [sampler profiles](../recipes/speech-adapters/README.md#indic-speak-sampler-comparison).

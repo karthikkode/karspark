@@ -83,6 +83,8 @@ def read_manifest(spec, job):
     train = plan["action"] == "train"
     require(train or plan["action"] == "audition", "Unknown action")
     expected = {"probes"} if train else {"adapter_job", "epoch", "targets"}
+    if not train and spec["model"] == "indic-speak-lora" and "profiles" in plan:
+        expected.add("profiles")
     require(set(plan) == {"action", "clips", "reference"} | expected, "Unexpected manifest fields")
     clips = plan["clips"]
     require(isinstance(clips, list) and 1 <= len(clips) == len(spec["clips"]) <= 5000, "Clip count mismatch")

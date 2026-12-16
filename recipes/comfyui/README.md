@@ -220,3 +220,5 @@ for the workload that led to this check.
 Core r52 and ComfyUI r33 also support owner-only [Indic-Speak and Svara training](../speech-adapters/README.md).
 The sole additional writable mount is the private speech adapter store. The 50 GiB budget applies to
 one media family at a time. Neither checkpoint becomes a general speech voice.
+
+ComfyUI r34 also supports owner-only `indic-speak-lora` auditions with paired Vocos and SNAC outputs. See [sampler profiles](../../recipes/speech-adapters/README.md#indic-speak-sampler-comparison).

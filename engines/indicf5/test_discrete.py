@@ -27,3 +27,12 @@ loss=d.objective(lm,batch,'cpu')
 loss.backward()
 assert torch.isfinite(loss) and any(p.grad is not None and p.grad.abs().max()>0 for p in lm.parameters())
 print("Verified SNAC, decoder, both prompts and masked adapter gradients.")
+
+mask = d.CodebookMask(3)
+for n in range(15):
+    scores = mask(torch.ones((1,n+3),dtype=torch.long),torch.zeros((1,156960)))
+    ok = torch.isfinite(scores[0])
+    start = d.BASE + n%7*4096
+    assert ok[start:start+4096].all()
+    assert ok[128258].item() == (n in (7,14))
+    assert ok.sum().item()==4096+int(n in (7,14))
