@@ -179,7 +179,7 @@ See [usage](transcription.md), [results and limits](transcription-validation.md)
 |---|---|---|---|---|
 | qwen3.8-flash:hibana-nvfp4-abliterated | qwen3.8-flash, alias text | 10019 | karspark/hibana-nvfp4-abliterated:1.4.0-r4 | 115 GiB budget, 262,144 tokens per request, eight slots, owner/coding access |
 | fish-drama-3:speech | fish-drama-3 | 10054 | karspark/fish-drama-3:3.0.0-r21 | 60 GiB budget, four compatible lanes per group, finish-only chunks, four encoded references and one prefill snapshot, durable WAV/results; 1–700 text characters and reference ≤180 s, or no reference with optional `voice_description` |
-| comfyui:comfy | FLUX.2, FLUX 3 Klein, Qwen layers, LTX-2.5, SeedVR2, ESRGAN, IndexTTS-2.5, BiRefNet, DA3, LaMa, Indic-Transcribe Core, ECAPA-TDNN, RVM MobileNetV3, ACE-Step XL Base, ACE Music v1 Flash and owner-only indicf5-lora, indic-speak-lora and svara-tts-v1-lora | 10020 | karspark/comfyui:0.42.4-r35 | 50 GiB budget, one family |
+| comfyui:comfy | FLUX.2, FLUX 3 Klein, Qwen layers, LTX-2.5, SeedVR2, ESRGAN, IndexTTS-2.5, BiRefNet, DA3, LaMa, Indic-Transcribe Core, ECAPA-TDNN, RVM MobileNetV3, ACE-Step XL Base, ACE Music v1 Flash and owner-only indicf5-lora, indic-speak-lora and svara-tts-v1-lora | 10020 | karspark/comfyui:0.42.4-r36 | 50 GiB budget, one family |
 
 ### Earlier content measurements
 
@@ -334,3 +334,8 @@ training and audition. Select `attention32` for attention at rank 32 and peak LR
 Both save eight epoch checkpoints and read probes at epochs 2, 4, 6 and 8. The default
 four-pass training schedule is unchanged. Match the experiment and seed for audition.
 Svara uses only the SNAC decoder. Combined memory validation remains pending.
+
+In ComfyUI r36, owner-only Indic-Speak audition manifests accept optional numeric
+`strength` from 0 to 1.25. The default 1 preserves the trained adapter. Zero bypasses
+its contribution and values above 1 amplify it. The worker scales each projection's
+LoRA residual once and records the setting in report.json. Stored weights stay unchanged.

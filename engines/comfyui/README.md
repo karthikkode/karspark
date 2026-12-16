@@ -1,6 +1,6 @@
 # Engine: comfyui
 
-The validation image `karspark/comfyui:0.42.4-r35` is built by `scripts/build-images.sh`. The
+The validation image `karspark/comfyui:0.42.4-r36` is built by `scripts/build-images.sh`. The
 [base Dockerfile](Dockerfile) produces r28. The [Flash Dockerfile](../ace-music-v1-flash/Dockerfile)
 adds the Flash worker, [IndicF5 worker](../indicf5/README.md) and refreshed adapter to that image.
 

@@ -48,3 +48,14 @@ for key in ('attention32','expanded64'):
         assert layer.lora_A.weight.shape[0]==rank
         assert layer.base.weight.grad is None
         assert layer.lora_B.weight.grad.abs().max()>0
+
+projection=d.Projection(torch.nn.Linear(8,12),64)
+x=torch.randn(4,8)
+with torch.no_grad():
+    projection.lora_B.weight.normal_()
+    base=projection.base(x)
+    delta=projection(x)-base
+    assert delta.abs().max()>0
+    for scale in [0.,.5,.75,.85,1.,1.15]:
+        projection.strength=scale
+        torch.testing.assert_close(projection(x),base+scale*delta)

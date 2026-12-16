@@ -79,6 +79,7 @@ class Projection(LoRAProjection):
         self.lora_B = nn.Linear(rank, base.out_features, bias=False)
         nn.init.zeros_(self.lora_B.weight)
         self.enabled = True
+        self.strength = 1.0
 
     @property
     def weight(self):
@@ -88,7 +89,7 @@ class Projection(LoRAProjection):
         y = self.base(x)
         if not self.enabled:
             return y
-        return y + F.linear(F.linear(x,self.lora_A.weight.to(x.dtype)),self.lora_B.weight.to(x.dtype))
+        return y + self.strength * F.linear(F.linear(x,self.lora_A.weight.to(x.dtype)),self.lora_B.weight.to(x.dtype))
 
 
 # rank, passes, peak LR, checkpoint identity. Unit scaling (alpha = rank).
@@ -193,7 +194,10 @@ def audition(job, plan, targets, digest, seed, net, dec, tok, name):
     folder = Path('/speech-adapters') / plan['adapter_job']
     lm = LlamaForCausalLM.from_pretrained(str(ROOT/name), local_files_only=True, dtype=torch.bfloat16,
                                           attn_implementation='sdpa', use_safetensors=True)
-    attach(lm,rank)
+    layers = attach(lm,rank)
+    strength = float(plan.get('strength', 1.0))
+    for layer in layers:
+        layer.strength = strength
     lm.eval().to('cuda')
     params = {k:v for k,v in lm.named_parameters() if v.requires_grad}
     require(len(params)==(224 if rank==32 else 392), 'Wrong projection layout')
@@ -244,7 +248,7 @@ def audition(job, plan, targets, digest, seed, net, dec, tok, name):
             stats.append(row)
             outputs.extend(row['files'])
     save_json(job/'out/report.json',dict(identity,step=state['step'],manifest_sha256=digest,
-              profiles=PROFILES,readings=stats,peak_gib=peak()))
+              profiles=PROFILES,strength=strength,readings=stats,peak_gib=peak()))
     progress(job,'complete',total,total)
     return dict(state='succeeded',outputs=[f'{job.name}/out/{o}' for o in ['report.json',*outputs]])
 

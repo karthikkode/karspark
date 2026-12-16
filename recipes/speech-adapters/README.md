@@ -51,3 +51,8 @@ training and audition. Select `attention32` for attention at rank 32 and peak LR
 Both save eight epoch checkpoints and read probes at epochs 2, 4, 6 and 8. The default
 four-pass training schedule is unchanged. Match the experiment and seed for audition.
 Svara uses only the SNAC decoder. Combined memory validation remains pending.
+
+In ComfyUI r36, owner-only Indic-Speak audition manifests accept optional numeric
+`strength` from 0 to 1.25. The default 1 preserves the trained adapter. Zero bypasses
+its contribution and values above 1 amplify it. The worker scales each projection's
+LoRA residual once and records the setting in report.json. Stored weights stay unchanged.
