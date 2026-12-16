@@ -3,8 +3,8 @@
 ## Pending content validation
 
 **The 2026-12-16 candidate uses core r51, ComfyUI r32 and Fish r21.**
-The [owner-only adapter pilot](../recipes/indicf5/README.md) requires a separate GPU check.
-Keep the mixed-workload gate open through this trial.
+The [owner-only adapter pilot](../recipes/indicf5/README.md) completed an isolated training job.
+The broader mixed-workload check remains open.
 
 **The 2026-12-15 baseline was core r50, ComfyUI r31 and Fish r21.**
 The [registry](registry.md) records the comparison with commit `b440119`. Use
@@ -32,6 +32,28 @@ preserved source video presentation times and AAC packet timing and payload. Dur
 jobs, 41 host samples recorded up to 58.95 GiB used with Fish and a downloader resident.
 The wider co-resident content workload suite remains pending. See the
 [studio release check](../recipes/rvm-mobilenetv3/README.md#automatic-matching-on-phone-footage).
+
+## IndicF5 training on 2026-12-16
+
+The Spark ran commit `ca19f7bbeaecab271ecc6fcf0bdc88df90a9d35c`. The candidate passed 159 core
+tests and the release image checks, including CPU gradient and recovery tests. The GPU worker
+checked seeded synthesis with the untuned model and the zero adapter before and after reload.
+An owner job completed all 1,660 updates, ten adapter saves and 20 probe recordings in a single
+attempt. No live pause or failover was exercised.
+
+| Measure | Observed |
+|---|---:|
+| Update loop, synchronized after each optimizer step | 1,306.98 s |
+| Updates 11–50, mean | 0.796 s |
+| Job including loading, verification, saves and generation | 1,398.21 s |
+| Peak allocated by PyTorch | 9.151 GiB |
+| Highest sampled whole-box use with Fish resident | 69.7 GiB |
+| Highest sampled ACPI temperature | 87.9 °C |
+
+Core supplied 134 status samples about ten seconds apart with an 81-second gap. Peaks between
+samples can be higher. This measurement covers the [rank-32 recipe](../recipes/indicf5/README.md)
+at 9,600 padded frames per batch with up to 24 examples. No private IDs, speech, transcripts,
+model deltas or individual output scores are included in this record.
 
 ## Historical release on 2026-11-09
 

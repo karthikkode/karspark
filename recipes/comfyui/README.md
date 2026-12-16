@@ -1,7 +1,7 @@
 # comfyui (images, layers, video, speech, music, transcription, speaker similarity)
 
 **Candidate for 2026-12-16** — Core r51 runs ComfyUI r32 beside Fish r21 in `content`.
-The [registry](../../docs/registry.md) describes the proposed changes and verified baseline.
+The [registry](../../docs/registry.md) records the deployed validation candidate.
 The [mixed-workload memory check](../../docs/content-validation.md#pending-content-validation)
 remains open and `content_memory_validated` is false. Use `scripts/deploy.sh --check` for a
 read-only comparison and follow the [deployment standard](../../docs/standard.md).
@@ -13,6 +13,8 @@ for that model, flattened, and checked with `scripts/validate-comfy-graphs.sh`.
 
 ComfyUI r32 adds the owner-only [IndicF5 training and audition worker](../indicf5/README.md).
 Only the separate, private adapter output directory has a writable model mount.
+The [first training workload](../../docs/content-validation.md#indicf5-training-on-2026-12-16) took
+23 min 18 s. Whole-box memory samples reached 69.7 GiB with Fish resident.
 
 ComfyUI r31 adds [ACE Music v1 Flash](../ace-music-v1-flash/README.md) alongside
 [ACE-Step XL Base](../acestep-v15-xl-base/README.md). Both run offline as per-job workers inside

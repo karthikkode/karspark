@@ -69,4 +69,7 @@ Use the [standard release procedure](../../docs/standard.md#release-procedure).
 The [CPU check](../../scripts/validate-indicf5.sh) uses the exact candidate image ID,
 a read-only checkpoint and synthetic audio. It checks the loader, gradients, decoder,
 zero initialization, bounded batching, interrupted training and paired output recovery.
-GPU performance and combined workload validation need separate measurements.
+On 16 December 2026 a 1,660-update run completed all ten passes in one attempt.
+Updates took 21 min 47 s in total. With preflight, saves and 20 readings the job took
+23 min 18 s. PyTorch allocated up to 9.151 GiB. [Telemetry and limits](../../docs/content-validation.md#indicf5-training-on-2026-12-16).
+The mixed-workload memory gate remains open.

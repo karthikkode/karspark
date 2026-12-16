@@ -20,7 +20,7 @@ one large family at a time. See [scheduler.md](scheduler.md).
 The owner-only `voice_lora` job runs inside the ComfyUI recipe in content mode. Its worker exits
 after each attempt. It shares the normal media reservation and can checkpoint for a thermal pause
 or text transition. `indicf5-lora` retains its owner restriction independently of the transcription
-and content memory gates. Its live memory and timing measurements are pending.
+and content memory gates. See the [single-job measurements](content-validation.md#indicf5-training-on-2026-12-16).
 
 ## Automatic text transition
 

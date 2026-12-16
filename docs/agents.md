@@ -96,13 +96,16 @@ Most inputs accept file IDs, karspark file URLs or base64. The IndicF5 pilot req
 IDs only. Its model listing identifies `owner_only` and `validation_only`. Other tiers receive 403,
 including keys with coding permission. Keep labels in the uploaded manifest, leave held-out recordings
 out of training and run the audition only after selecting a checkpoint. Check [the registry](registry.md)
-for rollout status before submitting. Pilot speed and memory peaks await Spark measurement.
+for rollout status before submitting. One measured 1,660-update run took 23 min 18 s including probes.
 
 External URLs are never downloaded. Download job outputs within the default 48 hours after completion.
 Standalone uploads follow the key tier’s retention period.
 Use `status`, `queue`, `get_job`, `list_jobs`, `job_events`, `list_models` and `usage` to inspect work.
 
 ## Practical quality and cost guidance
+
+- Owner-only IndicF5 training averaged 0.79 seconds per update over 1,660 updates on 2026-12-16.
+  Checkpoints and sample generation add time. See [measurement limits](content-validation.md#indicf5-training-on-2026-12-16).
 
 - Flash music writes 48 kHz stereo PCM24. Read `duration` in the receipt for the actual length and
   align accents in the editor. A pause discards intermediate work and resume starts from the saved

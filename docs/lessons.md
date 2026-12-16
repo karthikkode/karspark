@@ -228,6 +228,12 @@ The memory gate stays separate from code and image verification.
   SNAC + fine-tuned Vocos decode alone drops a real-voice round trip to CAM++ 0.75 (IndicF5's Vocos: 0.99). Local
   scope is Indian-accent English speech, images, video and animation; weights stay in `~/models` (registry rows).
 
+- **2026-12-16, progress-heavy jobs.** A client waiting on a training job with `/wait?timeout=50`
+  hit its 85-second read timeout while the job continued normally. The inner event loop in
+  `Service.wait` can reuse the same remaining timeout after each progress event. Check the
+  existing job by ID at a quiet interval after a timeout. Reuse the original idempotency key
+  if the submission reply itself was lost.
+
 ## Process lessons (why the box became unreadable)
 
 - Three install methods (upstream installer to system units, hand-made user units, ad-hoc scripts) ended

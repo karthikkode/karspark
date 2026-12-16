@@ -110,7 +110,7 @@ ordering, WAV hashes, audio format and vocabulary during execution. Invalid cont
 See the [IndicF5 recipe](../recipes/indicf5/README.md) for the private manifest format and limits.
 During training, `progress.timing_11_50` reports mean seconds per update for updates 11–50 once
 available. `progress.expected_compute_s` excludes future pauses, checkpoint writes and probe synthesis.
-It differs from the queue’s `eta_s`. Training time, memory peaks and output quality await live evaluation.
+It differs from the queue’s `eta_s`. See the [measured training run](content-validation.md#indicf5-training-on-2026-12-16).
 
 #### Instrumental music (`music`)
 

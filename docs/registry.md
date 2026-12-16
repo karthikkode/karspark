@@ -6,8 +6,10 @@ Endpoint: **http://100.101.249.74:8080**. Core is the only public service; engin
 
 Core r51 and ComfyUI r32 add the [owner-only IndicF5 pilot](../recipes/indicf5/README.md)
 to the shared media slot. Fish stays at r21. The worker requires 50 GiB available before starting.
-The declared 110 GiB combined budget is unchanged. GPU measurements are pending.
-Use the verified release record to identify the installed revision.
+The release audit matched `ca19f7b` on the Spark. One ten-pass run took **23 min 18 s**
+including probes, with 9.151 GiB peak PyTorch allocation. Whole-box usage sampled through
+core reached 69.7 GiB. See [measurements](content-validation.md#indicf5-training-on-2026-12-16).
+The 110 GiB combined budget and pending mixed-workload gate are unchanged.
 
 ## Baseline verified before the pilot
 

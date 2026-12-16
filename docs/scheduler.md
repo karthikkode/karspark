@@ -38,7 +38,7 @@ accepted run. Cancellation supersedes an earlier pause; a backend 409 is not a s
 The [IndicF5 voice pilot](../recipes/indicf5/README.md) runs as its own ComfyUI family. A fresh
 `voice_lora` attempt checks owner access at dispatch, evicts the previous family and waits up to
 60 seconds for 50 GiB of available whole-box memory. Insufficient headroom fails the job before
-the worker starts. This threshold is an admission rule. Live peak usage remains unmeasured.
+the worker starts. See [the measured training workload](content-validation.md#indicf5-training-on-2026-12-16) for observed usage.
 The job timeout is 21,600 seconds of active time. Queued and paused time is excluded.
 
 - Compatible work in the winning priority class can go first: the resident family, small utilities,
