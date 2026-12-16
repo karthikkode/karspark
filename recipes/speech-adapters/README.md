@@ -42,3 +42,12 @@ end markers. Listen for dropped words even on structurally valid outputs.
 | fluid | 0.76 | 0.95 | 1.06 | yes |
 
 At most 100 line and profile pairs. Each pair is a pause boundary. No weights are updated.
+
+### Eight-pass speech experiments
+
+ComfyUI r35 supports optional manifest field `experiment` for owner-only Indic-Speak and Svara
+training and audition. Select `attention32` for attention at rank 32 and peak LR 0.0001, or
+`expanded64` for rank 64 attention plus gate, up and down projections at peak LR 0.00005.
+Both save eight epoch checkpoints and read probes at epochs 2, 4, 6 and 8. The default
+four-pass training schedule is unchanged. Match the experiment and seed for audition.
+Svara uses only the SNAC decoder. Combined memory validation remains pending.

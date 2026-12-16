@@ -72,6 +72,14 @@ def vocoder(device):
 
 
 class Projection(LoRAProjection):
+    def __init__(self, base, rank=32):
+        nn.Module.__init__(self)
+        self.base = base.requires_grad_(False)
+        self.lora_A = nn.Linear(base.in_features, rank, bias=False)
+        self.lora_B = nn.Linear(rank, base.out_features, bias=False)
+        nn.init.zeros_(self.lora_B.weight)
+        self.enabled = True
+
     @property
     def weight(self):
         return self.base.weight
@@ -83,14 +91,27 @@ class Projection(LoRAProjection):
         return y + F.linear(F.linear(x,self.lora_A.weight.to(x.dtype)),self.lora_B.weight.to(x.dtype))
 
 
-def attach(lm):
+# rank, passes, peak LR, checkpoint identity. Unit scaling (alpha = rank).
+RUNS = {
+    None: (32, 4, 1e-4, 'snac-r32-v1'),
+    'attention32': (32, 8, 1e-4, 'snac-attention32-v2'),
+    'expanded64': (64, 8, 5e-5, 'snac-expanded64-v2'),
+}
+
+
+def attach(lm,rank=32):
     lm.requires_grad_(False)
     layers=[]
     for block in lm.model.layers:
         for key in ('q_proj','k_proj','v_proj','o_proj'):
-            layer=Projection(getattr(block.self_attn,key))
+            layer=Projection(getattr(block.self_attn,key),rank)
             setattr(block.self_attn,key,layer)
             layers.append(layer)
+        if rank == 64:
+            for key in ('gate_proj', 'up_proj', 'down_proj'):
+                layer=Projection(getattr(block.mlp,key),rank)
+                setattr(block.mlp,key,layer)
+                layers.append(layer)
     return layers
 
 
@@ -162,7 +183,8 @@ class CodebookMask:
 
 @torch.no_grad()
 def audition(job, plan, targets, digest, seed, net, dec, tok, name):
-    require(name == 'indic-speak' and plan['epoch'] <= 4, 'Expected an Indic-Speak epoch 1–4')
+    rank,passes,_,version=RUNS[plan.get('experiment')]
+    require(plan['epoch'] <= passes, 'Epoch outside experiment')
     profiles = plan.get('profiles', ['original'])
     require(isinstance(profiles, list) and 1 <= len(profiles) <= len(PROFILES)
             and all(isinstance(k,str) and k in PROFILES for k in profiles)
@@ -171,11 +193,11 @@ def audition(job, plan, targets, digest, seed, net, dec, tok, name):
     folder = Path('/speech-adapters') / plan['adapter_job']
     lm = LlamaForCausalLM.from_pretrained(str(ROOT/name), local_files_only=True, dtype=torch.bfloat16,
                                           attn_implementation='sdpa', use_safetensors=True)
-    attach(lm)
+    attach(lm,rank)
     lm.eval().to('cuda')
     params = {k:v for k,v in lm.named_parameters() if v.requires_grad}
-    require(len(params)==224, 'Wrong projection layout')
-    identity = dict(model=name+'-lora', base=PINS[name][0], seed=seed, format='snac-r32-v1',
+    require(len(params)==(224 if rank==32 else 392), 'Wrong projection layout')
+    identity = dict(model=name+'-lora', base=PINS[name][0], seed=seed, format=version,
                     adapter_job=plan['adapter_job'], epoch=plan['epoch'])
     state = restore(folder / f"e{plan['epoch']:02d}.safetensors", params, identity)
     outputs, stats = [], []
@@ -210,6 +232,8 @@ def audition(job, plan, targets, digest, seed, net, dec, tok, name):
                 if good:
                     z = net.quantizer.from_codes(unpack(sum(good,[]),'cuda'))
                     for label,decoder in [('vocos',dec),('snac',net.decoder)]:
+                        if decoder is None:
+                            continue
                         fname = base+'-'+label+'.wav'
                         torch.manual_seed(seed+i)
                         wav(job/'out'/fname,decoder(z)[0,0].float().cpu())
@@ -231,15 +255,16 @@ def run(spec):
     require(name in PINS and JOB_ID.fullmatch(job.name),'Unknown adapter')
     plan,targets,digest=read_manifest(spec,job)
     if plan['action']=='audition':
-        require(name=='indic-speak','Svara training only')
+        require(name in PINS,'Unknown checkpoint')
         check(job)
         pcm(spec['clips'][0],job,plan['clips'][0])
-        return audition(job,plan,targets,digest,spec['seed'],codec('cuda'),vocoder('cuda'),tokenizer(name),name)
+        return audition(job,plan,targets,digest,spec['seed'],codec('cuda'),vocoder('cuda') if name=='indic-speak' else None,tokenizer(name),name)
+    rank,passes,peak_lr,version=RUNS[plan.get('experiment')]
     seed=spec['seed']
     folder=Path('/speech-adapters')/job.name
     require(not folder.is_symlink(),'Bad folder')
     folder.mkdir(mode=0o700,exist_ok=True)
-    identity=dict(base=PINS[name][0],model=model,seed=seed,manifest_sha256=digest,adapter_job=job.name,format='snac-r32-v1')
+    identity=dict(base=PINS[name][0],model=model,seed=seed,manifest_sha256=digest,adapter_job=job.name,format=version)
     device='cuda'
     torch.manual_seed(seed)
     tok=tokenizer(name)
@@ -276,13 +301,13 @@ def run(spec):
     progress(job,'loading',0,1)
     lm=LlamaForCausalLM.from_pretrained(str(ROOT/name),local_files_only=True,dtype=torch.bfloat16,
                                         attn_implementation='sdpa',use_safetensors=True)
-    layers=attach(lm)
+    layers=attach(lm,rank)
     lm.to(device)
     params={k:v for k,v in lm.named_parameters() if v.requires_grad}
-    require(len(params)==224 and all('lora_' in k for k in params),'Bad rank-32 layout')
-    opt=torch.optim.AdamW(params.values(),lr=1e-4,foreach=True)
+    require(len(params)==(224 if rank==32 else 392) and all('lora_' in k for k in params),'Bad projection layout')
+    opt=torch.optim.AdamW(params.values(),lr=peak_lr,foreach=True)
     batches=list(groups(samples))
-    total=len(batches)*4
+    total=len(batches)*passes
     latest=folder/'resume.safetensors'
     state=dict(identity,step=0,training_s=0.,loss_sum=0.,epochs=[])
     if latest.exists():
@@ -308,7 +333,7 @@ def run(spec):
         lm.train()
 
     read('base')
-    for epoch in range(1,5):
+    for epoch in range(1,passes+1):
         order=batches.copy()
         random.Random(seed+epoch).shuffle(order)
         for j,idx in enumerate(order):
@@ -321,7 +346,7 @@ def run(spec):
                 raise Paused()
             start=time.monotonic()
             torch.manual_seed(seed+step)
-            opt.param_groups[0]['lr']=learning_rate(step,total)
+            opt.param_groups[0]['lr']=learning_rate(step,total)*(peak_lr/1e-4)
             opt.zero_grad(set_to_none=True)
             loss=objective(lm,[samples[i] for i in idx],device)
             loss.backward()
@@ -340,7 +365,7 @@ def run(spec):
                 store(latest,params,state,opt)
             progress(job,'training',step,total,epoch=epoch,loss=loss.item(),
                      seconds_per_step=state['training_s']/step,peak_gib=peak())
-        if epoch in (1,2,4):
+        if epoch in ((1,2,4) if passes==4 else (2,4,6,8)):
             label=f'e{epoch:02d}'
             if state['step']==epoch*len(order):
                 restore(folder/(label+'.safetensors'),params,dict(identity,epoch=epoch))
@@ -348,7 +373,7 @@ def run(spec):
             else:
                 outputs.extend(f"{label}-{r['id']}.wav" for r in targets
                                if (job/'out'/f"{label}-{r['id']}.wav").is_file())
-    save_json(job/'out/report.json',dict(state,steps=total,clips=len(rows),outputs=outputs,
+    save_json(job/'out/report.json',dict(state,rank=rank,peak_lr=peak_lr,steps=total,clips=len(rows),outputs=outputs,
               trainable=sum(p.numel() for p in params.values()),peak_gib=peak()))
     progress(job,'complete',total,total)
     return dict(state='succeeded',outputs=[f'{job.name}/out/{o}' for o in ['report.json',*outputs]])

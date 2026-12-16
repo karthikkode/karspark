@@ -36,3 +36,15 @@ for n in range(15):
     assert ok[start:start+4096].all()
     assert ok[128258].item() == (n in (7,14))
     assert ok.sum().item()==4096+int(n in (7,14))
+
+for key in ('attention32','expanded64'):
+    rank,passes,lr,_=d.RUNS[key]
+    assert passes==8 and lr==(1e-4 if rank==32 else 5e-5)
+    model=d.LlamaForCausalLM(lm.config).to(torch.bfloat16)
+    layers=d.attach(model,rank)
+    assert len(layers)==(4 if rank==32 else 7)
+    d.objective(model,batch,'cpu').backward()
+    for layer in layers:
+        assert layer.lora_A.weight.shape[0]==rank
+        assert layer.base.weight.grad is None
+        assert layer.lora_B.weight.grad.abs().max()>0

@@ -83,7 +83,10 @@ def read_manifest(spec, job):
     train = plan["action"] == "train"
     require(train or plan["action"] == "audition", "Unknown action")
     expected = {"probes"} if train else {"adapter_job", "epoch", "targets"}
-    if not train and spec["model"] == "indic-speak-lora" and "profiles" in plan:
+    if spec["model"] != MODEL and "experiment" in plan:
+        require(plan["experiment"] in ("attention32", "expanded64"), "Unknown speech experiment")
+        expected.add("experiment")
+    if not train and spec["model"] != MODEL and "profiles" in plan:
         expected.add("profiles")
     require(set(plan) == {"action", "clips", "reference"} | expected, "Unexpected manifest fields")
     clips = plan["clips"]
