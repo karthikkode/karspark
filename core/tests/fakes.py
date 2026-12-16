@@ -147,6 +147,9 @@ class FakeComfy:
                             "model_revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537", "duration_s": 1,
                             "quality": {"status": "unreviewed", "flags": []}, "timing": "Source windows only"}))
                         j["outputs"] = [f"{jid}/out/transcript.txt", f"{jid}/out/transcript.json"]
+                    elif j["body"].get("kind") == "voice_lora":
+                        (out / "receipt.json").write_text(json.dumps(j["body"]["params"]))
+                        j["outputs"] = [f"{jid}/out/receipt.json"]
                     elif j["body"].get("kind") == "music":
                         with wave.open(str(out / "music.wav"), "wb") as audio:
                             audio.setparams((2, 2, 48000, 0, "NONE", "not compressed"))

@@ -131,8 +131,11 @@ SPEAKER = Speech(SPK_CMD, ASR_ENV, "/opt/spk", "ECAPA speaker", "score")
 STUDIO = Speech([sys.executable, "/opt/studio/worker.py"], ASR_ENV, "/opt/studio", "studio video", "render")
 MUSIC = Speech(["/opt/music/venv/bin/python", "/opt/music/worker.py"], ASR_ENV, "/opt/music", "ACE-Step", "generate")
 FLASH = Speech(["/ace/venv/bin/python", "/ace/worker.py"], ASR_ENV, "/ace", "ACE Music Flash", "generate")
-WORKERS = {"music": MUSIC, "speech": SPEECH, "transcription": TRANSCRIPTION, "speaker_similarity": SPEAKER, "studio_video": STUDIO}
-ONESHOT = (SPEAKER, STUDIO, MUSIC, FLASH)
+VOICE_LORA = Speech(["/opt/indicf5/venv/bin/python", "/opt/indicf5/worker.py"], ASR_ENV,
+                    "/opt/indicf5", "IndicF5 LoRA", "voice_lora")
+WORKERS = {"music": MUSIC, "speech": SPEECH, "transcription": TRANSCRIPTION, "speaker_similarity": SPEAKER,
+           "studio_video": STUDIO, "voice_lora": VOICE_LORA}
+ONESHOT = (SPEAKER, STUDIO, MUSIC, FLASH, VOICE_LORA)
 
 
 async def _run_speech(job_id, spec, worker=SPEECH):
@@ -360,9 +363,8 @@ async def free(request):
         return err("cannot free models while a job is running", 409)
     await SPEECH.stop()              # process exit frees all worker memory before acknowledging
     await TRANSCRIPTION.stop()
-    await SPEAKER.stop()
-    await STUDIO.stop()
-    await MUSIC.stop()
+    for worker in ONESHOT:
+        await worker.stop()
     async with request.app["session"].post(f"{COMFY}/free", json={"unload_models": True, "free_memory": True}) as r:
         return web.json_response({"ok": r.status == 200})
 
@@ -422,9 +424,8 @@ async def on_startup(app):
 async def on_cleanup(app):
     await SPEECH.stop()
     await TRANSCRIPTION.stop()
-    await SPEAKER.stop()
-    await STUDIO.stop()
-    await MUSIC.stop()
+    for worker in ONESHOT:
+        await worker.stop()
     await app["session"].close()
     app["proc"].terminate()
 

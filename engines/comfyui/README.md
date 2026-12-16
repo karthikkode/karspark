@@ -1,8 +1,8 @@
 # Engine: comfyui
 
-The deployed validation image `karspark/comfyui:0.42.4-r31` is built by `scripts/build-images.sh`. The
+The validation image `karspark/comfyui:0.42.4-r32` is built by `scripts/build-images.sh`. The
 [base Dockerfile](Dockerfile) produces r28. The [Flash Dockerfile](../ace-music-v1-flash/Dockerfile)
-adds the Flash worker and refreshed adapter to that image.
+adds the Flash worker, [IndicF5 worker](../indicf5/README.md) and refreshed adapter to that image.
 
 - `python:3.12-slim` (pinned digest) + torch **2.13.0+cu130**, torchvision 0.28.0, torchaudio 2.11.0,
   comfy-kitchen 0.2.39 (built 2026-10-22, 6.9 GB; full set in `/opt/pip-freeze.txt` inside the image)

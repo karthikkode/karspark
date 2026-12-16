@@ -102,6 +102,7 @@ MAX_SPEECH_CHARS = 20000
 TRANSCRIPTION_REVISION = "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537"
 SPEAKER_REVISION = "0f99f2d0ebe89ac095bcc5903c4dd8f72b367286"   # speechbrain/spkrec-ecapa-voxceleb
 MAX_SPEAKER_TAKES = 500
+MAX_VOICE_CLIPS = 5000
 
 # Public model names per job type; the first is the default.
 MODELS = {
@@ -116,6 +117,7 @@ MODELS = {
     "speech": ["indextts-2.5"],
     "transcription": ["indic-transcribe-core"],
     "speaker_similarity": ["ecapa-voxceleb"],
+    "voice_lora": ["indicf5-lora"],
     "remove_background": ["birefnet"],
     "depth": ["da3-mono-large"],
     "inpaint": ["lama"],
@@ -158,7 +160,7 @@ def build(kind, params, inputs, ctx):
                 "upscale_image": build_upscale_image, "upscale_video": build_upscale_video,
                 "speech": build_speech, "remove_background": build_remove_background, "depth": build_depth,
                 "inpaint": build_inpaint, "transcription": build_transcription,
-                "speaker_similarity": build_speaker_similarity}
+                "speaker_similarity": build_speaker_similarity, "voice_lora": build_voice_lora}
     if kind not in builders:
         raise WorkflowError(f"unknown job type {kind!r}")
     model = params.get("model") or MODELS[kind][0]
@@ -232,6 +234,34 @@ def build_transcription(params, inputs, ctx):
     return {"transcription": True, "model": params["model"], "language": language,
             "model_dir": "/models/audio/indic-transcribe-core", "model_revision": TRANSCRIPTION_REVISION,
             "audio": "/jobs/" + inputs["audio"], "job_dir": ctx["job_dir"], "out": ctx["out"]}
+
+
+def check_voice_params(params, error=WorkflowError):
+    if params.keys() - {"seed", "model"}:
+        raise error("voice_lora accepts only model and seed alongside the uploaded manifest and clips")
+    if type(params.get("seed")) is not int or not 0 <= params["seed"] < 2**31:
+        raise error("voice_lora seed must be an integer from 0 to 2147483647")
+
+
+def build_voice_lora(params, inputs, ctx):
+    check_voice_params(params)
+    clips = inputs.get("clips")
+    if not isinstance(clips, list) or not 1 <= len(clips) <= MAX_VOICE_CLIPS:
+        raise WorkflowError(f"clips must list 1..{MAX_VOICE_CLIPS} audio files")
+    if inputs.keys() != {"manifest", "clips"}:
+        raise WorkflowError("voice_lora requires manifest and clips")
+
+    def staged(path, stem):
+        # Only the files staged by core for this attempt, never a caller-supplied host path.
+        prefix = ctx["job_dir"].rsplit("/", 1)[-1] + "/in/" + stem
+        if not isinstance(path, str) or not path.startswith(prefix) or not re.fullmatch(
+                r"(?:\.[A-Za-z0-9_-]+)?", path[len(prefix):]):
+            raise WorkflowError("voice_lora expects job-local input files")
+        return ctx["job_dir"] + "/in/" + stem + path[len(prefix):]
+
+    return {"model": params["model"], "seed": params["seed"], "job_dir": ctx["job_dir"],
+            "run_id": ctx["run_id"], "out": ctx["out"], "manifest": staged(inputs["manifest"], "manifest"),
+            "clips": [staged(x, f"clips_{i}") for i, x in enumerate(clips)]}
 
 
 def build_speaker_similarity(params, inputs, ctx):

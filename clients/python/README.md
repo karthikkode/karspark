@@ -106,6 +106,30 @@ for take in job.speaker_scores["takes"]:
 
 See [the guide](../../docs/speaker-similarity.md) for windows, thresholds and validation.
 
+## Owner-only IndicF5 pilot
+
+`ks.voice_lora(manifest, clips, *, seed=None, **kw)` accepts an uploaded JSON manifest file ID
+and ordered audio file IDs. Use the [IndicF5 recipe](../../recipes/indicf5/README.md) to prepare
+the manifest. The owner key is required for both training and audition.
+
+```python
+import json
+from pathlib import Path
+
+clip_ids = json.loads(Path("file-ids.json").read_text())  # previously uploaded WAVs in manifest order
+manifest = ks.upload("train.json")
+job = ks.voice_lora(manifest, clip_ids, seed=24, idempotency_key="voice-pilot-train-v1")
+print(job.id)
+job.wait()
+if job.state == "succeeded":
+    job.save("voice-pilot/train/")
+```
+
+Preserve the job ID and seed. For a later audition, prepare a new manifest naming the completed
+training job and selected epoch. Pass one reference file ID in `clips`, reuse the seed and give
+the new job its own idempotency key. Save `report.json` and the paired WAVs before job outputs
+expire. The adapter stays in the Spark model store. See the [API contract](../../docs/api.md#owner-only-voice-pilot-voice_lora).
+
 ## The box
 
 `ks.status()`, `ks.queue()`, `ks.models()`, `ks.mode()`, `ks.request_mode("content", hold_minutes=60)`,
@@ -139,7 +163,8 @@ for job in jobs:
 The response order matches input order. Keep file IDs and payload identical when reusing a batch key;
 a changed payload gets 409. Automatic HTTP retries reuse the prepared payload. For retries across
 separate calls/processes, upload once and retain the file IDs; re-uploading local inputs creates different
-IDs. Local paths/bytes are accepted by submit_batch and uploaded before publication.
+IDs. Most batch inputs also accept local paths or bytes, which the SDK uploads before publication.
+For `voice_lora`, supply file IDs only.
 
 Core owns family batching and mode switches. Content is default; during owner text sessions your media
 waits and resumes automatically after the 30-minute text idle hold. `text` and `qwen3.8-flash` require the

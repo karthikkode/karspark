@@ -143,7 +143,9 @@ class Workers:
             cached.loaded_model = ""  # confirmed empty; None means unknown after adoption
             self.log.scheduler_event("family_evicted", engine=cached.recipe.id, for_engine=eng.id)
         required_gib = 0 if eng.family_cache else eng.memory_gib
-        if fam == "ace-music-v1-flash":
+        if fam == "indicf5-lora":
+            required_gib = 50  # Full ComfyUI budget before the owner pilot, including activation peaks.
+        elif fam == "ace-music-v1-flash":
             required_gib = 30  # Allow for both model stages, decoding and CUDA allocation peaks.
         elif fam == "acestep-v15-xl-base":
             required_gib = MUSIC_HEADROOM_GIB
@@ -182,6 +184,12 @@ class Workers:
         if admitted and not following:
             return {"state": "lost", "error": "accepted Fish batch lane is missing"}
         if not following:
+            if job["kind"] == "voice_lora":
+                # Check the current tier again on dispatch, including thermal resume or recovery.
+                principal = await self.keys.get(job["key_id"])
+                if not principal or not principal.is_owner:
+                    return {"state": "failed", "backend_stopped": True,
+                            "error": {"message": "voice_lora requires an active owner key"}}
             problem = await self._prepare_media(eng, e, fam, lambda: run.command)
             if problem is not None and problem["state"] != "withdrawn":
                 return problem
@@ -234,7 +242,7 @@ class Workers:
             state = st.get("state")
             if state == "running":
                 continue
-            if job["kind"] in ("studio_video", "music") and state in ("paused", "cancelled", "failed", "succeeded"):
+            if job["kind"] in ("studio_video", "music", "voice_lora") and state in ("paused", "cancelled", "failed", "succeeded"):
                 # These workers exit and release their weights before the adapter publishes the state.
                 e.loaded_model = ""
             if state == "succeeded":

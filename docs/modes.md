@@ -4,7 +4,7 @@ Core has two active modes, configured in `config/modes.yaml`:
 
 | mode | engines | purpose |
 |---|---|---|
-| `content` (default) | `fish-drama-3:speech` + `comfyui:comfy` | narration, English/Telugu/Hindi transcription, speaker similarity, images, LTX-2.5 video, layers, upscaling and utilities |
+| `content` (default) | `fish-drama-3:speech` + `comfyui:comfy` | narration, English/Telugu/Hindi transcription, speaker similarity, owner-only [IndicF5 pilot](../recipes/indicf5/README.md), images, LTX-2.5 video, layers, upscaling and utilities |
 | `text` | `qwen3.8-flash:hibana-nvfp4-abliterated` | owner-authorised Flash-Next requests |
 
 The [Hibana NVFP4 recipe](../recipes/qwen3.8-flash/README.md) serves a 262,144-token window, including
@@ -16,6 +16,11 @@ Content starts on a cold boot. A core restart adopts healthy engines and preserv
 reattaches surviving media before dispatching new work. Fish and ComfyUI stay resident in content, but
 share **one media GPU execution reservation**, including utilities and family loading. ComfyUI holds
 one large family at a time. See [scheduler.md](scheduler.md).
+
+The owner-only `voice_lora` job runs inside the ComfyUI recipe in content mode. Its worker exits
+after each attempt. It shares the normal media reservation and can checkpoint for a thermal pause
+or text transition. `indicf5-lora` retains its owner restriction independently of the transcription
+and content memory gates. Its live memory and timing measurements are pending.
 
 ## Automatic text transition
 

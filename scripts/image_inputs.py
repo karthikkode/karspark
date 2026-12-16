@@ -42,7 +42,8 @@ def _sources(tag, builder):
             require_base("engines/ace-music-v1-flash", 'COMFY_BASE_BUILD="{}|')
             add("engines/comfyui", "adapter")
             add("engines/ace-music-v1-flash", "Dockerfile", "run.py", "worker.py")
-            functions.append("prefetch_ace_music")
+            add("engines", "indicf5")
+            functions.extend(("prefetch_ace_music", "prefetch_indicf5"))
     elif image == "karspark/fish-drama-3":
         add("engines/fish-drama-3", "Dockerfile", "job_server.py", "prefix_cache.py", "prefix-cache.patch",
             "batch-decode.patch", "batch-worker.patch", "batch_decode.py", "batch_worker.py")

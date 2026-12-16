@@ -1,7 +1,7 @@
 # ACE Music v1 Flash
 
 Use `model="ace-music-v1-flash"` with the existing `music` job in content mode. The implementation
-runs on core r50 and ComfyUI r31. Check `GET /v1/models` for the model name on the running system.
+was first deployed on core r50 and ComfyUI r31. Check `GET /v1/models` for the model name on the running system.
 The [ComfyUI recipe](../comfyui/README.md) runs one offline worker per job in its shared 50 GiB
 media budget. The default music model remains [ACE-Step XL Base](../acestep-v15-xl-base/README.md).
 

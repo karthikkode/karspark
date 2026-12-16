@@ -153,3 +153,14 @@ async def test_sdk_studio_reports_multipart_upload_limit(served, tmp_path):
     assert not served.comfy.runs
     files = (await served.c.get("/v1/files", headers=headers)).json()["data"]
     assert files == []
+
+
+async def test_sdk_voice_pilot_accepts_uploaded_file_ids(served):
+    def flow():
+        with Karspark(OWNER, served.url, retries=0) as ks:
+            manifest = ks.upload(b"{}", "manifest.json")
+            voice = ks.upload(b"RIFF\x24\x00\x00\x00WAVEfmt " + b"\0" * 64, "voice.wav")
+            job = ks.voice_lora(manifest, [voice], seed=15).wait(timeout=10)
+            assert job.model == "indicf5-lora" and job.data["params"]["seed"] == 15
+            assert job.state == "succeeded"
+    await asyncio.to_thread(flow)

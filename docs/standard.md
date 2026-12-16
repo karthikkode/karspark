@@ -31,8 +31,9 @@ records exactly which builds were measured.
    A private Git archive fixes the test, build and upload inputs to one commit. The script validates
    config, runs core tests, takes the Spark release lock and checks image identity. Core deployments
    build missing images first. CPU checks use the actual image IDs for graph and sampler validation,
-   Fish, transcription, speaker similarity and studio video. No GPU model or Docker socket is mounted
-   in test containers. A separate image override is refused.
+   Fish, transcription, speaker similarity, studio video and the IndicF5 pilot. The IndicF5 check
+   mounts its pinned base and vocoder configuration read-only for CPU tests. Test containers have no
+   GPU or Docker socket. A separate image override is refused.
 4. Before replacing live files the script verifies staged hashes and checks owner status for active
    jobs, queue, text streams, grace, pending switches and blocked engines. It compares the live
    recipe labels and hashes with the commit to predict adoption. Changed recipes can reload.
@@ -89,6 +90,10 @@ repo (`scripts/build-images.sh`, tagged `karspark/...`) or pulled by pinned dige
 sibling containers through the host's Docker socket, so recipe paths are host paths (`${models}`,
 `${engines}`, `${data}`). Core only ever touches containers labelled `karspark.recipe=<id>`.
 
+The [IndicF5 worker](../recipes/indicf5/README.md) writes locally trained safetensors only under
+`~/models/audio/indicf5-adapters/<job-id>/`. Base weights stay read-only. No adapter, speaker audio or
+private dataset manifest belongs in a build context or a Git commit.
+
 ## Layout in this repo
 
 ```
@@ -115,7 +120,7 @@ docs/registry.md      what is deployed, measured numbers, status
 
 ```yaml
 kind: text | media
-capabilities: [text]                 # or image, layers, video, upscale_image, upscale_video, speech, transcription,
+capabilities: [text]                 # or image, layers, video, upscale_image, upscale_video, speech, transcription, voice_lora,
                                      # remove_background, depth, inpaint
 models: [qwen3.8-27b]                # public names it serves
 served_name: qwen3.8-27b             # what the backend calls it (text)

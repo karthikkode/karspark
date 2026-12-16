@@ -75,6 +75,7 @@ curl -s $KS/v1/files/file_.../content -H "Authorization: Bearer $KEY" -o out.png
 | `speech` | `indextts-2.5` | `voice` (a 3–15 s clip to clone; optional) | `text` (≤ 20000 chars; blank line = paragraph), `voice` (`narrator-male` built in), `lang` (`EN` default, `ZH`, `JA`, `ES`, `FR`, `DE`, `KO`, `YUE`), `pause_ms` (600), `seed` |
 | `music` | [`acestep-v15-xl-base`](../recipes/acestep-v15-xl-base/README.md) (default, 10–30 s) or [`ace-music-v1-flash`](../recipes/ace-music-v1-flash/README.md) (10–60 s target) | none | Required `prompt` (1–1,500 characters). Optional `duration` (default 25), `bpm` (30–300), `keyscale`, `seed` and, for Flash only, inline `abc_score` (1–8,000 characters). Collect `music.wav` and `receipt.json`. For Flash use the actual WAV length in the receipt. [Parameters](api.md#instrumental-music-music) |
 | `transcription` | `indic-transcribe-core` | `audio` (required) | explicit `language=en` (English), `te` (Telugu/mixed English) or `hi` (Hindi/mixed English); outputs `transcript.txt/json` |
+| `voice_lora` (owner only) | [`indicf5-lora`](../recipes/indicf5/README.md) | uploaded `manifest` file ID and 1–5,000 ordered `clips` file IDs | `seed` from 0 to 2,147,483,647. The manifest selects `train` or `audition`. Collect `report.json` and the WAVs. |
 | `speaker_similarity` | `ecapa-voxceleb` | `reference` (one audio file), `takes` (1–500 audio files) | `labels` (one per take), `window_s` (1–10, default 3), `hop_s` (default 1.5). Outputs `speaker_similarity.json`: whole-take and window cosine scores ([guide](speaker-similarity.md)) |
 | `remove_background` | `birefnet` | `image` | none. Outputs `mask` (white = subject) and `cutout` (RGBA) |
 | `depth` | `da3-mono-large` | `image` | `resolution` (longest side the model sees, ÷14, default 1008). Outputs `depth` (near = white) and `sky` |
@@ -85,9 +86,14 @@ The inputs choose the video type. With no frames it's text-to-video; with `first
 image-to-video; with `first_frame` + `last_frame` it's a first-to-last transition. Videos are **silent** by
 default; `"audio": "sfx"` adds sound effects only, never music or voices.
 
-**Inputs** are a `file_id` (from `POST /v1/files`), a karspark file URL, or base64 (`data:` URLs are fine).
-URLs elsewhere on the internet are never fetched. Upload once, and reuse the `file_id` for every job that
-needs the character sheet.
+**Inputs** normally accept a `file_id` (from `POST /v1/files`), a karspark file URL, or base64 (`data:`
+URLs are fine). URLs elsewhere on the internet are never fetched. Upload once and reuse the `file_id`.
+
+The [owner-only voice pilot](api.md#owner-only-voice-pilot-voice_lora) requires file IDs for every input.
+Keep private labels in the manifest. Each training run is a single job, even for thousands of clips.
+Select the epoch using development probes, then submit a separate audition using only one training
+reference WAV and the held-out texts. Preserve the training job ID and seed. The pilot adds no public
+speaker or `speech` model. Check `GET /v1/models` and the [registry](registry.md) before use.
 
 **Collecting results**, best first:
 1. a **webhook**. karspark POSTs `{"type": "job.succeeded", "job": {...}}` on succeeded, failed, cancelled

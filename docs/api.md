@@ -47,7 +47,7 @@ interactive version is at `/docs`.
 ```jsonc
 {
   "type": "image",                    // image | layers | video | studio_video | talking_video | upscale_image | upscale_video |
-                                      // music | speech | transcription | speaker_similarity | remove_background |
+                                      // music | speech | transcription | speaker_similarity | voice_lora | remove_background |
                                       // depth | inpaint | text
   "model": "flux2-dev",               // optional: the type's default
   "priority": 2,                      // optional: your tier's default; capped at its ceiling
@@ -77,6 +77,40 @@ as the voice's reference, and clone later lines from it with `voice` + `voice_te
 `[whisper]`, `[laughs]` or `[sighs]` in `text` direct delivery in both modes. Sending `voice_description`
 with a reference, `voice_text` without one, or a built-in IndexTTS voice name is a `400`.
 IndexTTS-2.5 remains the default speech model. Fish runs in content mode alongside ComfyUI.
+
+#### Owner-only voice pilot (`voice_lora`)
+
+Use the existing `POST /v1/jobs` endpoint. `indicf5-lora` is the default and only model for this
+job type. Both training and audition require an owner key. Other keys receive 403, including
+requests through the batch endpoint. `GET /v1/models` reports `owner_only: true` and
+`validation_only: true` for the pilot. Check the [registry](registry.md) for deployment status.
+
+```json
+{
+  "type": "voice_lora",
+  "model": "indicf5-lora",
+  "manifest": "file_1111111111111111",
+  "clips": ["file_2222222222222222", "file_3333333333333333"],
+  "seed": 24
+}
+```
+
+Replace the example IDs with files from `POST /v1/files`. Supply one JSON manifest and 1–5,000 audio
+file IDs in the exact order of the manifest’s `clips` rows. Core rejects inline data, URLs and paths
+for this job type. The only optional model parameter is `seed`, an integer from 0 to 2,147,483,647.
+Core picks and records a seed if omitted. Use the same seed for training and its later audition.
+Core checks request fields and stages the files at submission. The worker validates the manifest,
+ordering, WAV hashes, audio format and vocabulary during execution. Invalid content fails the job.
+
+| Manifest `action` | Required inputs | Results |
+| --- | --- | --- |
+| `train` | Unique labelled 24 kHz mono PCM16 WAVs, a zero-based `reference` index and 1–8 `probes` | `report.json` and probe WAVs for the base and epochs 1, 3, 5 and 10 |
+| `audition` | One reference WAV, `reference: 0`, a completed `adapter_job` ID, an `epoch` from 1 to 10 and 1–200 `targets` | `report.json` and paired WAVs for the base and selected epoch |
+
+See the [IndicF5 recipe](../recipes/indicf5/README.md) for the private manifest format and limits.
+During training, `progress.timing_11_50` reports mean seconds per update for updates 11–50 once
+available. `progress.expected_compute_s` excludes future pauses, checkpoint writes and probe synthesis.
+It differs from the queue’s `eta_s`. Training time, memory peaks and output quality await live evaluation.
 
 #### Instrumental music (`music`)
 
@@ -176,7 +210,8 @@ fails with that message; one stopped for looping says so.
 
 Job inputs, outputs, and checkpoints expire by default 48 hours after the job finishes. The hourly
 sweep sets `artifacts_expired_at` and removes the file records. The job response retains its status,
-timings, and historical output metadata. Expired download links return 404.
+timings, and historical output metadata. Expired download links return 404. The IndicF5 adapter
+weights live separately in the Spark model store. Its job output links cover reports and WAVs only.
 
 | route | |
 |---|---|

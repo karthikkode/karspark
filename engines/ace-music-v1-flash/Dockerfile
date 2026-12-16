@@ -27,3 +27,19 @@ COPY ace-music-v1-flash/run.py /ace/run.py
 RUN cd /ace && /ace/venv/bin/python -c "import inspect, run, torch, acemusic.audio_output; from transformers import Qwen3_5ForCausalLM, DynamicCache; from acemusic.backend.pytorch import lm_transformers, dit, audio_decoder; assert torch.version.cuda; assert 'past_key_values' in inspect.signature(Qwen3_5ForCausalLM.forward).parameters; assert run.options({'prompt':'piano','duration':40,'seed':0})['lyrics'] == ''"
 COPY ace-music-v1-flash/worker.py /ace/worker.py
 COPY comfyui/adapter /opt/adapter
+
+# Owner-only IndicF5 job. Pure Python additions use the existing CUDA Torch and
+# audio libraries. No runtime downloads, Hugging Face remote code or engine port.
+COPY indicf5/.dl /tmp/indicf5
+COPY indicf5/runtime.sha256 indicf5/source.sha256 /tmp/indicf5/
+RUN cd /tmp/indicf5 && sha256sum -c runtime.sha256 && sha256sum -c source.sha256 \
+ && python3 -m venv --system-site-packages /opt/indicf5/venv \
+ && /opt/indicf5/venv/bin/pip install --no-index --no-deps --no-cache-dir ./*.whl \
+ && tar -xzf encodec-0.1.1.tar.gz -C /opt/indicf5 --strip-components=1 encodec-0.1.1/encodec encodec-0.1.1/LICENSE \
+ && cp -r f5_tts README.md /opt/indicf5/ \
+ && cd /opt/indicf5 && touch f5_tts/__init__.py f5_tts/model/__init__.py f5_tts/model/backbones/__init__.py \
+ && sed -i '/^import jieba$/d; /^from pypinyin import/d; /^jieba.initialize()/d; /^print("Word segmentation/d' f5_tts/model/utils.py \
+ && sed -i '/^from librosa.filters import/d' f5_tts/model/modules.py \
+ && rm -r /tmp/indicf5
+COPY indicf5/*.py /opt/indicf5/
+RUN cd /opt/indicf5 && /opt/indicf5/venv/bin/python -c 'import backend, worker'

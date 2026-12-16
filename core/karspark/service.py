@@ -6,6 +6,7 @@ import asyncio
 import base64
 import hashlib
 import json
+import re
 import time
 from pathlib import Path
 
@@ -32,6 +33,16 @@ def parse_priority(v):
     return p
 
 
+def _check_voice_access(p, body):
+    """Check before idempotent replay, including the shared HTTP/MCP batch path."""
+    kind = body.get("type") or body.get("kind")
+    if kind == "voice_lora" or body.get("model") == "indicf5-lora":
+        if not p.is_owner:
+            raise JobError("voice_lora requires an owner key", 403)
+        if kind != "voice_lora":
+            raise JobError("indicf5-lora is reserved for voice_lora jobs")
+
+
 class Service:
     def __init__(self, k):
         self.submit_lock = asyncio.Lock()
@@ -40,6 +51,7 @@ class Service:
     # ---------------------------------------------------------------- jobs
     async def submit(self, p, body: dict, request_id=None, idem_key=None) -> tuple[dict, bool]:
         async with self.submit_lock:
+            _check_voice_access(p, body)
             key = idem_key or body.get("idempotency_key")
             old = await self.k.jobs.by_idem(p, key)
             if old:
@@ -61,6 +73,12 @@ class Service:
             raise JobError("batch idempotency_key must be a string of 1..256 characters")
         if not isinstance(items, list) or not 1 <= len(items) <= k.cfg.sched.batch_max_items:
             raise JobError(f"jobs must contain 1..{k.cfg.sched.batch_max_items} items")
+        for index, item in enumerate(items):
+            if isinstance(item, dict):
+                try:
+                    _check_voice_access(p, item)
+                except JobError as exc:
+                    raise JobError(f"jobs[{index}]: {exc}", exc.status) from exc
         digest = hashlib.sha256(json.dumps(items, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
         manifest_key = "batch:" + p.key_id + ":" + hashlib.sha256(idem_key.encode()).hexdigest() if idem_key else None
         async with self.submit_lock:
@@ -147,6 +165,15 @@ class Service:
                     params.pop(option, None)
         elif kind not in ("text", "studio_video") and params.get("seed") is None:
             params["seed"] = new_seed()  # fixed now, so a resumed job continues the same picture
+        if kind == "voice_lora":
+            # Only references are allowed. Reject invalid or oversized submissions before staging thousands of links.
+            clips = body.get("clips")
+            if not isinstance(clips, list) or not 1 <= len(clips) <= workflows().MAX_VOICE_CLIPS:
+                raise JobError(f"clips must list 1..{workflows().MAX_VOICE_CLIPS} uploaded audio file IDs")
+            if any(not isinstance(v, str) or not re.fullmatch(r"file_[0-9a-f]{16}", v)
+                   for v in (body.get("manifest"), *clips)):
+                raise JobError("voice_lora requires uploaded file IDs for manifest and clips")
+            workflows().check_voice_params(params, JobError)
         job_id = new_id()
         d = k.jobs.dir(job_id) / "in"
         inputs = {}
@@ -297,7 +324,8 @@ class Service:
         if not owner:
             running = [j if p and j["project"] == p.name else
                        {"kind": j["kind"], "model": j["model"], "state": j["state"], "priority": j["priority"],
-                        "project": "(another project)", "progress": j["progress"]} for j in running]
+                        "project": "(another project)", "progress": None if j["kind"] == "voice_lora" else j["progress"]}
+                       for j in running]
         depth: dict = {}
         for row in await k.sched.queue_view():
             key = f"{row['engine']}/P{row['priority']}"
@@ -331,7 +359,8 @@ class Service:
                     "upscale_image": default_model("upscale_image"), "upscale_video": default_model("upscale_video"),
                     "remove_background": default_model("remove_background"), "depth": default_model("depth"),
                     "inpaint": default_model("inpaint"), "transcription": default_model("transcription"),
-                    "speaker_similarity": default_model("speaker_similarity"), "music": default_model("music")}
+                    "speaker_similarity": default_model("speaker_similarity"), "music": default_model("music"),
+                    "voice_lora": default_model("voice_lora")}
         for model, rids in k.cfg.model_index.items():
             r = k.cfg.recipes[rids[0]]
             caps = [c for c in r.capabilities if c == "text" or model in k.cfg.capability_models(c)]
@@ -342,7 +371,9 @@ class Service:
                 continue
             out.append({"id": model, "object": "model", "owned_by": "karspark", "capability": caps, "modes": modes,
                         "loaded": any(k.engines.ready(rid) for rid in rids) and cur in modes,
-                        "validation_only": model == "indic-transcribe-core" and not k.cfg.transcription_validated,
+                        "validation_only": model == "indicf5-lora" or (
+                            model == "indic-transcribe-core" and not k.cfg.transcription_validated),
+                        **({"owner_only": True} if model == "indicf5-lora" else {}),
                         "default_for": [c for c, m in defaults.items() if m == model]})
         return out
 

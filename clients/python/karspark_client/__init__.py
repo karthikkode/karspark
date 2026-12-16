@@ -201,6 +201,10 @@ class Karspark:
         return self.submit("music", prompt=prompt, duration=duration, seed=seed, bpm=bpm, keyscale=keyscale,
                            model=model, abc_score=abc_score, **kw)
 
+    def voice_lora(self, manifest: str, clips: Iterable[str], *, seed: int | None = None, **kw) -> "Job":
+        """Owner pilot. Pass a manifest file ID and ordered clip file IDs from upload()."""
+        return self.submit("voice_lora", manifest=manifest, clips=list(clips), seed=seed, **kw)
+
     def transcribe(self, audio: Input, *, language: str, **kw) -> "Job":
         """English (en) or Telugu/mixed English (te); native-script transcript.txt and transcript.json."""
         return self.submit("transcription", audio=audio, language=language, **kw)

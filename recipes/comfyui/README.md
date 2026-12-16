@@ -1,15 +1,18 @@
 # comfyui (images, layers, video, speech, music, transcription, speaker similarity)
 
-**Live candidate on 2026-12-15** — Core r50 runs ComfyUI r31 beside Fish r21 in `content`.
-The [registry](../../docs/registry.md) records the comparison with commit `b440119`.
+**Candidate for 2026-12-16** — Core r51 runs ComfyUI r32 beside Fish r21 in `content`.
+The [registry](../../docs/registry.md) describes the proposed changes and verified baseline.
 The [mixed-workload memory check](../../docs/content-validation.md#pending-content-validation)
 remains open and `content_memory_validated` is false. Use `scripts/deploy.sh --check` for a
 read-only comparison and follow the [deployment standard](../../docs/standard.md).
 
-One container, `karspark/comfyui:0.42.4-r31` ([engine](../../engines/comfyui/README.md)), serves every
+One container, `karspark/comfyui:0.42.4-r32` ([engine](../../engines/comfyui/README.md)), serves every
 diffusion model. Weights are read-only from `~/models` via `extra_model_paths.yaml`. The graphs live in
 [workflows.py](../../engines/comfyui/adapter/workflows.py). Each one is the official ComfyUI template
 for that model, flattened, and checked with `scripts/validate-comfy-graphs.sh`.
+
+ComfyUI r32 adds the owner-only [IndicF5 training and audition worker](../indicf5/README.md).
+Only the separate, private adapter output directory has a writable model mount.
 
 ComfyUI r31 adds [ACE Music v1 Flash](../ace-music-v1-flash/README.md) alongside
 [ACE-Step XL Base](../acestep-v15-xl-base/README.md). Both run offline as per-job workers inside
@@ -35,6 +38,7 @@ and Fish r21. ComfyUI has retained its 50 GiB budget since that run.
 
 | model (`"model"`) | what | weights | revision |
 |---|---|---|---|
+| `indicf5-lora` | Owner-only adapter training and paired auditions | `ai4bharat/IndicF5` → `~/models/audio/indicf5` | `fb652a96e508091045890dae5bb99fe511facbcf` |
 | `indic-transcribe-core` | English, Telugu/mixed or Hindi/mixed recorded audio to raw native-script text/JSON; on-demand worker, not a graph | `bodhan-ai/indic-transcribe-core` → `~/models/audio/indic-transcribe-core` | `e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537` |
 | `ecapa-voxceleb` | speaker similarity: cosine of ECAPA-TDNN speaker embeddings, reference vs. each take, whole take and ~3 s windows; per-job worker, not a graph | `speechbrain/spkrec-ecapa-voxceleb` → `~/models/audio/ecapa-voxceleb` | `0f99f2d0ebe89ac095bcc5903c4dd8f72b367286` |
 | `flux2-dev` | FLUX.2 [dev] NVFP4 (pure). Default: Turbo LoRA v2 at 12 steps. Up to 6 reference images for character consistency | `black-forest-labs/FLUX.2-dev-NVFP4` → `~/models/image/flux2-dev-nvfp4`; Mistral-3 FP4 TE, Turbo LoRA, VAE from `Comfy-Org/flux2-dev` → `~/models/image/flux2-dev-comfy` | `142b87e7`, `ed33133c` |

@@ -50,6 +50,7 @@ the owner's text session takes precedence. One project cannot hold an endless fa
 | narration | `generate_speech`: `indextts-2.5` default, `fish-drama-3` for cloning or described voices |
 | instrumental music | `generate_music` defaults to [ACE-Step](../recipes/acestep-v15-xl-base/README.md) for 10–30 s. Set [`model="ace-music-v1-flash"`](../recipes/ace-music-v1-flash/README.md) for a 10–60 s target and optional inline `abc_score` (1–8,000 characters). Both require a prompt (1–1,500 characters) and accept `duration` (default 25), `bpm` (30–300), `keyscale` and `seed` (default 0). Save `music.wav` and `receipt.json`. |
 | transcription | `transcribe_audio`: `indic-transcribe-core`, requires `language=en` (English), `te` (Telugu/mixed English) or `hi` (Hindi/mixed English) |
+| owner-only voice pilot | Use `submit_batch` with one [`voice_lora` job](../recipes/indicf5/README.md) for `indicf5-lora`. Supply a private `manifest` file ID, ordered `clips` file IDs and a fixed `seed`. Training and audition both require the owner tier. |
 | voice-clone QA | `check_speaker_similarity`: `ecapa-voxceleb`; one `reference` file ID + 1–500 `takes` (+ `labels`); whole-take and ~3 s window cosine scores. See [speaker-similarity.md](speaker-similarity.md) |
 | video | `generate_video`: `ltx-2.5`; no frames = t2v, first frame = i2v, first + last = transition |
 | studio video | `compose_studio_video` uses `rvm-mobilenetv3` to composite a recorded person over an uploaded background image. Supply `video` and `background` file IDs. `lighting_match="auto"` adjusts foreground exposure and colour. Use `"off"` to skip matching. `background_scale` (1–2, default 1) enlarges the scenery around its centre. The MP4 uses the recorded performance and audio. |
@@ -88,11 +89,17 @@ Transcription returns raw text plus `transcript.json` with quality flags and sou
 requests produce Latin-script English. Mixed speech may render English words in Telugu script for
 `te` or Devanagari for `hi`.
 Inspect names, numbers, omissions and flags before downstream edits. Windows are not word alignment;
-`quality.status=unreviewed` is not calibrated confidence. A model marked `validation_only` is owner-only
-(503 for project keys). See [transcription.md](transcription.md) for the contract and validation limits.
+`quality.status=unreviewed` is not calibrated confidence. When transcription is marked `validation_only`,
+project keys receive 503. See [transcription.md](transcription.md) for the contract and validation limits.
 
-Inputs are file IDs, karspark file URLs or base64. External URLs are not downloaded. Outputs are file
-records/URLs owned by the submitting key; download retained results before expiration (standard 7 days).
+Most inputs accept file IDs, karspark file URLs or base64. The IndicF5 pilot requires uploaded file
+IDs only. Its model listing identifies `owner_only` and `validation_only`. Other tiers receive 403,
+including keys with coding permission. Keep labels in the uploaded manifest, leave held-out recordings
+out of training and run the audition only after selecting a checkpoint. Check [the registry](registry.md)
+for rollout status before submitting. Pilot speed and memory peaks await Spark measurement.
+
+External URLs are never downloaded. Download job outputs within the default 48 hours after completion.
+Standalone uploads follow the key tier’s retention period.
 Use `status`, `queue`, `get_job`, `list_jobs`, `job_events`, `list_models` and `usage` to inspect work.
 
 ## Practical quality and cost guidance

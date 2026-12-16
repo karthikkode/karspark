@@ -2,7 +2,11 @@
 
 ## Pending content validation
 
-**As of 2026-12-15, the live candidate is core r50, ComfyUI r31 and Fish r21.**
+**The 2026-12-16 candidate uses core r51, ComfyUI r32 and Fish r21.**
+The [owner-only adapter pilot](../recipes/indicf5/README.md) requires a separate GPU check.
+Keep the mixed-workload gate open through this trial.
+
+**The 2026-12-15 baseline was core r50, ComfyUI r31 and Fish r21.**
 The [registry](registry.md) records the comparison with commit `b440119`. Use
 `scripts/deploy.sh --check` to check for drift and follow the [deployment standard](standard.md).
 

@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 UNIT = ".config/systemd/user/karspark-core.service"
 CLEANUP = "bin/cleanup-job-artifacts"
 CRON = '40 * * * * "$HOME/bin/cleanup-job-artifacts" --scheduled # karspark-job-cleanup'
-CHECKS = ["comfy-graphs", "fish-adapter", "transcription", "speaker", "studio-video"]
+CHECKS = ["comfy-graphs", "fish-adapter", "transcription", "speaker", "studio-video", "indicf5"]
 SSH = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "-o", "ServerAliveInterval=10",
        "-o", "ServerAliveCountMax=2"]
 

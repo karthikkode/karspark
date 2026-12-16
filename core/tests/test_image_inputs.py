@@ -52,6 +52,8 @@ def test_shared_source_changes_only_affected_images(images, monkeypatch):
     for name, affected in [
         ("engines/comfyui/adapter/workflows.py", {overlay, CORE}),
         ("engines/comfyui/asr/worker.py", {base, overlay}),
+        ("engines/indicf5/worker.py", {overlay}),
+        ("engines/indicf5/runtime.sha256", {overlay}),
         ("engines/hibana/start.sh", set(tags[-2:])),
         ("engines/fish-drama-3/job_server.py", {tags[3]}),
         ("core/uv.lock", {CORE}),

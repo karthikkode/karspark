@@ -27,6 +27,9 @@ See [modes](docs/modes.md) for the migration and combined-memory release gate.
 English, Telugu–English and Hindi–English recorded-audio transcription uses Indic-Transcribe Core in content mode;
 see [the guide](docs/transcription.md) and [sample results/limits](docs/transcription-validation.md).
 
+The [IndicF5 pilot](recipes/indicf5/README.md) lets an owner train and compare a private rank-32 voice
+adapter through content jobs. Deploy verifies the worker on CPU before a service change.
+
 For instrumental music, use [ACE-Step](recipes/acestep-v15-xl-base/README.md) for a 10–30 second cue or
 [ACE Music v1 Flash](recipes/ace-music-v1-flash/README.md) for a 10–60 second target with optional ABC notation.
 

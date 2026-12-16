@@ -29,6 +29,8 @@ add a standalone systemd unit, a public port, or a key outside core's key store.
   `~`, no `*.bak` (git is the history), and nothing may depend on `~/scratch`.
 - Secrets: only `~/core/env` (chmod 600) on the Spark. Never print a key or commit it. Read it inside the
   remote command. Project keys come from `scripts/karspark-keys`.
+- The owner-only IndicF5 pilot also requires the release's CPU check of the pinned local base.
+  Keep private audio, manifest IDs, adapters and readings out of Git.
 - Core's tests (`cd core && uv run pytest`) and `scripts/validate-comfy-graphs.sh` must pass before a deploy.
 - Never run anything holding the Docker socket against the box (core, test configs) without first proving
   read-only that it won't touch live engines. A smoke run once killed Flash-Next (docs/lessons.md).

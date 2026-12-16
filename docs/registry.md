@@ -2,9 +2,16 @@
 
 Endpoint: **http://100.101.249.74:8080**. Core is the only public service; engines remain loopback-only.
 
-## Live service on 2026-12-15
+## Validation candidate on 2026-12-16
 
-**Core r50, ComfyUI r31 and Fish r21 are running on `edgexpert-bd12` as a validation candidate.**
+Core r51 and ComfyUI r32 add the [owner-only IndicF5 pilot](../recipes/indicf5/README.md)
+to the shared media slot. Fish stays at r21. The worker requires 50 GiB available before starting.
+The declared 110 GiB combined budget is unchanged. GPU measurements are pending.
+Use the verified release record to identify the installed revision.
+
+## Baseline verified before the pilot
+
+**Core r50, ComfyUI r31 and Fish r21 were running on `edgexpert-bd12` as a validation candidate.**
 The read-only audit matched the installed service unit, all 16 configuration and recipe YAML files
 and the running application sources, including the Fish patches, to commit `b440119`.
 The running image IDs matched the corresponding local tags on the Spark. Commit `617b1f0` brought
@@ -30,7 +37,7 @@ between chunks. A failed eviction or uncertain backend stop blocks further media
 
 | Model | Recipe | Verified result | Memory |
 | --- | --- | --- | --- |
-| [ACE Music v1 Flash](../recipes/ace-music-v1-flash/README.md) | `comfyui:comfy` | Live on core r50 and ComfyUI r31. Four 38.4 s cues took 87.44–96.34 s per worker with Fish r21 resident. Transformers BF16, drafter disabled. | Peak PyTorch CUDA allocation 4.75 GiB within the 50 GiB recipe. Whole-host peak unmeasured. |
+| [ACE Music v1 Flash](../recipes/ace-music-v1-flash/README.md) | `comfyui:comfy` | Measured on core r50 and ComfyUI r31. Four 38.4 s cues took 87.44–96.34 s per worker with Fish r21 resident. Transformers BF16, drafter disabled. | Peak PyTorch CUDA allocation 4.75 GiB within the 50 GiB recipe. Whole-host peak unmeasured. |
 | [ACE-Step 1.5 XL Base](../recipes/acestep-v15-xl-base/README.md) | `comfyui:comfy` | On core r49 and ComfyUI r30, a 25 s score took 80.51 s of job run time. A second 10 s recording supplied a percussion accent placed at 6.500 s in the narrated scene. | Worker peak CUDA allocation 12.03 GiB. The highest of eight whole-host samples during the job was 72.7 GiB with Fish resident. |
 
 ## Studio video (2026-12-10)
@@ -166,7 +173,7 @@ See [usage](transcription.md), [results and limits](transcription-validation.md)
 |---|---|---|---|---|
 | qwen3.8-flash:hibana-nvfp4-abliterated | qwen3.8-flash, alias text | 10019 | karspark/hibana-nvfp4-abliterated:1.4.0-r4 | 115 GiB budget, 262,144 tokens per request, eight slots, owner/coding access |
 | fish-drama-3:speech | fish-drama-3 | 10054 | karspark/fish-drama-3:3.0.0-r21 | 60 GiB budget, four compatible lanes per group, finish-only chunks, four encoded references and one prefill snapshot, durable WAV/results; 1–700 text characters and reference ≤180 s, or no reference with optional `voice_description` |
-| comfyui:comfy | FLUX.2, FLUX 3 Klein, Qwen layers, LTX-2.5, SeedVR2, ESRGAN, IndexTTS-2.5, BiRefNet, DA3, LaMa, Indic-Transcribe Core, ECAPA-TDNN, RVM MobileNetV3, ACE-Step XL Base and ACE Music v1 Flash | 10020 | karspark/comfyui:0.42.4-r31 | 50 GiB budget, one family |
+| comfyui:comfy | FLUX.2, FLUX 3 Klein, Qwen layers, LTX-2.5, SeedVR2, ESRGAN, IndexTTS-2.5, BiRefNet, DA3, LaMa, Indic-Transcribe Core, ECAPA-TDNN, RVM MobileNetV3, ACE-Step XL Base, ACE Music v1 Flash and owner-only indicf5-lora | 10020 | karspark/comfyui:0.42.4-r32 | 50 GiB budget, one family |
 
 ### Earlier content measurements
 
@@ -250,8 +257,9 @@ The shared `vllm-salient` image also serves the retained Flash-Next baseline.
 | `Comfy-Org/SeedVR2@df488797` (7B fp16, 7B sharp int8, 3B fp16, VAE) | `~/models/image/seedvr2` | 32.1 GB | `seedvr2-*` |
 | `IndexTeam/IndexTTS-2.5@c39ce5ba` (no emotion-text model) | `~/models/audio/indextts-2.5` | 4.3 GB | `indextts-2.5` |
 | `facebook/w2v-bert-2.0@da985ba0` (safetensors only) | `~/models/audio/w2v-bert-2.0` | 2.3 GB | `indextts-2.5` |
-| `ai4bharat/IndicF5@fb652a96` (gated, MIT on the card; DiT + bundled Vocos weights in `model.safetensors`) | `~/models/audio/indicf5` | 1.4 GB | shelved (2026-11-22, Telugu trial; no recipe). Best local Telugu clone heard: ElevenLabs-voice clone ~0% CER, CAM++ 0.956 |
-| `charactr/vocos-mel-24khz@0feb3fdd` (`config.yaml` only; the pickle was checked tensor-for-tensor identical to IndicF5's bundled vocoder, then deleted) | `~/models/audio/vocos-mel-24khz` | 4 KB | shelved with IndicF5 and SPRING_F5 (2026-11-22) |
+| `ai4bharat/IndicF5@fb652a96` (gated, MIT on the card; DiT + bundled Vocos weights in `model.safetensors`) | `~/models/audio/indicf5` | 1.4 GB | Owner pilot via `comfyui:comfy`. Historical 2026-11-22 baseline was an ElevenLabs-voice clone ~0% CER, CAM++ 0.956 |
+| `charactr/vocos-mel-24khz@0feb3fdd` (`config.yaml` only; the pickle was checked tensor-for-tensor identical to IndicF5's bundled vocoder, then deleted) | `~/models/audio/vocos-mel-24khz` | 4 KB | IndicF5 pilot decoder configuration |
+| Private locally trained IndicF5 adapters | `~/models/audio/indicf5-adapters/<job-id>/` | About 40 MB per epoch plus recovery state | Owner auditions only |
 | `SPRINGLab/SPRING_F5@7c9a18e6` (Apache-2.0, F5-TTS v1 Base 330M, 3,220 h Indic; the `model_170000.pt` pickle's `model_state_dict` and `ema_model_state_dict` saved as `checkpoints/model.safetensors` and `model_ema.safetensors` with a weights-only load, pickle deleted; vocoder from IndicF5) | `~/models/audio/spring-f5` | 2.6 GB | shelved (2026-11-22, Telugu trial; no recipe; still robotic by ear). The card's loader uses the raw weights (`use_ema=False`), which sounded choppy; EMA is smoother. Its vocab has no ZWNJ (U+200C maps to a space and splits words), so strip it from ref and gen text. Base is SWivid/F5-TTS, whose weights are CC BY-NC: check before commercial use. ElevenLabs-voice clone 0.0–0.6% CER, 68 s in 42–69 s, 3 GiB |
 | `bodhan-ai/indic-speak@76e0814f` (gated, Indic Open Model License v1.0; 3.8B Llama-3.2 + SNAC quantizer + fine-tuned Vocos; `vocos/best.pt` EMA weights saved as `vocos/decoder.safetensors` + `decoder.json` with a weights-only load, pickle deleted) | `~/models/audio/indic-speak` | 6.4 GB | shelved (2026-11-22, Telugu trial; no recipe); built-in voices only, no cloning. A 35-min LoRA pilot on the user's voice rated 4/10 (robotic): its SNAC + fine-tuned Vocos path alone drops a real-voice round trip to CAM++ 0.75 |
 | `hubertsiuzdak/snac_24khz@d73ad176` (MIT; pickle converted to `model.safetensors` with a weights-only load, pickle deleted) | `~/models/audio/snac-24khz` | 79 MB | shelved with Indic-Speak (2026-11-22; uses only its quantizer) |
@@ -271,9 +279,9 @@ The shared `vllm-salient` image also serves the retained Flash-Next baseline.
 
 | Image | Build source |
 |---|---|
-| Core r50 | [Core Dockerfile](../core/Dockerfile) and the shared [workflow builder](../engines/comfyui/adapter/workflows.py) |
+| Core r51 | [Core Dockerfile](../core/Dockerfile) and the shared [workflow builder](../engines/comfyui/adapter/workflows.py) |
 | Fish r21 | [Fish Dockerfile](../engines/fish-drama-3/Dockerfile), pinned upstream source and Triton from ComfyUI r21 |
-| ComfyUI r31 | [ACE Music Dockerfile](../engines/ace-music-v1-flash/Dockerfile) on [ComfyUI r28](../engines/comfyui/Dockerfile) |
+| ComfyUI r32 | [ACE Music and IndicF5 Dockerfile](../engines/ace-music-v1-flash/Dockerfile) on [ComfyUI r28](../engines/comfyui/Dockerfile) |
 | Flash-Next Hibana r4 | [Hibana NVFP4 abliterated Dockerfile](../engines/hibana-abliterated/Dockerfile) on [Hibana NVFP4 r2](../engines/hibana/Dockerfile) |
 
 ## Ports

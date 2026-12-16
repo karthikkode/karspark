@@ -19,10 +19,10 @@ import yaml
 
 MEMORY_LIMIT_GIB = 115  # of 121 GiB unified; the OS and desktop need the rest
 CAPABILITIES = ("text", "image", "layers", "video", "talking_video", "upscale_image", "upscale_video", "speech", "asr", "transcription",
-                "speaker_similarity", "studio_video", "music",
+                "speaker_similarity", "studio_video", "music", "voice_lora",
                 "remove_background", "depth", "inpaint")
 JOB_KINDS = ("text", "image", "layers", "video", "talking_video", "upscale_image", "upscale_video", "remove_background", "depth",
-             "inpaint", "transcription", "speaker_similarity", "studio_video", "music")
+             "inpaint", "transcription", "speaker_similarity", "studio_video", "music", "voice_lora")
 
 
 class ConfigError(Exception):
@@ -263,7 +263,7 @@ def load(root: Path) -> Config:
     if sched.default_mode not in modes:
         errors.append(f"config/modes.yaml: default_mode {sched.default_mode!r} is not a mode")
     for k in JOB_KINDS:
-        if k == "music" and not any("music" in r.capabilities for r in recipes.values()):
+        if k in ("music", "voice_lora") and not any(k in r.capabilities for r in recipes.values()):
             continue
         if k not in sched.job_timeout_s:
             errors.append(f"config/scheduler.yaml: job_timeout_s.{k} missing")

@@ -35,6 +35,12 @@ keeps media blocked. Engine processes remain resident during successful cache ha
 preparation prevents inference from starting; a command racing backend admission is sent to the
 accepted run. Cancellation supersedes an earlier pause; a backend 409 is not a stop acknowledgement.
 
+The [IndicF5 voice pilot](../recipes/indicf5/README.md) runs as its own ComfyUI family. A fresh
+`voice_lora` attempt checks owner access at dispatch, evicts the previous family and waits up to
+60 seconds for 50 GiB of available whole-box memory. Insufficient headroom fails the job before
+the worker starts. This threshold is an admission rule. Live peak usage remains unmeasured.
+The job timeout is 21,600 seconds of active time. Queued and paused time is excluded.
+
 - Compatible work in the winning priority class can go first: the resident family, small utilities,
   or work on the other resident engine. There is no required client submission order.
 - A new family has a **120-second minimum residence while compatible work is available**. It is not an
@@ -69,6 +75,7 @@ by Fish after the chunk finishes; a paused completed WAV is reused on resume.
 | Fish narration | completed short chunk; WAV and result are written durably |
 | transcription | completed <=30-second source chunk; raw transcript is fsynced and reused on resume |
 | speaker similarity | completed take (scores fsynced, reused on resume); the per-job worker exits before the job is final |
+| `voice_lora` | Saves adapter and optimiser state at an update boundary when paused. During synthesis the worker checks between readings and reuses completed WAVs. The worker exits before the reservation is released. |
 | async text | partial text; resume continues it, which is not a claim of token-identical regeneration |
 
 Seeds are fixed at submission. Checkpoints and completed outputs are kept through a system pause;
@@ -136,4 +143,6 @@ pending lease before publishing the new state; it cannot start later from a stal
 
 Spark's hourly cleanup script expires artifacts from finished jobs after `job_artifact_days` (48
 hours by default). Job history stays in SQLite, and standalone uploads follow their tier retention.
-See [retention](logging.md#retention) for the manual sweep and audit event.
+The sweep covers the IndicF5 job’s WAVs and report. Its adapter and resume state remain in the
+model store under the training job ID. See [retention](logging.md#retention) for the manual sweep
+and audit event.

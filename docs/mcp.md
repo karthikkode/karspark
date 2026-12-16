@@ -109,6 +109,28 @@ your remaining tier quota. It returns `object=list`, `data=[jobs...]` in input o
 and the payload identical on retries; changed payload gets 409. Per-item keys are supported; duplicate
 item keys are rejected. Publication is atomic. Submit dependent stages after their input outputs exist.
 
+For the [owner-only IndicF5 pilot](../recipes/indicf5/README.md), use `submit_batch` with a
+single `voice_lora` job. Use `POST /v1/files` through core to upload the private manifest and any
+missing WAVs. Reuse their file IDs. `list_models` shows `indicf5-lora` with `owner_only` and
+`validation_only`. Coding permission alone does not grant access.
+
+```json
+{
+  "jobs": [{
+    "type": "voice_lora",
+    "manifest": "file_1111111111111111",
+    "clips": ["file_2222222222222222", "file_3333333333333333"],
+    "seed": 24
+  }],
+  "idempotency_key": "voice-pilot-train-v1"
+}
+```
+
+Replace the IDs with the real uploads in manifest order. Collect `report.json` and WAV links with
+`wait_job`. For a later audition, prepare a manifest with the completed training job ID and selected
+epoch. Pass one reference file ID in `clips`, reuse the original `seed` and supply a new batch key.
+See the [job contract](api.md#owner-only-voice-pilot-voice_lora).
+
 Generation tools still accept individual submissions and `wait_s`; collect with `wait_job` rather than
 resubmitting. Job/queue views include `required_mode`, `engine`, `family`, `waiting_for` (code/message),
 and nullable `eta_s`. Core groups work across all projects, so manual model/mode ordering is unnecessary.

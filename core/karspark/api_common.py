@@ -28,6 +28,7 @@ INPUTS = {  # job kind -> input name -> (media type, list?)
     "speech": {"voice": ("audio", False)},
     "music": {},
     "transcription": {"audio": ("audio", False)},
+    "voice_lora": {"manifest": ("application", False), "clips": ("audio", True)},
     "speaker_similarity": {"reference": ("audio", False), "takes": ("audio", True)},
     "remove_background": {"image": ("image", False)},
     "depth": {"image": ("image", False)},
@@ -155,7 +156,11 @@ def validate_media(kind, params, inputs):
             raise JobError("Fish fp32_encoder must be boolean")
         return
     wf = workflows()
-    dummy = {k: ([f"x{i}.png" for i, _ in enumerate(v)] if isinstance(v, list) else "x.png") for k, v in inputs.items()}
+    if kind == "voice_lora":
+        # Exercise the worker's real job-local path checks with the staged filenames.
+        dummy = {k: ([f"x/in/{x}" for x in v] if isinstance(v, list) else f"x/in/{v}") for k, v in inputs.items()}
+    else:
+        dummy = {k: ([f"x{i}.png" for i, _ in enumerate(v)] if isinstance(v, list) else "x.png") for k, v in inputs.items()}
     try:
         wf.build(kind, params, dummy, {"job_dir": "/jobs/x", "run_id": "v", "out": "x/out"})
     except wf.WorkflowError as e:

@@ -227,3 +227,14 @@ def test_inline_previews_stay_small():
     buf = io.BytesIO()
     PImage.new("RGBA", (1024, 1024), (255, 0, 0, 128)).save(buf, "PNG")
     assert _preview(buf.getvalue(), "image/png")[1] == "png"     # layers keep their alpha
+
+
+async def test_mcp_rejects_voice_lora_for_non_owner_batch(served, caplog):
+    app, k = served
+    _, key = await k.keys.create("voice-project", "standard", scopes=["coding"])
+    async with client(app, key) as http, streamable_http_client("http://karspark/mcp", http_client=http) as (rd, wr), \
+            ClientSession(rd, wr) as s:
+        await s.initialize()
+        result = await s.call_tool("submit_batch", {"jobs": [{"type": "voice_lora"}]})
+        assert result.is_error and "voice_lora requires an owner key" in caplog.text
+        assert not await k.jobs.list()
