@@ -250,3 +250,9 @@ showed all four Fish jobs running in the same `/v1/status` response. Their start
 This final speech check peaked at 64.00 GiB and 72.8 °C. The live MCP initialization returned the
 four-way batching instructions. Across both phases, all 17 Karspark test files and the working
 copies in the 15 test job directories were removed. No other project's jobs were cancelled.
+
+### Owner-only speech adapter extension
+
+Core r52 and ComfyUI r33 add [Indic-Speak and Svara](../recipes/speech-adapters/README.md) to `voice_lora`.
+Use `indic-speak-lora` or `svara-tts-v1-lora` with a training manifest. The release checks
+the SNAC token layout and both decoders offline. The combined memory gate remains pending.

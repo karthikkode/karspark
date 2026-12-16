@@ -36,11 +36,11 @@ def parse_priority(v):
 def _check_voice_access(p, body):
     """Check before idempotent replay, including the shared HTTP/MCP batch path."""
     kind = body.get("type") or body.get("kind")
-    if kind == "voice_lora" or body.get("model") == "indicf5-lora":
+    if kind == "voice_lora" or body.get("model") in ("indicf5-lora", "indic-speak-lora", "svara-tts-v1-lora"):
         if not p.is_owner:
             raise JobError("voice_lora requires an owner key", 403)
         if kind != "voice_lora":
-            raise JobError("indicf5-lora is reserved for voice_lora jobs")
+            raise JobError("This adapter is reserved for voice_lora jobs")
 
 
 class Service:
@@ -371,9 +371,9 @@ class Service:
                 continue
             out.append({"id": model, "object": "model", "owned_by": "karspark", "capability": caps, "modes": modes,
                         "loaded": any(k.engines.ready(rid) for rid in rids) and cur in modes,
-                        "validation_only": model == "indicf5-lora" or (
+                        "validation_only": model in ("indicf5-lora", "indic-speak-lora", "svara-tts-v1-lora") or (
                             model == "indic-transcribe-core" and not k.cfg.transcription_validated),
-                        **({"owner_only": True} if model == "indicf5-lora" else {}),
+                        **({"owner_only": True} if model in ("indicf5-lora", "indic-speak-lora", "svara-tts-v1-lora") else {}),
                         "default_for": [c for c, m in defaults.items() if m == model]})
         return out
 

@@ -143,7 +143,7 @@ class Workers:
             cached.loaded_model = ""  # confirmed empty; None means unknown after adoption
             self.log.scheduler_event("family_evicted", engine=cached.recipe.id, for_engine=eng.id)
         required_gib = 0 if eng.family_cache else eng.memory_gib
-        if fam == "indicf5-lora":
+        if fam in ("indicf5-lora", "indic-speak-lora", "svara-tts-v1-lora"):
             required_gib = 50  # Full ComfyUI budget before the owner pilot, including activation peaks.
         elif fam == "ace-music-v1-flash":
             required_gib = 30  # Allow for both model stages, decoding and CUDA allocation peaks.

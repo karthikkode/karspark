@@ -2,7 +2,11 @@
 
 Endpoint: **http://100.101.249.74:8080**. Core is the only public service; engines remain loopback-only.
 
-## Validation candidate on 2026-12-16
+## Candidate r52 and ComfyUI r33
+
+The two owner-only speech adapters use the current 50 GiB media budget. Mixed memory validation remains pending.
+
+## Earlier validation on 2026-12-16
 
 Core r51 and ComfyUI r32 add the [owner-only IndicF5 pilot](../recipes/indicf5/README.md)
 to the shared media slot. Fish stays at r21. The worker requires 50 GiB available before starting.
@@ -175,7 +179,7 @@ See [usage](transcription.md), [results and limits](transcription-validation.md)
 |---|---|---|---|---|
 | qwen3.8-flash:hibana-nvfp4-abliterated | qwen3.8-flash, alias text | 10019 | karspark/hibana-nvfp4-abliterated:1.4.0-r4 | 115 GiB budget, 262,144 tokens per request, eight slots, owner/coding access |
 | fish-drama-3:speech | fish-drama-3 | 10054 | karspark/fish-drama-3:3.0.0-r21 | 60 GiB budget, four compatible lanes per group, finish-only chunks, four encoded references and one prefill snapshot, durable WAV/results; 1–700 text characters and reference ≤180 s, or no reference with optional `voice_description` |
-| comfyui:comfy | FLUX.2, FLUX 3 Klein, Qwen layers, LTX-2.5, SeedVR2, ESRGAN, IndexTTS-2.5, BiRefNet, DA3, LaMa, Indic-Transcribe Core, ECAPA-TDNN, RVM MobileNetV3, ACE-Step XL Base, ACE Music v1 Flash and owner-only indicf5-lora | 10020 | karspark/comfyui:0.42.4-r32 | 50 GiB budget, one family |
+| comfyui:comfy | FLUX.2, FLUX 3 Klein, Qwen layers, LTX-2.5, SeedVR2, ESRGAN, IndexTTS-2.5, BiRefNet, DA3, LaMa, Indic-Transcribe Core, ECAPA-TDNN, RVM MobileNetV3, ACE-Step XL Base, ACE Music v1 Flash and owner-only indicf5-lora, indic-speak-lora and svara-tts-v1-lora | 10020 | karspark/comfyui:0.42.4-r33 | 50 GiB budget, one family |
 
 ### Earlier content measurements
 
@@ -281,9 +285,9 @@ The shared `vllm-salient` image also serves the retained Flash-Next baseline.
 
 | Image | Build source |
 |---|---|
-| Core r51 | [Core Dockerfile](../core/Dockerfile) and the shared [workflow builder](../engines/comfyui/adapter/workflows.py) |
+| Core r52 | [Core Dockerfile](../core/Dockerfile) and the shared [workflow builder](../engines/comfyui/adapter/workflows.py) |
 | Fish r21 | [Fish Dockerfile](../engines/fish-drama-3/Dockerfile), pinned upstream source and Triton from ComfyUI r21 |
-| ComfyUI r32 | [ACE Music and IndicF5 Dockerfile](../engines/ace-music-v1-flash/Dockerfile) on [ComfyUI r28](../engines/comfyui/Dockerfile) |
+| ComfyUI r33 | [ACE Music and IndicF5 Dockerfile](../engines/ace-music-v1-flash/Dockerfile) on [ComfyUI r28](../engines/comfyui/Dockerfile) |
 | Flash-Next Hibana r4 | [Hibana NVFP4 abliterated Dockerfile](../engines/hibana-abliterated/Dockerfile) on [Hibana NVFP4 r2](../engines/hibana/Dockerfile) |
 
 ## Ports
@@ -313,3 +317,9 @@ Fish r13 also passed CPU lifecycle checks covering success/pause/cancel/failure 
 completed-WAV resume, malformed reference audio and the 180-second reference limit. These isolated
 checks load no GPU model and mount no Docker socket. Live jobs, the real grace/hold interval,
 restart adoption and automatic return are tracked in [content-validation.md](content-validation.md).
+
+### Owner-only speech adapter extension
+
+Core r52 and ComfyUI r33 add [Indic-Speak and Svara](../recipes/speech-adapters/README.md) to `voice_lora`.
+Use `indic-speak-lora` or `svara-tts-v1-lora` with a training manifest. The release checks
+the SNAC token layout and both decoders offline. The combined memory gate remains pending.

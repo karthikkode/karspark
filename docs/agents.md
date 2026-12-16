@@ -167,3 +167,9 @@ For Fish, upload the reference once and submit ready narration chunks together w
 and sampling settings. Core can decode four compatible jobs at a time, taking turns with ComfyUI.
 A seeded take can change with batch peers; listen and choose takes by their output, not the seed alone.
 ```
+
+### Owner-only speech adapter extension
+
+Core r52 and ComfyUI r33 add [Indic-Speak and Svara](../recipes/speech-adapters/README.md) to `voice_lora`.
+Use `indic-speak-lora` or `svara-tts-v1-lora` with a training manifest. The release checks
+the SNAC token layout and both decoders offline. The combined memory gate remains pending.

@@ -1,6 +1,6 @@
 # Engine: comfyui
 
-The validation image `karspark/comfyui:0.42.4-r32` is built by `scripts/build-images.sh`. The
+The validation image `karspark/comfyui:0.42.4-r33` is built by `scripts/build-images.sh`. The
 [base Dockerfile](Dockerfile) produces r28. The [Flash Dockerfile](../ace-music-v1-flash/Dockerfile)
 adds the Flash worker, [IndicF5 worker](../indicf5/README.md) and refreshed adapter to that image.
 
@@ -71,3 +71,9 @@ adds the Flash worker, [IndicF5 worker](../indicf5/README.md) and refreshed adap
 
 GB10 flags (see docs/lessons.md): `--disable-pinned-memory --reserve-vram 4`. Never `--highvram`/`--gpu-only`.
 Inputs, outputs and checkpoints live in the job folder that core mounts at `/jobs`; core owns their lifetime.
+
+### Owner-only speech adapter extension
+
+Core r52 and ComfyUI r33 add [Indic-Speak and Svara](../../recipes/speech-adapters/README.md) to `voice_lora`.
+Use `indic-speak-lora` or `svara-tts-v1-lora` with a training manifest. The release checks
+the SNAC token layout and both decoders offline. The combined memory gate remains pending.

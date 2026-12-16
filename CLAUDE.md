@@ -48,3 +48,9 @@ Changing it: this file, `docs/standard.md`, `docs/lessons.md`, `docs/registry.md
 ## Before a restart or a big download
 Ask first. A big model takes up to ~15 min to load, and downloads over the Wi-Fi take hours. A mode switch
 reloads models too. Read `docs/lessons.md` before adding any model. It has the working recipes and the traps.
+
+### Owner-only speech adapter extension
+
+Core r52 and ComfyUI r33 add [Indic-Speak and Svara](recipes/speech-adapters/README.md) to `voice_lora`.
+Use `indic-speak-lora` or `svara-tts-v1-lora` with a training manifest. The release checks
+the SNAC token layout and both decoders offline. The combined memory gate remains pending.

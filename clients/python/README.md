@@ -169,3 +169,9 @@ For `voice_lora`, supply file IDs only.
 Core owns family batching and mode switches. Content is default; during owner text sessions your media
 waits and resumes automatically after the 30-minute text idle hold. `text` and `qwen3.8-flash` require the
 same permission. The SDK read timeout defaults to 1,800 seconds; use text_job for durable owner text.
+
+### Owner-only speech adapter extension
+
+Core r52 and ComfyUI r33 add [Indic-Speak and Svara](../../recipes/speech-adapters/README.md) to `voice_lora`.
+Use `indic-speak-lora` or `svara-tts-v1-lora` with a training manifest. The release checks
+the SNAC token layout and both decoders offline. The combined memory gate remains pending.

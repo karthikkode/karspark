@@ -105,6 +105,7 @@ prefetch_indicf5() {
   # Use only the inspected implementation from the installed pinned checkpoint.
   ssh "$HOST" "cd ~/models/audio/indicf5 && grep -Fxq ai4bharat/IndicF5@$rev HF_REVISION && tar -cf - README.md f5_tts/model/{backbones/dit,cfm,modules,utils}.py" |
     tar -C "$root/.dl" -xf -
+  ssh "$HOST" 'cat ~/models/audio/indic-speak/vocos/model.py' > "$root/.dl/indic_decoder.py"
   (cd "$root/.dl" && sha256sum --check ../source.sha256)
   python3 "$root/fetch_runtime.py"
 }
@@ -192,9 +193,9 @@ PINS
 # tag | build context | prefetch fn | build args | optional build target
 HIBANA_NVFP4_BUILD="$HIBANA_NVFP4_TAG|engines/hibana|prefetch_hibana||hibana-nvfp4"
 HIBANA_ABLITERATED_BUILD="karspark/hibana-nvfp4-abliterated:1.4.0-r4|engines/hibana-abliterated|stage_hibana_abliterated||"
-CORE_BUILD="karspark/core:0.1.0-r51|core|prefetch_core|"
+CORE_BUILD="karspark/core:0.1.0-r52|core|prefetch_core|"
 COMFY_BASE_BUILD="karspark/comfyui:0.42.4-r28|engines/comfyui|prefetch_studio|"
-COMFY_BUILD="karspark/comfyui:0.42.4-r32|engines|prefetch_indicf5|"
+COMFY_BUILD="karspark/comfyui:0.42.4-r33|engines|prefetch_indicf5|"
 FISH_BUILD="karspark/fish-drama-3:3.0.0-r21|engines/fish-drama-3|prefetch_fish_drama3|"
 IMAGES=(
   "karspark/hf-cli:2.2.0-xet1.7.0|engines/hf-cli||"

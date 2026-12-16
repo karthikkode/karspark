@@ -118,3 +118,14 @@ async def test_training_rechecks_tier_before_gpu_admission(env):
     failed = await env.until(lambda: _state(env, r.json()["id"], "failed"))
     assert "active owner" in failed["error"]["message"]
     assert not env.comfy.runs
+
+
+@pytest.mark.parametrize("name", ["indic-speak-lora", "svara-tts-v1-lora"])
+async def test_discrete_adapter_access(env, name):
+    body = dict(await payload(env), model=name)
+    std = await env.key("other", "standard")
+    assert (await env.c.post("/v1/jobs", json=body, headers=std)).status_code == 403
+    env.temp = 93
+    assert (await env.c.post("/v1/jobs", json=body, headers=env.owner)).status_code == 201
+    model = next(m for m in env.k.svc.models() if m["id"] == name)
+    assert model["owner_only"] and model["capability"] == ["voice_lora"]

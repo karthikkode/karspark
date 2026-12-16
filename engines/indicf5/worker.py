@@ -75,7 +75,7 @@ def sha(data):
 
 def read_manifest(spec, job):
     require(JOB_ID.fullmatch(job.name) and job.parent == JOBS and not job.is_symlink(), "Bad job")
-    require(spec["model"] == MODEL and type(spec["seed"]) is int and 0 <= spec["seed"] < 2**31, "Bad seed or model")
+    require(spec["model"] in (MODEL, "indic-speak-lora", "svara-tts-v1-lora") and type(spec["seed"]) is int and 0 <= spec["seed"] < 2**31, "Bad seed or model")
     path = Path(spec["manifest"])
     require(path.parent == job / "in" and not path.is_symlink() and path.stat().st_size <= 4 << 20, "Bad manifest")
     raw = path.read_bytes()
@@ -359,10 +359,16 @@ if __name__ == "__main__":
     torch.set_num_threads(2)
     with contextlib.redirect_stdout(sys.stderr):
         try:
-            result = run(json.loads(sys.stdin.readline()))
+            spec = json.loads(sys.stdin.readline())
+            if spec['model'] == MODEL:
+                result = run(spec)
+            else:
+                sys.modules['worker'] = sys.modules[__name__]
+                import discrete
+                result = discrete.run(spec)
         except Paused:
             result = {"state": "paused"}
         except Exception as exc:
             traceback.print_exc()
-            result = {"state": "failed", "error": {"message": f"IndicF5: {type(exc).__name__}: {str(exc)[:300]}"}}
+            result = {"state": "failed", "error": {"message": f"Voice adapter: {type(exc).__name__}: {str(exc)[:300]}"}}
     print(json.dumps(result), flush=True)

@@ -214,3 +214,9 @@ hard power-off (docs/lessons.md).
 When core frees a family before Fish work, the ComfyUI process stays resident. Later image or video
 jobs reload their family. See the [November 9 memory incident](../../docs/content-validation.md#incidents-found-and-corrected)
 for the workload that led to this check.
+
+## Discrete speech pilots
+
+Core r52 and ComfyUI r33 also support owner-only [Indic-Speak and Svara training](../speech-adapters/README.md).
+The sole additional writable mount is the private speech adapter store. The 50 GiB budget applies to
+one media family at a time. Neither checkpoint becomes a general speech voice.

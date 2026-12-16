@@ -193,3 +193,9 @@ everything above plus live status. Setup for opencode and Claude Code: [mcp.md](
 
 `clients/python` is a small SDK (`pip install ./clients/python`, import `karspark_client`):
 `Karspark().image("...").wait().save("out.png")`. See [its README](../clients/python/README.md).
+
+### Owner-only speech adapter extension
+
+Core r52 and ComfyUI r33 add [Indic-Speak and Svara](../recipes/speech-adapters/README.md) to `voice_lora`.
+Use `indic-speak-lora` or `svara-tts-v1-lora` with a training manifest. The release checks
+the SNAC token layout and both decoders offline. The combined memory gate remains pending.

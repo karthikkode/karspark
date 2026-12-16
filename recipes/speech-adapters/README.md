@@ -1,0 +1,26 @@
+# Discrete speech LoRA trials
+
+Use owner-only `voice_lora` through `comfyui:comfy`. The pilot shares the 50 GiB admission check,
+one GPU reservation, six-hour active timeout and thermal pauses with IndicF5. Both models use
+the [training manifest](../indicf5/README.md#inputs-and-outputs) with action `train` only.
+The reference index selects a recording for codec comparison. Use only authorized speaker data.
+
+| API model | Checkpoint under ~/models/audio | Revision |
+|---|---|---|
+| indic-speak-lora | indic-speak | bodhan-ai/indic-speak@76e0814f189321efe550011850cd288dae366aad |
+| svara-tts-v1-lora | svara-tts-v1 | kenpath/svara-tts-v1@db8a02fc1e4eab827ff6dda5bed3b56d4d2dd51e |
+| Shared codec | snac-24khz | hubertsiuzdak/snac_24khz@d73ad176a12188fcf4f360ba3bf2c2fbbe8f58ec |
+
+The [worker](../../engines/indicf5/discrete.py) encodes the supplied WAVs with SNAC 24 kHz.
+It uses the installed Indic-Speak inference format with its converted Vocos decoder, or
+[Kenpath's standard prompt](https://github.com/Kenpath/svara-tts-inference/blob/main/tts_engine/encoder.py)
+with the SNAC decoder for Svara. Only the four attention projections per layer get rank-32 updates.
+Train for four passes at up to 4,096 padded tokens per batch with prompt loss masked.
+Per-job code caches live under the ordinary checkpoint directory. Adapters and Adam state stay
+under `~/models/audio/speech-adapters/<job-id>/`. Pauses take effect at clip, update or
+reading boundaries. Recovery uses a deterministic schedule and checks the manifest hash.
+
+Collect report.json, codec comparisons, stock Telugu readings and epoch 1, 2 and 4 probes.
+The base uses a built-in speaker and the adapters use the dedicated Pilot label. A missing probe
+means no complete audio frame was generated. Check each output by ear. No quality threshold
+or co-resident validation is implied. Do not commit recordings, labels or private weights.

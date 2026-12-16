@@ -1,0 +1,29 @@
+"""CPU verification of both token formats, the two decoders and masked LoRA gradients."""
+import torch
+from transformers import LlamaConfig
+import discrete as d
+
+net=d.codec('cpu')
+dec=d.vocoder('cpu')
+codes=net.encode(torch.randn(1,1,24000)*.03)
+audio=d.flatten(codes)
+assert all(torch.equal(a,b) for a,b in zip(codes,d.unpack(audio,'cpu'),strict=True))
+for decoder in [net.decoder,dec]:
+    assert torch.isfinite(decoder(net.quantizer.from_codes(codes))).all()
+for name in d.PINS:
+    tok=d.tokenizer(name)
+    ids=d.prompt(tok,name,'తెలుగు')
+    assert ids[-2:]==[128261,128257]
+    assert tok.id_to_token(128257) in ('<custom_token_1>','<|start_of_speech|>')
+    assert tok.id_to_token(128266) in ('<custom_token_10>','<|snac_0|>')
+    assert d.prompt(tok,name,'తెలుగు',True)!=ids
+    cfg=LlamaConfig.from_pretrained(str(d.ROOT/name),local_files_only=True)
+    assert cfg.num_hidden_layers==28
+lm=d.LlamaForCausalLM(LlamaConfig(vocab_size=156960,hidden_size=64,intermediate_size=128,
+    num_attention_heads=4,num_key_value_heads=2,num_hidden_layers=1)).to(torch.bfloat16)
+d.attach(lm)
+batch=[(torch.tensor(ids+audio[:14]),torch.tensor([-100]*len(ids)+audio[:14]))]
+loss=d.objective(lm,batch,'cpu')
+loss.backward()
+assert torch.isfinite(loss) and any(p.grad is not None and p.grad.abs().max()>0 for p in lm.parameters())
+print("Verified SNAC, decoder, both prompts and masked adapter gradients.")

@@ -37,7 +37,7 @@ end. Ordinary project keys cannot trigger text. Do not ask for mode changes to o
 Submit ready independent work early with submit_batch (1..100 items, within remaining tier quota), or the
 single-job tools with wait_s=0. Core schedules individual submissions efficiently too. A batch is not a
 workflow graph: collect dependencies first, then submit the next ready stage. Upload once, reuse file IDs.
-Only the owner may submit voice_lora (indicf5-lora) via submit_batch for an approved voice pilot.
+Only the owner may submit voice_lora (indicf5-lora, indic-speak-lora, svara-tts-v1-lora) via submit_batch for an approved voice pilot.
 Use an uploaded manifest file ID and 1..5000 ordered audio file IDs in clips. Keep training labels in
 the private manifest. A voice_lora job never makes its adapter callable by other projects.
 Pass idempotency_key on submits; batch retries must have the same payload. Never duplicate slow jobs.

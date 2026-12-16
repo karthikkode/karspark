@@ -147,3 +147,9 @@ Upload a narration reference once and submit all ready Fish chunks together with
 Fish can decode four at a time when the jobs share the same key, effective priority, reference file ID,
 exact transcript, encoder and sampler settings. Smaller groups run one at a time. The seed remains
 per job, but the waveform can depend on batch peers. Outputs and pause/cancel stay separate.
+
+### Owner-only speech adapter extension
+
+Core r52 and ComfyUI r33 add [Indic-Speak and Svara](../recipes/speech-adapters/README.md) to `voice_lora`.
+Use `indic-speak-lora` or `svara-tts-v1-lora` with a training manifest. The release checks
+the SNAC token layout and both decoders offline. The combined memory gate remains pending.

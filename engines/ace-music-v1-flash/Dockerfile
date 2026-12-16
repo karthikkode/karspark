@@ -36,7 +36,7 @@ RUN cd /tmp/indicf5 && sha256sum -c runtime.sha256 && sha256sum -c source.sha256
  && python3 -m venv --system-site-packages /opt/indicf5/venv \
  && /opt/indicf5/venv/bin/pip install --no-index --no-deps --no-cache-dir ./*.whl \
  && tar -xzf encodec-0.1.1.tar.gz -C /opt/indicf5 --strip-components=1 encodec-0.1.1/encodec encodec-0.1.1/LICENSE \
- && cp -r f5_tts README.md /opt/indicf5/ \
+ && cp -r f5_tts README.md indic_decoder.py /opt/indicf5/ \
  && cd /opt/indicf5 && touch f5_tts/__init__.py f5_tts/model/__init__.py f5_tts/model/backbones/__init__.py \
  && sed -i '/^import jieba$/d; /^from pypinyin import/d; /^jieba.initialize()/d; /^print("Word segmentation/d' f5_tts/model/utils.py \
  && sed -i '/^from librosa.filters import/d' f5_tts/model/modules.py \

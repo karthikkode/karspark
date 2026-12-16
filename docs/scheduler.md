@@ -146,3 +146,9 @@ hours by default). Job history stays in SQLite, and standalone uploads follow th
 The sweep covers the IndicF5 job’s WAVs and report. Its adapter and resume state remain in the
 model store under the training job ID. See [retention](logging.md#retention) for the manual sweep
 and audit event.
+
+### Owner-only speech adapter extension
+
+Core r52 and ComfyUI r33 add [Indic-Speak and Svara](../recipes/speech-adapters/README.md) to `voice_lora`.
+Use `indic-speak-lora` or `svara-tts-v1-lora` with a training manifest. The release checks
+the SNAC token layout and both decoders offline. The combined memory gate remains pending.

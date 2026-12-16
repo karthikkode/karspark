@@ -117,7 +117,7 @@ MODELS = {
     "speech": ["indextts-2.5"],
     "transcription": ["indic-transcribe-core"],
     "speaker_similarity": ["ecapa-voxceleb"],
-    "voice_lora": ["indicf5-lora"],
+    "voice_lora": ["indicf5-lora", "indic-speak-lora", "svara-tts-v1-lora"],
     "remove_background": ["birefnet"],
     "depth": ["da3-mono-large"],
     "inpaint": ["lama"],

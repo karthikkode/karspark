@@ -94,3 +94,9 @@ Transcription uses the same content engines and reservation. `transcription_vali
 controls project admission: false permits owner evaluation only, with `validation_only` in model
 listings and 503 for other keys. It becomes true after recorded sample validation. Neither release flag
 certifies every future transcript or word boundary; see [transcription.md](transcription.md).
+
+### Owner-only speech adapter extension
+
+Core r52 and ComfyUI r33 add [Indic-Speak and Svara](../recipes/speech-adapters/README.md) to `voice_lora`.
+Use `indic-speak-lora` or `svara-tts-v1-lora` with a training manifest. The release checks
+the SNAC token layout and both decoders offline. The combined memory gate remains pending.

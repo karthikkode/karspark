@@ -80,7 +80,7 @@ IndexTTS-2.5 remains the default speech model. Fish runs in content mode alongsi
 
 #### Owner-only voice pilot (`voice_lora`)
 
-Use the existing `POST /v1/jobs` endpoint. `indicf5-lora` is the default and only model for this
+Use the existing `POST /v1/jobs` endpoint. `indicf5-lora` is the default model for this
 job type. Both training and audition require an owner key. Other keys receive 403, including
 requests through the batch endpoint. `GET /v1/models` reports `owner_only: true` and
 `validation_only: true` for the pilot. Check the [registry](registry.md) for deployment status.
@@ -309,3 +309,9 @@ An explicit owner POST mode skips grace while retaining safe media drain. Text i
 Retired mode names return 404. Realtime `/v1/tts/stream` and `/v1/asr/stream` are no longer registered.
 Dedicated native-audio audit/listening models and Qwen-27B are inactive. A retained recipe is not a callable
 model. Retired coldcall keys fail authentication until explicitly assigned a supported tier by the owner.
+
+### Owner-only speech adapter extension
+
+Core r52 and ComfyUI r33 add [Indic-Speak and Svara](../recipes/speech-adapters/README.md) to `voice_lora`.
+Use `indic-speak-lora` or `svara-tts-v1-lora` with a training manifest. The release checks
+the SNAC token layout and both decoders offline. The combined memory gate remains pending.

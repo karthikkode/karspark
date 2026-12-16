@@ -203,3 +203,9 @@ file. Successful downloads record `HF_REVISION` beside their weights. The ASR im
 marker before copying the pinned, inspected implementation and notices. Transcription adds an
 on-demand worker to the existing content recipe, not an extra mode or public service. Its separate
 `transcription_validated` gate and measured limits are documented in [transcription.md](transcription.md).
+
+### Owner-only speech adapter extension
+
+Core r52 and ComfyUI r33 add [Indic-Speak and Svara](../recipes/speech-adapters/README.md) to `voice_lora`.
+Use `indic-speak-lora` or `svara-tts-v1-lora` with a training manifest. The release checks
+the SNAC token layout and both decoders offline. The combined memory gate remains pending.
