@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Build the deployment images on the Spark. Published tags are immutable.
-#   scripts/build-images.sh [--studio-video | --fish-batch | --hibana | --hibana-nvfp4 | --hibana-nvfp4-abliterated | --hibana-nvfp4-cache | --hibana-deps | --vllm-looped] [ssh-host]
+#   scripts/build-images.sh [--tensorfold-mia | --studio-video | --fish-batch | --hibana | --hibana-nvfp4 | --hibana-nvfp4-abliterated | --hibana-nvfp4-cache | --hibana-deps | --vllm-looped] [ssh-host]
 # The image switches select one image or fill its dependency cache.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BUILD_SELECTION=""
 while [[ "${1:-}" == --* ]]; do
   case "$1" in
+    --tensorfold-mia) BUILD_SELECTION=mia ;;
     --list) BUILD_SELECTION=list ;;
     --force) echo "Image tags are immutable. Bump the image revision and commit first." >&2; exit 2 ;;
     --studio-video) BUILD_SELECTION=studio-video ;;
@@ -130,6 +131,15 @@ prefetch_fish_drama3() {
     "$top"pyproject.toml "$top"uv.lock "$top"README.md "$top"fish_speech "$top"tools
 }
 
+prefetch_mia() {
+  local dir="$ROOT/engines/tensorfold-mia/.dl" rev=b08c3201e943558f85cfce5b90d933b53051b542
+  mkdir -p "$dir"
+  git init -q "$dir/source"
+  git -C "$dir/source" fetch -q --depth 1 https://github.com/MiaAI-Lab/DeepSeek-V4.1-Flash-1214-One-DGX-Spark.git "$rev"
+  git -C "$dir/source" archive "$rev" scripts/config.sh zig/patches-upstream | tar -xf - -C "$dir"
+  rm -rf "$dir/source"
+}
+
 prefetch_hibana() {
   local dir="$ROOT/engines/hibana/.dl" repo name sha archive top
   mkdir -p "$dir"
@@ -193,11 +203,13 @@ PINS
 # tag | build context | prefetch fn | build args | optional build target
 HIBANA_NVFP4_BUILD="$HIBANA_NVFP4_TAG|engines/hibana|prefetch_hibana||hibana-nvfp4"
 HIBANA_ABLITERATED_BUILD="karspark/hibana-nvfp4-abliterated:1.4.0-r4|engines/hibana-abliterated|stage_hibana_abliterated||"
-CORE_BUILD="karspark/core:0.1.0-r52|core|prefetch_core|"
+CORE_BUILD="karspark/core:0.1.0-r53|core|prefetch_core|"
 COMFY_BASE_BUILD="karspark/comfyui:0.42.4-r28|engines/comfyui|prefetch_studio|"
 COMFY_BUILD="karspark/comfyui:0.42.4-r36|engines|prefetch_indicf5|"
 FISH_BUILD="karspark/fish-drama-3:3.0.0-r21|engines/fish-drama-3|prefetch_fish_drama3|"
+MIA_BUILD="karspark/tensorfold-mia:1214-r1|engines/tensorfold-mia|prefetch_mia|"
 IMAGES=(
+  "$MIA_BUILD"
   "karspark/hf-cli:2.2.0-xet1.7.0|engines/hf-cli||"
   "$CORE_BUILD"
   "karspark/bench:4|bench||"
@@ -209,6 +221,7 @@ IMAGES=(
   "$HIBANA_ABLITERATED_BUILD"
 )
 case "$BUILD_SELECTION" in
+  mia) IMAGES=("$MIA_BUILD") ;;
   list) printf '%s\n' "${IMAGES[@]%%|*}"; exit 0 ;;
   studio-video) IMAGES=("$CORE_BUILD" "$COMFY_BASE_BUILD" "$COMFY_BUILD") ;;
   fish-batch) IMAGES=("$CORE_BUILD" "$FISH_BUILD") ;;
@@ -220,7 +233,7 @@ esac
 
 release_image() {
   case "$1" in
-    karspark/core:*|karspark/comfyui:*|karspark/fish-drama-3:*|karspark/hibana-nvfp4:*|karspark/hibana-nvfp4-abliterated:*) return 0 ;;
+    karspark/tensorfold-mia:*|karspark/core:*|karspark/comfyui:*|karspark/fish-drama-3:*|karspark/hibana-nvfp4:*|karspark/hibana-nvfp4-abliterated:*) return 0 ;;
     *) return 1 ;;  # non-release and experimental images get no provenance label
   esac
 }

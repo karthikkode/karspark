@@ -96,7 +96,7 @@ async def test_boots_into_content_and_proxies_authorised_text(env):
 async def test_auth_and_text_alias_reserved_on_all_paths(env):
     assert (await env.c.get("/v1/status")).status_code == 401
     std = await env.key("proj-a", "standard")
-    for model in ("text", "qwen3.8-flash"):
+    for model in ("text", "deepseek-v4.1-flash"):
         for route, body in (("/v1/chat/completions", {"model": model, "messages": []}),
                             ("/v1/jobs", {"type": "text", "model": model, "prompt": "x"})):
             assert (await env.c.post(route, json=body, headers=std)).status_code == 403
@@ -159,7 +159,7 @@ async def test_coding_request_pauses_media_and_switches(env):
     env.comfy.steps = 10**6
     job = (await env.c.post("/v1/jobs", json={"type": "image", "prompt": "long"}, headers=std)).json()
     await env.until(lambda: env.comfy.jobs.get(job["id"], {}).get("step", 0) >= 2)
-    task = asyncio.create_task(env.c.post("/v1/chat/completions", json={"model": "qwen3.8-flash", "messages": []}, headers=env.owner))
+    task = asyncio.create_task(env.c.post("/v1/chat/completions", json={"model": "deepseek-v4.1-flash", "messages": []}, headers=env.owner))
     await env.until(lambda: env.k.sched.state.text_requested_at is not None)
     env.clock.advance(299)
     await env.k.sched.tick()

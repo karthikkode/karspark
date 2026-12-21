@@ -61,7 +61,7 @@ class FakeText:
         self.loop = None          # a phrase the model repeats (400 times)
 
     def handle(self, req: httpx.Request):
-        if req.url.path == "/health":
+        if req.url.path in ("/health", "/v1/models"):
             return httpx.Response(200)
         body = json.loads(req.content or b"{}")
         self.requests.append(body)

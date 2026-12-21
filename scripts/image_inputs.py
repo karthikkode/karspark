@@ -35,6 +35,9 @@ def _sources(tag, builder):
         add("core", "Dockerfile", "requirements.txt", "pyproject.toml", "uv.lock", "karspark")
         add("engines/comfyui/adapter", "workflows.py")
         functions.append("prefetch_core")
+    elif image == "karspark/tensorfold-mia":
+        add("engines/tensorfold-mia", "Dockerfile", "references.sh", "serve.sh", "LICENSE", "NOTICE")
+        functions.append("prefetch_mia")
     elif image == "karspark/comfyui":
         add("engines/comfyui", *COMFY_BASE)
         functions.extend(("prefetch_comfyui", "prefetch_indextts", "prefetch_indic_asr", "prefetch_rvm", "prefetch_studio"))

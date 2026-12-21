@@ -110,9 +110,9 @@ docs/registry.md      what is deployed, measured numbers, status
 ## Names
 
 - Model folder and weights dir: `<model>` in lowercase, e.g. `qwen3.8-27b`.
-- Recipe id: **`<model>:<recipe>`** (folder:file), e.g. `qwen3.8-27b:vllm`, `qwen3.8-flash:vllm-salient`.
-- Public model names are the recipe's `models:` list (e.g. `qwen3.8-flash`, `flux2-dev`). `text` is reserved:
-  it means Flash-Next in the text mode, with the same coding permission and grace as the explicit model.
+- Recipe id: **`<model>:<recipe>`** (folder:file), e.g. `qwen3.8-27b:vllm`, `deepseek-v4.1-flash:tensorfold-mia`.
+- Public model names are the recipe's `models:` list (e.g. `deepseek-v4.1-flash`, `flux2-dev`). `text` is reserved:
+  it means DeepSeek V4.1 Flash in the text mode, with the same coding permission and grace as the explicit model.
 - Containers: `ks-<model>-<recipe>`. Custom images: `karspark/<engine>[-<variant>]:<ver>`; bump `-rN` on
   any change. Existing release tags require a matching build fingerprint.
 
@@ -181,7 +181,7 @@ core has stopped its container. Restore a previous selection with a committed re
 
 ## Two-mode content release
 
-The active presets are content (Fish + ComfyUI, default) and text (Flash-Next). Inactive recipes may be
+The active presets are content (Fish + ComfyUI, default) and text (DeepSeek V4.1 Flash). Inactive recipes may be
 retained for history, but are not callable. Multiple media engines are allowed when routing is unambiguous
 and their declared budgets fit; `pause: checkpoint|finish` describes their safe stop contract and
 `family_cache: true` identifies ComfyUI's cache API. The 60/50 GiB content budgets require recorded

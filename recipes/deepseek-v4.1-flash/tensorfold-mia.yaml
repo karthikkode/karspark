@@ -1,0 +1,24 @@
+kind: text
+capabilities: [text]
+models: [deepseek-v4.1-flash]
+served_name: deepseek-v4.1-flash
+port: 10024
+memory_gib: 115
+slots: 4
+health: /v1/models
+load_timeout_s: 5400
+stop_timeout_s: 60
+run: |
+  --gpus all --ipc host --ulimit memlock=-1:-1 --ulimit stack=67108864:67108864
+  --cap-add IPC_LOCK --security-opt seccomp=/app/karspark/mia-seccomp.json
+  -p 127.0.0.1:${PORT}:8000
+  -v ${models}/llm/deepseek-v4.1-flash-mia:/model:ro
+  -v ${models}/llm/deepseek-v4.1-flash-engram:/source:ro
+  -v ${models}/llm/deepseek-v4.1-flash-packed-1589ebaa:/engram
+  -v ${models}/llm/deepseek-v4.1-flash-prepared-r1:/prepared
+  -v ${engines}/tensorfold-mia/r1/assets:/assets
+  -v ${engines}/tensorfold-mia/r1/cache:/cache
+  -v ${engines}/tensorfold-mia/r1/sessions:/sessions
+  -e HF_HUB_OFFLINE=1 -e CONTEXT=1048576 -e POOL_TOKENS=1048576 -e PARALLEL=4
+  -e MAX_TOKENS=131072 -e DRAFTS=0 -e VISION=1 -e EXPERT_TOPP=0.85
+  karspark/tensorfold-mia:1214-r1

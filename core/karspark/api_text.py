@@ -3,7 +3,7 @@
   POST /v1/chat/completions, /v1/completions, /v1/responses   (OpenAI SDKs, opencode)
   POST /v1/messages                                             (Anthropic SDKs, Claude Code style agents)
 
-`model: "text"` aliases Flash-Next, with the same owner/coding permission as its explicit name. In content
+`model: "text"` aliases DeepSeek V4.1 Flash, with the same owner/coding permission as its explicit name. In content
 mode, requests wait for the five-minute grace and model load. Priority comes from the
 `X-Karspark-Priority` header (or a `priority` field), capped by the key's tier.
 

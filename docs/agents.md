@@ -9,18 +9,18 @@ the contract, [api.md](api.md) for HTTP, [mcp.md](mcp.md) for tools.
 
 - **Content is default:** Fish Drama 3 and ComfyUI stay resident. Images, narration, music, LTX-2.5 video,
   layers, upscaling, background removal, depth and inpainting use one shared GPU slot.
-- **Text is for the owner:** `text` and `qwen3.8-flash` both select Flash-Next and require an owner/coding
+- **Text is for the owner:** `text` and `deepseek-v4.1-flash` both select DeepSeek V4.1 Flash and require an owner/coding
   permission. Ordinary project keys receive 403. Plan and inspect results with your own model.
-  The [Hibana NVFP4 recipe](../recipes/qwen3.8-flash/README.md) serves the normal text route with
-  abliteration vectors, a 262,144-token window per request, and shared KV memory across concurrent
-  requests. Use Chat Completions or Anthropic Messages. Hibana does not implement OpenAI Responses.
+  The [Mia recipe](../recipes/deepseek-v4.1-flash/README.md) shares 1,048,576 tokens across four
+  requests, including reasoning and output. Leave room for generation (default limit 131,072).
+  Use Chat Completions or Anthropic Messages. Verify the deployed model with GET /v1/models.
 - An authorised text request gives content five minutes to continue, then core pauses ComfyUI at a safe
   boundary or finishes Fish's chunk and switches. Content jobs wait during text and resume automatically
   after the 30-minute text idle hold. An owner may explicitly change modes sooner.
 
 See [registry.md](registry.md) for the deployed versions and [content-validation.md](content-validation.md)
 for measured workloads, transition timings and limits.
-Flash-Next is the only callable text model. The coldcall, planner, and audio-audit routes are retired.
+DeepSeek V4.1 Flash is the only callable text model. The coldcall, planner, and audio-audit routes are retired.
 
 ## Submit and collect
 

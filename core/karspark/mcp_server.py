@@ -30,7 +30,8 @@ from .service import complete
 INSTRUCTIONS = """karspark runs local media behind one API. Full playbook: docs/agents.md.
 Content is default: Fish Drama 3 and ComfyUI stay resident, sharing one GPU execution slot. Core owns
 ordering, fair share, model-family batching and switching; agents do planning with their own model.
-Text (model text or qwen3.8-flash) selects Flash-Next and requires owner/coding permission, on every API.
+Text (model text or deepseek-v4.1-flash) selects DeepSeek V4.1 Flash and requires owner/coding permission, on every API.
+Four requests share 1,048,576 context tokens. Reserve room for reasoning and output (up to 131,072 tokens).
 An authorised text request starts one five-minute grace period while content continues, then core drains
 Fish or checkpoints ComfyUI and loads text. Content queues until the text session and 30-minute idle hold
 end. Ordinary project keys cannot trigger text. Do not ask for mode changes to optimise media yourself.
@@ -109,8 +110,8 @@ def build_mcp(k) -> MCPServer:
         views, _ = await k.svc.submit_batch(p, jobs, idem_key=idempotency_key)
         return {"object": "list", "data": views}
 
-    @mcp.tool(description="Owner-authorised Flash-Next (model 'text'). Requests in content wait through five-minute grace plus load. No "
-                          "max_tokens needed (no cap). For long writing set as_job=true: it runs as a text job you can "
+    @mcp.tool(description="Owner-authorised DeepSeek V4.1 Flash (model 'text'). Requests in content wait through five-minute grace plus load. No "
+                          "max_tokens needed (server default 131072). For long writing set as_job=true: it runs as a text job you can "
                           "wait_job, pause and resume, and the answer is in outputs[0].text. images (file_id/base64): "
                           "image inputs are forwarded to the configured text engine. json_schema: the "
                           "answer is JSON that matches this schema, enforced while decoding (shot lists, plans).")

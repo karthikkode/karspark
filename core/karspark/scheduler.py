@@ -835,7 +835,7 @@ class Scheduler:
                 self.switch_error = {"mode": target, "message": "engine failed to load; explicit owner retry required"}
                 for w in self.text_waiters:
                     if target == self.coding_mode and not w.fut.done():
-                        w.fut.set_exception(JobError("Flash-Next failed to load; explicit owner retry required", 503))
+                        w.fut.set_exception(JobError("DeepSeek V4.1 Flash failed to load; explicit owner retry required", 503))
                 if target == self.coding_mode:
                     for j in await self.jobs.waiting():
                         if j["kind"] == "text":
@@ -966,7 +966,7 @@ class Scheduler:
             if self.state.current != self.coding_mode:
                 first = self.state.text_requested_at if self.state.text_requested_at is not None else min(i.enqueued for i in text_items)
                 delay = max(0, first + self.cfg.sched.text_grace_s - now)
-                reason = {"code": "text_grace", "message": "waiting for text grace and Flash-Next loading", "remaining_s": round(delay)}
+                reason = {"code": "text_grace", "message": "waiting for text grace and DeepSeek V4.1 Flash loading", "remaining_s": round(delay)}
                 load = self.switch_costs.get(self.coding_mode)
                 if load is not None and not self.runs and pos == 0 and not self.switching:
                     eta = round(delay + load)

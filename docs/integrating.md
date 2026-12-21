@@ -35,11 +35,11 @@ allowed and is capped. Every job reports `priority` (effective) and `priority_re
 - P0 and P1 work from `owner` and `critical` keys may **preempt** a running P3 job. The P3 job is paused
   and resumes first when the urgent work is done (at most 3 times per job).
 
-## 3. Text: owner-authorised Flash-Next
+## 3. Text: owner-authorised DeepSeek V4.1 Flash
 
 Project agents do ordinary planning with their own model. Both `model="text"` and
-`model="qwen3.8-flash"` require an owner/coding permission and select Flash-Next on Hibana NVFP4. Use
-OpenAI Chat Completions or Anthropic Messages. The Hibana recipe does not implement OpenAI Responses.
+`model="deepseek-v4.1-flash"` require an owner/coding permission and select DeepSeek V4.1 Flash on Mia TensorFold. Use
+OpenAI Chat Completions or Anthropic Messages. The TensorFold recipe does not implement OpenAI Responses.
 Ordinary project keys receive 403 on synchronous and async text paths.
 
 An authorised request in content mode waits through one five-minute grace period, a safe media drain,
@@ -48,7 +48,7 @@ read timeout defaults to 30 minutes). Non-streamed HTTP/MCP queue waits are boun
 generation has a separate timeout. Use `POST /v1/jobs {"type":"text", "prompt":"..."}` or MCP
 `generate_text(as_job=true)` for work that must survive a disconnect/restart. Core adds no `max_tokens`
 cap unless requested, and stops repetitive loops. The prompt and generated output share the model's
-262,144-token limit, and concurrent requests share its KV cache. The Qwen 27B and Muse Glimmer planner
+1,048,576-token limit, and concurrent requests share its KV cache. The Qwen 27B and Muse Glimmer planner
 recipes have been removed from the repository.
 
 ## 4. Media: jobs
@@ -80,7 +80,7 @@ curl -s $KS/v1/files/file_.../content -H "Authorization: Bearer $KEY" -o out.png
 | `remove_background` | `birefnet` | `image` | none. Outputs `mask` (white = subject) and `cutout` (RGBA) |
 | `depth` | `da3-mono-large` | `image` | `resolution` (longest side the model sees, ÷14, default 1008). Outputs `depth` (near = white) and `sky` |
 | `inpaint` | `lama` | `image`, `mask` (white = fill) | `auto_mask` (`foreground`: mask the subject itself instead of a `mask` input), `grow` (px, default 16) |
-| `text` (owner/coding only) | `text` → Flash-Next | `images` (forwarded to the text engine) | `prompt` or `messages`, `system`, `max_tokens`, `reasoning_effort`, `json_schema` (answer is JSON matching it) |
+| `text` (owner/coding only) | `text` → DeepSeek V4.1 Flash | `images` (forwarded to the text engine) | `prompt` or `messages`, `system`, `max_tokens`, `reasoning_effort`, `json_schema` (answer is JSON matching it) |
 
 The inputs choose the video type. With no frames it's text-to-video; with `first_frame` it's
 image-to-video; with `first_frame` + `last_frame` it's a first-to-last transition. Videos are **silent** by
@@ -159,7 +159,7 @@ Only the key that created a job (or an owner key) can see or control it. Anythin
 ## 6. Modes
 
 **Content is default**: Fish and ComfyUI stay resident with one shared media GPU slot. Core batches
-ComfyUI families across projects, with bounded affinity, aging and fair share. **Text** loads Flash-Next
+ComfyUI families across projects, with bounded affinity, aging and fair share. **Text** loads DeepSeek V4.1 Flash
 for authorised requests after a five-minute grace, holds while text is queued/running, then returns to
 content 30 minutes after the last completion. Content queues during text; it does not force a switch.
 

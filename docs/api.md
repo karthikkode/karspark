@@ -22,20 +22,20 @@ interactive version is at `/docs`.
 |---|---|
 | `POST /v1/chat/completions` | OpenAI chat; `stream` supported |
 | `POST /v1/completions` | OpenAI completions |
-| `POST /v1/responses` | OpenAI Responses on compatible recipes such as Salient. The current Hibana text recipe does not implement this route. |
+| `POST /v1/responses` | OpenAI Responses on compatible recipes such as Salient. The current TensorFold text recipe does not implement this route. |
 | `POST /v1/messages` | Anthropic Messages; `stream` supported |
 | `POST /v1/messages/count_tokens` | Anthropic |
 
-- `model`: `text` (Flash-Next, owner/coding permission, grace + loading when in content), or a model name from `GET /v1/models`.
+- `model`: `text` (DeepSeek V4.1 Flash, owner/coding permission, grace + loading when in content), or a model name from `GET /v1/models`.
 - Priority: header `X-Karspark-Priority: 0..3` or `P0..P3`, or a `priority` field (it is removed before the
   request reaches the engine). Echoed back in the `X-Karspark-Priority` response header.
 - No `max_tokens` is added when omitted: the model runs until it stops or the context is full. A stream
   that starts repeating itself (the last 4000 characters are one block repeated 4+ times) ends with an
   error event; a text job fails with the same message and keeps its partial output. A non-streamed request
   returns `504` after 30 min.
-- The body is otherwise passed through to Hibana, including `tools`, `response_format`,
+- The body is otherwise passed through to TensorFold, including `tools`, `response_format`,
   `chat_template_kwargs` (`{"enable_thinking": true}`), and `reasoning_effort`. Each request can use up to
-  262,144 tokens including the rendered prompt, reasoning, and answer. Concurrent requests share KV memory.
+  1,048,576 tokens including the rendered prompt, reasoning, and answer. Four requests share KV memory. The server defaults to 131,072 output tokens.
 - Streams start immediately and send keepalives (`: keepalive` comments, or Anthropic `ping` events) while
   waiting for a slot or a mode switch, and whenever the engine is silent for 15 s. Disconnecting frees the
   slot and aborts generation.
@@ -300,8 +300,8 @@ use GET job/queue for the current scheduling estimate.
 
 ## Two-mode and access migration
 
-Only `content` (default, Fish + ComfyUI) and `text` (Flash-Next) are active. Both `model=text` and
-`qwen3.8-flash` require owner/coding permission on every text route, MCP call and async job. Ordinary
+Only `content` (default, Fish + ComfyUI) and `text` (DeepSeek V4.1 Flash) are active. Both `model=text` and
+`deepseek-v4.1-flash` require owner/coding permission on every text route, MCP call and async job. Ordinary
 project text gets 403. An authorised request starts a five-minute grace in content; content continues,
 then ComfyUI checkpoints or Fish completes its chunk before the model load. See [modes.md](modes.md).
 An explicit owner POST mode skips grace while retaining safe media drain. Text idle return is 30 minutes.

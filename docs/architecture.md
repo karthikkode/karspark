@@ -2,7 +2,7 @@
 
 Replaces the llama-swap gateway (2026-10-22). The gateway loaded whatever the latest request named. It had
 no queue, no priorities, no async jobs, no per-project keys and no request log, so mixed traffic thrashed
-the GPU: Flash-Next alone takes ~100 of 121 GiB and ~6 min to load. karspark is now a **black box** that
+the GPU: a coding model can occupy most of the 121 GiB. karspark is now a **black box** that
 other projects call without thinking about GPUs, loading or queues.
 
 ## What core owns
@@ -17,7 +17,7 @@ projects / agents → core :8080 → one scheduler → engine manager → loopba
                  jobs + files    one media GPU reservation
                       │               │
                    SQLite     content (default): Fish + ComfyUI
-                              text: Flash-Next
+                              text: DeepSeek V4.1 Flash
 ```
 
 Agents plan with their own model and submit ready independent work. Core routes and groups jobs across
@@ -26,7 +26,7 @@ utilities also use the shared media reservation. Priority, aging, weighted dispa
 preemption remain service responsibilities. Queue projections use the same policy as dispatch.
 
 Owner-authorised text starts one five-minute content grace, then checkpointable work pauses and Fish
-drains before Flash-Next loads. Text holds while busy and for 30 idle minutes, then returns to content.
+drains before DeepSeek V4.1 Flash loads. Text holds while busy and for 30 idle minutes, then returns to content.
 Both text names enforce the same permission. See [modes.md](modes.md) and [scheduler.md](scheduler.md).
 
 Engines are detached Docker containers. Core adopts matching recipe hashes and reattaches surviving
@@ -54,7 +54,7 @@ remains logged. ACPI thermal limits and the host clock cap remain necessary.
 
 - Declared mode memory must fit 115 GiB of the whole 121 GiB. Combined content limits require
   recorded real GPU validation; see content-validation.md for measured inputs, incidents and limits.
-- Switching to Flash-Next and back costs minutes. Family replacement and thermal cooling add delays.
+- Switching to DeepSeek V4.1 Flash and back costs minutes. Family replacement and thermal cooling add delays.
 - ETA is nullable when work, loading or text/thermal delay cannot be estimated; it is not an SLA.
 - Coldcall/realtime, Qwen-27B planning and native-audio audit modes are inactive. Retained recipes are not
   callable until deliberately restored through config, validation and deployment.

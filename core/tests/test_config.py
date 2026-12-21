@@ -10,7 +10,7 @@ def test_repo_config_loads(cfg):
     assert cfg.sched.default_mode == "content"
     assert cfg.modes["text"].coding
     assert cfg.engine_for("content", "flux2-dev").id == "comfyui:comfy"
-    assert cfg.mode_of_model("qwen3.8-flash") == ["text"]
+    assert cfg.mode_of_model("deepseek-v4.1-flash") == ["text"]
     assert cfg.media_engines("text") == []
     assert "seedvr2-7b" in cfg.capability_models("upscale_image")
 
@@ -47,3 +47,16 @@ def test_why_keeps_the_root_cause_ahead_of_the_tail():
     out = _why(log)
     assert out.startswith("causes: ValueError: draft model needs 9 GiB | RuntimeError: Engine core")
     assert out.endswith("initialization failed")
+
+
+def test_mia_coding_mode(cfg):
+    from karspark.engines import render_run
+    recipe = cfg.engine_for("text", "deepseek-v4.1-flash")
+    assert tuple(cfg.modes["text"].engines) == (recipe.id,)
+    assert recipe.slots == 4 and recipe.health == "/v1/models"
+    assert cfg.mode_of_model("qwen3.8-flash") == []
+    args = render_run(recipe, {"models": "/models", "engines": "/engines"})
+    assert {"PARALLEL=4", "CONTEXT=1048576", "POOL_TOKENS=1048576", "HF_HUB_OFFLINE=1",
+            "127.0.0.1:10024:8000", "DRAFTS=0"} <= set(args)
+    assert args[-1] == "karspark/tensorfold-mia:1214-r1"
+    assert not any("docker.sock" in arg or "unconfined" in arg for arg in args)

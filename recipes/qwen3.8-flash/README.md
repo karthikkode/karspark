@@ -1,4 +1,4 @@
-# qwen3.8-flash (the text-mode model)
+# qwen3.8-flash (historical text model)
 
 | | |
 |---|---|
@@ -15,7 +15,7 @@
 | `qwen3.8-flash:hibana-fast` (experimental, port 10012) | `karspark/hibana:1.4.0-r3` | 110 GiB admission budget. Runs alone | 3-bit experts, FP8 trunk, distilled MTP, four slots, 262K context. 339.6 s first load on Spark. |
 | `qwen3.8-flash:hibana-nvfp4` (control, port 10013) | `karspark/hibana-nvfp4:1.4.0-r2` | 115 GiB admission budget. Runs alone | NVFP4 routed experts, 3-bit trunk decode copies, distilled MTP, 262,144 tokens per request and eight slots sharing a KV pool. |
 | `qwen3.8-flash:hibana-nvfp4-fp32` (experimental, port 10014) | `karspark/hibana-nvfp4:1.4.0-r2` | 115 GiB admission budget. Runs alone | Same weights and serving settings with FP32 Gated DeltaNet recurrent state. |
-| `qwen3.8-flash:hibana-nvfp4-abliterated` (model **`qwen3.8-flash`**, mode `text`, port 10019) | `karspark/hibana-nvfp4-abliterated:1.4.0-r4` | 115 GiB admission budget. Runs alone | 43 residual projection vectors, shared-expert overlap, and a specialized NVFP4 kernel for small decode and verify batches. |
+| `qwen3.8-flash:hibana-nvfp4-abliterated` (model **`qwen3.8-flash`**, previous text mode, port 10019) | `karspark/hibana-nvfp4-abliterated:1.4.0-r4` | 115 GiB admission budget. Runs alone | 43 residual projection vectors, shared-expert overlap, and a specialized NVFP4 kernel for small decode and verify batches. |
 
 ### Hibana weight pins
 
@@ -34,7 +34,7 @@ up from 90.1 tok/s on r1. It passed 50/50 coding checks and verified the exact 2
 [Small-batch NVFP4 trial](bench/2026-12-04-hibana-nvfp4-small-moe/SUMMARY.md)
 · [Original abliteration trial](bench/2026-12-04-hibana-nvfp4-abliterated/SUMMARY.md)
 
-The `text` mode selects Hibana NVFP4 with abliteration. It serves OpenAI Chat Completions and Anthropic Messages. The
+The previous `text` mode selected Hibana NVFP4 with abliteration. It serves OpenAI Chat Completions and Anthropic Messages. The
 Salient recipe supports `/v1/responses` when selected. All engines run through core.
 
 The NVFP4 recipes, including the default abliteration recipe, require all three weight mounts. The

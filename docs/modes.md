@@ -5,11 +5,11 @@ Core has two active modes, configured in `config/modes.yaml`:
 | mode | engines | purpose |
 |---|---|---|
 | `content` (default) | `fish-drama-3:speech` + `comfyui:comfy` | narration, English/Telugu/Hindi transcription, speaker similarity, owner-only [IndicF5 pilot](../recipes/indicf5/README.md), images, LTX-2.5 video, layers, upscaling and utilities |
-| `text` | `qwen3.8-flash:hibana-nvfp4-abliterated` | owner-authorised Flash-Next requests |
+| `text` | `deepseek-v4.1-flash:tensorfold-mia` | owner-authorised DeepSeek V4.1 Flash requests |
 
-The [Hibana NVFP4 recipe](../recipes/qwen3.8-flash/README.md) serves a 262,144-token window, including
-generated output. Its eight request slots share one KV cache, so long independent contexts can queue
-before a slot is available. Use Chat Completions or Anthropic Messages. Hibana does not implement
+The [Mia TensorFold recipe](../recipes/deepseek-v4.1-flash/README.md) has a 1,048,576-token window, including
+generated output (default limit 131,072). Its four request slots share one KV cache, so long independent contexts can queue
+before a slot is available. Use Chat Completions or Anthropic Messages. TensorFold does not implement
 OpenAI Responses. The Salient recipe is available for a staged comparison or rollback.
 
 Content starts on a cold boot. A core restart adopts healthy engines and preserves the active mode; it
@@ -29,12 +29,12 @@ and content memory gates. See the [single-job measurements](content-validation.m
 2. After 300 seconds, no new media work starts. ComfyUI pauses at a supported sampler/stage boundary;
    Fish finishes its current short chunk. Encoding, decoding and other non-sampling operations may take
    additional time to reach a safe boundary. A chunk is not guaranteed to finish in 40 seconds.
-3. Core stops the content engines, waits for available memory, loads Flash-Next and grants text slots.
+3. Core stops the content engines, waits for available memory, loads DeepSeek V4.1 Flash and grants text slots.
    The grace period and model load are separate costs; five minutes is not a first-token guarantee.
 4. Content jobs submitted during text remain queued. Text mode stays while text is queued or running,
    then holds for **1,800 seconds after the last completion**. It returns to content even if no media is queued.
 
-Both `model="text"` and `model="qwen3.8-flash"` mean Flash-Next and require an owner key or an explicit
+Both `model="text"` and `model="deepseek-v4.1-flash"` mean DeepSeek V4.1 Flash and require an owner key or an explicit
 `coding` permission. This applies equally to HTTP, async jobs, MCP and the SDK. Ordinary project keys
 receive `403`; agents should plan with their own model.
 

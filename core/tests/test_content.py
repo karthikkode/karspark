@@ -29,12 +29,12 @@ async def test_multi_engine_content_never_overlaps_media(env):
 
 async def test_text_countdown_uses_first_request_and_cancels_without_demand(env):
     owner = await env.k.keys.verify(OWNER)
-    first = asyncio.create_task(env.k.sched.acquire_text(owner, 'qwen3.8-flash', 0, 'one', True))
+    first = asyncio.create_task(env.k.sched.acquire_text(owner, 'deepseek-v4.1-flash', 0, 'one', True))
     await env.until(lambda: bool(env.k.sched.text_waiters))
     await env.k.sched.tick()
     started = env.k.sched.state.text_requested_at
     env.clock.advance(100)
-    second = asyncio.create_task(env.k.sched.acquire_text(owner, 'qwen3.8-flash', 0, 'two', True))
+    second = asyncio.create_task(env.k.sched.acquire_text(owner, 'deepseek-v4.1-flash', 0, 'two', True))
     await env.until(lambda: len(env.k.sched.text_waiters) == 2)
     await env.k.sched.tick()
     assert env.k.sched.state.text_requested_at == started
@@ -167,7 +167,7 @@ async def test_failed_text_load_is_visible_and_needs_explicit_retry(env):
     assert env.k.sched.mode_view()['switch_error']['mode'] == 'text'
     owner = await env.k.keys.verify(OWNER)
     with pytest.raises(Exception, match='failed to load'):
-        await env.k.sched.acquire_text(owner, 'qwen3.8-flash', 0, 'failed', True)
+        await env.k.sched.acquire_text(owner, 'deepseek-v4.1-flash', 0, 'failed', True)
     for _ in range(4):
         await env.k.sched.tick()
     assert not env.k.sched.switching
@@ -253,7 +253,7 @@ async def test_text_wait_stream_keepalive_and_disconnect_cleanup(env, flavor, ex
     env.k.cfg.sched = replace(env.k.cfg.sched, keepalive_s=.01)
     owner = await env.k.keys.verify(OWNER)
     stream = _stream(None, env.k, owner, '/v1/chat/completions', flavor, {'stream': True},
-                     'qwen3.8-flash', 0, True, 'waiting-stream', {}, 0)
+                     'deepseek-v4.1-flash', 0, True, 'waiting-stream', {}, 0)
     assert (await anext(stream)).startswith(expected)
     await stream.aclose()
     await env.k.sched.tick()
@@ -276,7 +276,7 @@ async def test_pausing_or_cancelling_text_waiting_for_slot_withdraws_lease(env):
     owner = await env.k.keys.verify(OWNER)
     text_recipe, = env.k.cfg.modes['text'].engines
     slots = env.k.cfg.recipes[text_recipe].slots
-    leases = [await env.k.sched.acquire_text(owner, 'qwen3.8-flash', 0, f'hold-{n}', True) for n in range(slots)]
+    leases = [await env.k.sched.acquire_text(owner, 'deepseek-v4.1-flash', 0, f'hold-{n}', True) for n in range(slots)]
     job = (await env.c.post('/v1/jobs', json={'type': 'text', 'prompt': 'must wait'}, headers=env.owner)).json()
     await env.until(lambda: any(w.item.id == job['id'] for w in env.k.sched.text_waiters))
     env.clock.advance(3601)

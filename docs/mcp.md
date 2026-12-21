@@ -39,7 +39,7 @@ job history and its `artifacts_expired_at` timestamp.
 
 | tool | defaults |
 |---|---|
-| `generate_text(prompt, system?, max_tokens?, reasoning_effort?, temperature?, model="text", images?, json_schema?, priority?, as_job=false, wait_s=50, idempotency_key?)` | owner-authorised Flash-Next on Hibana NVFP4, with a 262,144-token prompt-plus-output window. Returns `{text, reasoning, usage}`. Core adds no output cap unless you pass `max_tokens`. Allows 30 minutes each for queue wait and generation. `as_job=true` runs it as a text job instead (pausable, subject to running-time limit, answer in `outputs[0].text`). `json_schema` (a JSON Schema object): the answer is JSON matching it, enforced while decoding. `images` (file_id/base64): the owner-authorised Flash-Next sees them |
+| `generate_text(prompt, system?, max_tokens?, reasoning_effort?, temperature?, model="text", images?, json_schema?, priority?, as_job=false, wait_s=50, idempotency_key?)` | owner-authorised DeepSeek V4.1 Flash on Mia TensorFold, with four slots sharing 1,048,576 tokens and a default output limit of 131,072. Returns `{text, reasoning, usage}`. Core adds no output cap unless you pass `max_tokens`. Allows 30 minutes each for queue wait and generation. `as_job=true` runs it as a text job instead (pausable, subject to running-time limit, answer in `outputs[0].text`). `json_schema` (a JSON Schema object): the answer is JSON matching it, enforced while decoding. `images` (file_id/base64): the owner-authorised DeepSeek V4.1 Flash sees them |
 | `generate_image(prompt, size?, reference_images?, loras?, steps?, seed?, turbo=true, model?, priority?, wait_s=50)` | FLUX.2 + Turbo LoRA, 12 steps; `model="flux3-klein"` is ~3.5x faster (references leak into every image; no "painterly"/"watercolor"/"texture" in prompts) |
 | `split_layers(image, layers=4, prompt?, resolution?, seed?, priority?, wait_s=50)` | Qwen-Image-Layered |
 | `upscale_image(image, model="seedvr2-7b", scale=2, prompt?, loras?, priority?, wait_s=50)` | also `seedvr2-7b-sharp`, `seedvr2-3b`, `flux2-refine`, `esrgan-anime` |
@@ -100,7 +100,7 @@ and when the status changes (coalesced to at most one a second).
 
 Content is default (Fish + ComfyUI, one shared media slot). Core owns scheduling and family batching.
 Project agents should plan with their own model; `generate_text`, including `as_job=true`, requires
-owner/coding permission. `text` always resolves to Flash-Next. An authorised text request starts a
+owner/coding permission. `text` always resolves to DeepSeek V4.1 Flash. An authorised text request starts a
 five-minute grace; content resumes after the text session and 30-minute idle hold. `status` reports
 `text_grace`, holds, errors and thermal state. See [modes.md](modes.md).
 

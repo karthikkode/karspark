@@ -19,7 +19,7 @@ every request. Start here: [docs/integrating.md](docs/integrating.md).
 Each project gets its own key and tier (`scripts/karspark-keys create <project> <tier>`). Secrets stay
 in the Spark's `~/core/env` or the calling project's secret store; never print or commit the owner's key.
 
-Core has **content** (default: Fish + ComfyUI, one shared media GPU slot) and **text** (Flash-Next,
+Core has **content** (default: Fish + ComfyUI, one shared media GPU slot) and **text** (DeepSeek V4.1 Flash,
 owner/coding permission). Core owns family batching and scheduling. Authorised text starts a five-minute
 grace, then text returns to content after a 30-minute idle hold. Agents use their own model for planning.
 Atomic `POST /v1/jobs/batch`, MCP `submit_batch` and SDK `submit_batch` accept ready independent work.

@@ -16,7 +16,7 @@ Start with the row for what you're doing.
 | [speaker-similarity.md](speaker-similarity.md) | checking voice-clone takes against a reference voice: inputs, scores, thresholds, validation |
 | [api.md](api.md) · [openapi.json](openapi.json) | the exact HTTP routes, parameters, job object and status codes |
 | [../clients/python/README.md](../clients/python/README.md) | the Python SDK (`karspark_client`) |
-| [clients/opencode.md](clients/opencode.md) | opencode as a coding client on Flash-Next |
+| [clients/opencode.md](clients/opencode.md) | opencode as a coding client on the text alias |
 
 ## How karspark behaves
 
@@ -39,7 +39,8 @@ Start with the row for what you're doing.
 | [content-validation.md](content-validation.md) | release evidence: measured workloads, memory/thermal incidents, text transitions and limits |
 | [transcription-validation.md](transcription-validation.md) | ASR sample scores, source provenance, lifecycle/memory checks and trial limits |
 | [registry.md](registry.md) | what is on the box right now: modes, recipes, weights, images, ports, measured numbers |
-| [Flash-Next recipe](../recipes/qwen3.8-flash/README.md) | Hibana NVFP4 with abliteration, context and concurrency benchmarks, and historical loop trials |
+| [DeepSeek V4.1 Flash](../recipes/deepseek-v4.1-flash/README.md) | Mia TensorFold candidate, pinned downloads and validation |
+| [Historical Flash-Next recipe](../recipes/qwen3.8-flash/README.md) | Hibana NVFP4 with abliteration, context and concurrency benchmarks, and historical loop trials |
 | `recipes/<model>/README.md` | one model: weights and revision, recipes, measurements |
 | [plans/](plans/) | design notes for larger changes |
 | [plans/layout-to-render.md](plans/layout-to-render.md) | proposed LTX 2.5 controlled-render trial using Blender playblasts |
