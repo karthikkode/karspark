@@ -63,3 +63,40 @@ capacity and single-key retrieval only. It occupied the full shared pool. Availa
 was about 7.8 GiB at completion. A subsequent Pi workspace read with thinking off,
 JSON extraction, and identifying a blue test image via Chat Completions all passed.
 The machine was left in text mode. A round trip back through content was not tested.
+
+## DSpark benchmark on edgexpert-bd12
+
+Deployed `1af906e` through core r53 on December 22, 2026, using TensorFold 1214-r1,
+no spark-attic, native vision and a shared 1,048,576-token KV pool. First readiness
+took 1,019.3 seconds with the packed Engram tables already present and new kernel and
+prepared-weight caches. The server itself reported a 361.1-second load inside that interval.
+Subsequent startup time has not been measured.
+
+| Throughput in tokens/s | Drafts off | DSpark | Change |
+|---|---:|---:|---:|
+| Coding, single request | 28.6 | 55.5 | +94% |
+| JSON generation, single request | 28.9 | 52.7 | +82% |
+| Reasoning on writing prompts | 25.5 | 32.1 | +26% |
+| Four concurrent coding requests, combined wall time | 62.7 | 94.7 | +51% |
+
+[Per-request measurements and prompts](bench/dspark/measurements.json) compare the same
+model and inputs through core Chat Completions. Single-request numbers are the median
+of three TensorFold decode rates per category. Each request used 256 output tokens, top_k 20,
+and zero cached prompt tokens. Writing prompts used thinking and temperature 1. The cap was
+spent reasoning, so these numbers do not measure completed essays. Other requests used
+temperature 0 with thinking off. The four-request batch generated 512 tokens total
+(128 each) in 8.161 vs 5.409 seconds including SSH and HTTP overhead. The first 12 hex
+characters of the SHA-256 of visible content matched in all ten deterministic pairs.
+This is a short throughput comparison, not a general quality evaluation.
+
+The synthetic 1,048,348-token prompt retrieved the correct initial code again in 891.9 s
+(889.2 s baseline). It occupied the whole pool. Four concurrent short requests were tested
+separately. JSON extraction, a required tool call with the exact order ID, identifying a green
+test image and a Pi workspace tool read all passed.
+
+**Memory is tight.** Boot finished with 3.65 GiB available. TensorFold predicted a 2.65 GiB
+worst case, below the 3.5 GiB target. The minimum of 137 samples during the long prompt
+was 3.339 GiB and the hottest sampled thermal zone reached 92.4 °C. Keep the guard enabled.
+Avoid competing workloads and large transfers. Simultaneous near-full context and
+multi-image input remain unverified. For rollback, revert the configuration change
+in `1af906e` through the standard release procedure and preserve both caches.

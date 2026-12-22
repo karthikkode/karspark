@@ -9,7 +9,11 @@ Endpoint: **http://100.101.249.74:8080**. Core is the only public service; engin
 
 The [DeepSeek recipe](../recipes/deepseek-v4.1-flash/README.md) enables speculative decoding
 without spark-attic. It keeps the memory guard, native vision, four slots and the shared 1M pool.
-The unrelated mixed content memory gate remains pending.
+Release `1af906e` passed the live audit. Median coding decode went from 28.6 to 55.5 tokens/s
+and four concurrent coding requests reached 94.7 tokens/s combined. Single-request retrieval
+passed at 1,048,348 input tokens. Minimum sampled available memory was 3.34 GiB during that run.
+See the [DSpark benchmark and memory warning](../recipes/deepseek-v4.1-flash/README.md#dspark-benchmark-on-edgexpert-bd12).
+The separate mixed content memory gate remains pending.
 
 ## December 22, 2026 · baseline without drafts
 
