@@ -7,7 +7,7 @@ from conftest import REPO
 
 
 def test_repo_config_loads(cfg):
-    assert cfg.sched.default_mode == "content"
+    assert cfg.sched.default_mode == "text"
     assert cfg.modes["text"].coding
     assert cfg.engine_for("content", "flux2-dev").id == "comfyui:comfy"
     assert cfg.mode_of_model("deepseek-v4.1-flash") == ["text"]

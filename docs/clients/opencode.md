@@ -2,9 +2,9 @@
 
 Use the stable `text` alias after checking the active release with `GET /v1/models`.
 In the two-mode service, `text` and `deepseek-v4.1-flash` both select DeepSeek V4.1 Flash
-and require owner/coding permission. Content is default: a text call waits for the five-minute grace plus
+and require owner/coding permission. Text is default. In content mode, a text call waits for the five-minute grace plus
 model loading. Keep streaming/client deadlines long enough, or explicitly request text mode with the owner
-key to skip grace. Text returns to content after a 30-minute idle hold. See [modes](../modes.md).
+key to skip grace. Content returns to text after 30 idle minutes. See [modes](../modes.md).
 
 Add to `~/.config/opencode/opencode.jsonc` under `"providers"` (the key comes from the env var, never the file):
 

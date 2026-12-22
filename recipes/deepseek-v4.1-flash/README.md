@@ -1,5 +1,8 @@
 # DeepSeek V4.1 Flash 1214
 
+Core r53 defaults to coding mode on cold boot and after 30 idle minutes in content mode.
+Queued media can switch to content after the text hold expires.
+
 Candidate for dedicated coding mode. The installed r52 still serves Qwen. Use the stable
 `text` alias through core on port 8080 with coding access. Check `GET /v1/models` before
 using the explicit model name. No verified DeepSeek load, latency or memory results yet.

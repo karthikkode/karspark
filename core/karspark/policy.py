@@ -165,7 +165,7 @@ class Demand:
 def decide_mode(st: ModeState, d: Demand, now: float, coding_mode: str | None, default_mode: str,
                 coding_hold_s: int, idle_return_s: int, sticky: bool = False,
                 text_grace_s: int = 300) -> tuple[str, str] | None:
-    """Explicit owner control, then text grace, then text idle return. No demand-driven media swaps.
+    """Honor owner control and text grace before idle transitions.
 
     The runtime maintains text_requested_at while actual demand exists. Queued/running text keeps its
     mode; content priority never overrides the text hold. A pin does not defeat an automatic text request.
@@ -182,7 +182,17 @@ def decide_mode(st: ModeState, d: Demand, now: float, coding_mode: str | None, d
             return None
         if now - st.last_coding < coding_hold_s:
             return None
+        if default_mode == coding_mode:
+            if st.pending and st.pending["mode"] != cur:
+                return st.pending["mode"], "deferred mode request"
+            if d.waiting.get("content"):
+                return "content", "media waiting after text hold"
+            return None
         return default_mode, "text idle hold expired"
     if st.pending and st.pending["mode"] != cur and not d.running_here and now >= st.pinned_until:
         return st.pending["mode"], f"requested by {st.pending.get('project')}"
+    if (default_mode == coding_mode and cur != default_mode and not sticky
+            and not d.running_here and not d.waiting.get(cur) and now >= st.pinned_until
+            and now - st.last_activity >= idle_return_s):
+        return default_mode, "content idle timeout"
     return None

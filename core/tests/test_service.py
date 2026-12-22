@@ -61,7 +61,9 @@ async def env(tmp_path, monkeypatch):
         raise AssertionError("condition not met")
 
     e.until = until
-    await until(lambda: k.sched.state.current == "content" and not k.sched.switching)
+    await until(lambda: k.sched.state.current == "text" and not k.sched.switching)
+    assert runner.up == {text_recipe}
+    await go_content(e)
     yield e
     await client.aclose()
     await k.stop()
@@ -79,7 +81,7 @@ async def go_content(env):
     await env.until(lambda: env.k.sched.state.current == "content" and not env.k.sched.switching)
 
 
-async def test_boots_into_content_and_proxies_authorised_text(env):
+async def test_content_proxies_authorised_text(env):
     assert env.k.sched.state.current == "content"
     assert env.runner.up == {"comfyui:comfy", "fish-drama-3:speech"}
     await go_text(env)
@@ -192,15 +194,19 @@ async def test_concurrent_ticks_start_one_switch(env):
     # switches in parallel, starting every engine twice (seen on the box at cutover)
     await go_text(env)
     sched = env.k.sched
+    async def content_switches():
+        await env.k.log.flush()
+        return sum(e["kind"] == "mode_switch_start" and e["data"]["dst"] == "content"
+                   and e["data"]["src"] != "content" for e in await env.k.log.scheduler_events())
+
+    prior = await content_switches()
     n = env.runner.starts.count(planner_id())
     owner = await env.k.keys.verify(OWNER)
     await asyncio.gather(*[sched.tick() for _ in range(3)], sched.request_mode(owner, "content"),
                          *[sched.tick() for _ in range(3)])
     await env.until(lambda: sched.state.current == "content" and not sched.switching)
     assert env.runner.starts.count(planner_id()) == n + 1
-    await env.k.log.flush()
-    starts = [e for e in await env.k.log.scheduler_events() if e["kind"] == "mode_switch_start" and e["data"]["dst"] == "content" and e["data"]["src"] != "content"]
-    assert len(starts) == 1
+    assert await content_switches() == prior + 1
 
 
 async def test_validation_idempotency_and_cancel(env):
@@ -343,7 +349,7 @@ async def test_cold_boot_starts_in_the_default_mode(env, tmp_path):
             if not k2.sched.switching:
                 break
             await asyncio.sleep(0.01)
-        assert k2.sched.state.current == "content" and k2.engines.ready("fish-drama-3:speech")
+        assert k2.sched.state.current == "text" and k2.engines.ready(k2.cfg.modes["text"].engines[0])
     finally:
         await k2.stop()
         env.k = k2

@@ -50,7 +50,7 @@ async def test_text_countdown_uses_first_request_and_cancels_without_demand(env)
     assert env.k.sched.state.current == 'content'
 
 
-async def test_durable_text_job_triggers_grace_and_idle_return(env):
+async def test_durable_text_job_triggers_grace_and_stays_in_text(env):
     r = await env.c.post('/v1/jobs', json={'type': 'text', 'prompt': 'hello'}, headers=env.owner)
     job = r.json()
     await env.until(lambda: env.k.sched.state.text_requested_at is not None)
@@ -61,7 +61,16 @@ async def test_durable_text_job_triggers_grace_and_idle_return(env):
     await env.k.sched.tick()
     assert env.k.sched.state.current == 'text'
     env.clock.advance(1)
-    await env.until(lambda: env.k.sched.state.current == 'content' and not env.k.sched.switching)
+    await env.k.sched.tick()
+    assert env.k.sched.state.current == 'text' and not env.k.sched.switching
+
+
+async def test_content_returns_to_text_only_after_idle_timeout(env):
+    env.clock.advance(1799)
+    await env.k.sched.tick()
+    assert not env.k.sched.switching
+    env.clock.advance(1)
+    await env.until(lambda: env.k.sched.state.current == 'text' and not env.k.sched.switching)
 
 
 async def test_switch_waits_for_fish_completion_without_pause_signal(env):

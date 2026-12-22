@@ -16,8 +16,8 @@ projects / agents → core :8080 → one scheduler → engine manager → loopba
                       │               │
                  jobs + files    one media GPU reservation
                       │               │
-                   SQLite     content (default): Fish + ComfyUI
-                              text: DeepSeek V4.1 Flash
+                   SQLite     content: Fish + ComfyUI
+                              text (default): DeepSeek V4.1 Flash
 ```
 
 Agents plan with their own model and submit ready independent work. Core routes and groups jobs across
@@ -26,7 +26,7 @@ utilities also use the shared media reservation. Priority, aging, weighted dispa
 preemption remain service responsibilities. Queue projections use the same policy as dispatch.
 
 Owner-authorised text starts one five-minute content grace, then checkpointable work pauses and Fish
-drains before DeepSeek V4.1 Flash loads. Text holds while busy and for 30 idle minutes, then returns to content.
+drains before DeepSeek V4.1 Flash loads. Text holds while busy and for 30 idle minutes, then serves queued media if any. After 30 idle minutes in content, text resumes.
 Both text names enforce the same permission. See [modes.md](modes.md) and [scheduler.md](scheduler.md).
 
 Engines are detached Docker containers. Core adopts matching recipe hashes and reattaches surviving

@@ -155,6 +155,7 @@ class Scheduler:
             run.task = asyncio.create_task(self._run_job(run, self.cfg.recipes[run.engine]))
         if match:
             self.state.current = match.name
+            self.state.last_activity = self.clock()
         else:
             if not alive and self.state.current != self.cfg.sched.default_mode:
                 # a cold boot (no engine survived): start in the default mode, not wherever we were
@@ -889,7 +890,7 @@ class Scheduler:
             # Active text and open synchronous requests have no bounded remaining generation time.
             known = not self.streams and not text and not self.text_waiters and not self.switching
             cursor += self._hold_left(now)
-            switch = self.switch_costs.get(self.cfg.sched.default_mode)
+            switch = self.switch_costs.get("content")
             known = known and switch is not None
             cursor += switch or 0
             loaded = None

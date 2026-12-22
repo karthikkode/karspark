@@ -5,7 +5,7 @@
 | **model** | a public name callers use | `flux2-dev`, `deepseek-v4.1-flash`, `text` |
 | **recipe** | how one or more models are served: image, args, port, memory (`recipes/<model>/<recipe>.yaml`) | `comfyui:comfy` |
 | **engine** | one running container started from a recipe, on `127.0.0.1:<port>`, labelled `karspark.recipe=<id>` | `ks-comfyui-comfy` |
-| **mode** | the set of engines loaded together. Exactly one is active (`config/modes.yaml`) | `content` (default), `text` |
+| **mode** | the set of engines loaded together. Exactly one is active (`config/modes.yaml`) | `content`, `text` (default) |
 | **key** | one project's credential; stored only as an HMAC | `karthik-coding` |
 | **tier** | a key's class: priority ceiling, limits, fair-share weight (`config/tiers.yaml`) | `owner`, `critical`, `standard`, `batch` |
 | **priority** | P0 (most urgent) to P3 (batch); effective = what you asked, capped at the tier's ceiling | P2 |

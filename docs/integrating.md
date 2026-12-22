@@ -158,10 +158,10 @@ Only the key that created a job (or an owner key) can see or control it. Anythin
 
 ## 6. Modes
 
-**Content is default**: Fish and ComfyUI stay resident with one shared media GPU slot. Core batches
+**Text is default.** In content mode, Fish and ComfyUI stay resident with one shared media GPU slot. Core batches
 ComfyUI families across projects, with bounded affinity, aging and fair share. **Text** loads DeepSeek V4.1 Flash
-for authorised requests after a five-minute grace, holds while text is queued/running, then returns to
-content 30 minutes after the last completion. Content queues during text; it does not force a switch.
+on cold boot or after 30 idle minutes in content. During content, authorised text starts a five-minute grace.
+Queued media waits for text to finish and its 30-minute hold to expire. Without demand, text stays loaded.
 
 Owner `POST /v1/mode {"mode":"text"}` skips the grace but respects media drain/checkpoints. Other keys
 cannot enter text or override its hold. `POST /v1/mode {"mode":"content"}` requests content; `hold_minutes`

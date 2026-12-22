@@ -28,13 +28,14 @@ from .keys import bearer
 from .service import complete
 
 INSTRUCTIONS = """karspark runs local media behind one API. Full playbook: docs/agents.md.
-Content is default: Fish Drama 3 and ComfyUI stay resident, sharing one GPU execution slot. Core owns
+Text is default. In content mode, Fish Drama 3 and ComfyUI stay resident, sharing one GPU execution slot. Core owns
 ordering, fair share, model-family batching and switching; agents do planning with their own model.
 Text (model text or deepseek-v4.1-flash) selects DeepSeek V4.1 Flash and requires owner/coding permission, on every API.
 Four requests share 1,048,576 context tokens. Reserve room for reasoning and output (up to 131,072 tokens).
 An authorised text request starts one five-minute grace period while content continues, then core drains
 Fish or checkpoints ComfyUI and loads text. Content queues until the text session and 30-minute idle hold
-end. Ordinary project keys cannot trigger text. Do not ask for mode changes to optimise media yourself.
+end. Text stays loaded without media demand and resumes after 30 idle minutes in content.
+Ordinary project keys cannot trigger text. Do not ask for mode changes to optimise media yourself.
 Submit ready independent work early with submit_batch (1..100 items, within remaining tier quota), or the
 single-job tools with wait_s=0. Core schedules individual submissions efficiently too. A batch is not a
 workflow graph: collect dependencies first, then submit the next ready stage. Upload once, reuse file IDs.

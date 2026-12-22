@@ -40,6 +40,12 @@ async def served(tmp_path, monkeypatch):
     t = asyncio.create_task(life())
     await started.wait()
     for _ in range(500):
+        if not k.sched.switching:
+            break
+        await asyncio.sleep(0.01)
+    assert k.sched.state.current == "text" and runner.up == {text_recipe}
+    await k.sched.request_mode(await k.keys.verify(OWNER), "content")
+    for _ in range(500):
         if k.sched.state.current == "content" and not k.sched.switching:
             break
         await asyncio.sleep(0.01)

@@ -7,7 +7,7 @@ the contract, [api.md](api.md) for HTTP, [mcp.md](mcp.md) for tools.
 
 ## Active modes and text access
 
-- **Content is default:** Fish Drama 3 and ComfyUI stay resident. Images, narration, music, LTX-2.5 video,
+- **Text is default. In content mode,** Fish Drama 3 and ComfyUI stay resident. Images, narration, music, LTX-2.5 video,
   layers, upscaling, background removal, depth and inpainting use one shared GPU slot.
 - **Text is for the owner:** `text` and `deepseek-v4.1-flash` both select DeepSeek V4.1 Flash and require an owner/coding
   permission. Ordinary project keys receive 403. Plan and inspect results with your own model.
@@ -16,7 +16,8 @@ the contract, [api.md](api.md) for HTTP, [mcp.md](mcp.md) for tools.
   Use Chat Completions or Anthropic Messages. Verify the deployed model with GET /v1/models.
 - An authorised text request gives content five minutes to continue, then core pauses ComfyUI at a safe
   boundary or finishes Fish's chunk and switches. Content jobs wait during text and resume automatically
-  after the 30-minute text idle hold. An owner may explicitly change modes sooner.
+  after the 30-minute text idle hold. Without media demand, text stays loaded.
+  Content returns to text after 30 idle minutes. An owner may explicitly change modes sooner.
 
 See [registry.md](registry.md) for the deployed versions and [content-validation.md](content-validation.md)
 for measured workloads, transition timings and limits.

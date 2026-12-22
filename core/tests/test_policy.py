@@ -122,3 +122,18 @@ def test_minimum_residence_yields_to_p0_and_deadlines():
     fish = it("fish", engine="fish", p=2)
     assert media([video, fish], now=50).pick.item.id == "fish"
     assert media([video, fish], now=300).pick.item.id == "video"
+
+
+def test_coding_default_preserves_idle_text_and_waiting_media():
+    settings = {**kw(), "default_mode": "text"}
+    text = ModeState("text", 0, last_coding=100)
+    assert decide_mode(text, D(), 10000, **settings) is None
+    media = D({"content": [2]})
+    assert decide_mode(text, media, 1899, **settings) is None
+    assert decide_mode(text, media, 1900, **settings)[0] == "content"
+    content = ModeState("content", 0, last_activity=100)
+    assert decide_mode(content, media, 10000, **settings) is None
+    assert decide_mode(content, D(running=1), 10000, **settings) is None
+    assert decide_mode(content, D(), 1900, **settings)[0] == "text"
+    content.pinned_until = 2000
+    assert decide_mode(content, D(), 1900, **settings) is None

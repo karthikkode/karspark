@@ -1,9 +1,9 @@
 # Two active modes. See docs/modes.md. Combined content memory validation is a release gate.
-default_mode: content
+default_mode: text
 content_memory_validated: false  # Fish r21 + ComfyUI r32 (IndicF5 pilot) await a fresh co-resident validation.
 transcription_validated: true  # industry-sample validation for user trial; outputs remain unreviewed
 text_grace_s: 300           # first waiting text request starts this countdown; media continues meanwhile
-text_hold_s: 1800           # after the last text request finishes, return to content
+text_hold_s: 1800           # queued media may start after this much text idle time
 idle_return_s: 1800
 stream_grace_s: 60          # explicit owner transitions only; automatic return never interrupts a stream
 modes:

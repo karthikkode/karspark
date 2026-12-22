@@ -1,5 +1,8 @@
 # Registry: what is on the Spark
 
+Core r53 defaults to coding mode on cold boot and after 30 idle minutes in content mode.
+Queued media can switch to content after the text hold expires.
+
 Endpoint: **http://100.101.249.74:8080**. Core is the only public service; engines remain loopback-only.
 
 ## Planned coding candidate

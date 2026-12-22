@@ -98,10 +98,10 @@ and when the status changes (coalesced to at most one a second).
 
 ## Two-mode contract
 
-Content is default (Fish + ComfyUI, one shared media slot). Core owns scheduling and family batching.
+Text is default. Content shares one media slot between Fish and ComfyUI. Core owns scheduling and family batching.
 Project agents should plan with their own model; `generate_text`, including `as_job=true`, requires
 owner/coding permission. `text` always resolves to DeepSeek V4.1 Flash. An authorised text request starts a
-five-minute grace; content resumes after the text session and 30-minute idle hold. `status` reports
+five-minute grace; queued media resumes after the text session and 30-minute hold. Idle content returns to text after 30 minutes. `status` reports
 `text_grace`, holds, errors and thermal state. See [modes.md](modes.md).
 
 `submit_batch(jobs=[...], idempotency_key="plan-v1")` accepts 1..100 independent single-job bodies, within

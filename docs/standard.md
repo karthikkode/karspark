@@ -181,7 +181,7 @@ core has stopped its container. Restore a previous selection with a committed re
 
 ## Two-mode content release
 
-The active presets are content (Fish + ComfyUI, default) and text (DeepSeek V4.1 Flash). Inactive recipes may be
+The active presets are content (Fish + ComfyUI) and text (default, DeepSeek V4.1 Flash). Inactive recipes may be
 retained for history, but are not callable. Multiple media engines are allowed when routing is unambiguous
 and their declared budgets fit; `pause: checkpoint|finish` describes their safe stop contract and
 `family_cache: true` identifies ComfyUI's cache API. The 60/50 GiB content budgets require recorded

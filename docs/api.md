@@ -300,7 +300,7 @@ use GET job/queue for the current scheduling estimate.
 
 ## Two-mode and access migration
 
-Only `content` (default, Fish + ComfyUI) and `text` (DeepSeek V4.1 Flash) are active. Both `model=text` and
+Only `content` (Fish + ComfyUI) and `text` (default, DeepSeek V4.1 Flash) are active. Both `model=text` and
 `deepseek-v4.1-flash` require owner/coding permission on every text route, MCP call and async job. Ordinary
 project text gets 403. An authorised request starts a five-minute grace in content; content continues,
 then ComfyUI checkpoints or Fish completes its chunk before the model load. See [modes.md](modes.md).
