@@ -10,6 +10,7 @@ io_uring seccomp profile because Docker reads it in the client process.
 The core-managed container runs the offline preparation and server in sequence. It never
 runs upstream host management, network setup, downloaders or sidecars. Raw weights mount
 read-only. Derived weights stay under models/llm. Kernel assets, calibration and session
-state persist under engines/tensorfold-mia/r1. Bump the image and cache revision when changing
+state persist under engines/tensorfold-mia/r1-dspark with drafts enabled.
+The previous r1 cache is retained for the non-draft profile. Bump the image and cache revision when changing
 kernel inputs. Check both fetch markers before an approved release. See the
 [recipe](../../recipes/deepseek-v4.1-flash/README.md) for the memory constraints.

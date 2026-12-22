@@ -5,7 +5,13 @@ Queued media can switch to content after the text hold expires.
 
 Endpoint: **http://100.101.249.74:8080**. Core is the only public service; engines remain loopback-only.
 
-## December 22, 2026 · deployed validation candidate
+## DSpark validation candidate
+
+The [DeepSeek recipe](../recipes/deepseek-v4.1-flash/README.md) enables speculative decoding
+without spark-attic. It keeps the memory guard, native vision, four slots and the shared 1M pool.
+The unrelated mixed content memory gate remains pending.
+
+## December 22, 2026 · baseline without drafts
 
 [DeepSeek V4.1 Flash 1214](../recipes/deepseek-v4.1-flash/README.md) · core r53, `deepseek-v4.1-flash:tensorfold-mia`, Mia EXL3 for research and coding, 115 GiB admission budget, four slots sharing 1,048,576 tokens, deployed through core from `2e01331`. The release audit matched the running text engine.
 Four simultaneous code requests returned 512 generated tokens in 7.87 seconds total.
@@ -187,7 +193,7 @@ See [usage](transcription.md), [results and limits](transcription-validation.md)
 
 | recipe | models | port | runtime | measurements / behavior |
 |---|---|---|---|---|
-| deepseek-v4.1-flash:tensorfold-mia | deepseek-v4.1-flash, alias text | 10024 | karspark/tensorfold-mia:1214-r1 | 115 GiB admission, four slots, shared 1,048,576 tokens, drafts off |
+| deepseek-v4.1-flash:tensorfold-mia | deepseek-v4.1-flash, alias text | 10024 | karspark/tensorfold-mia:1214-r1 | 115 GiB admission, four slots, shared 1,048,576 tokens, DSpark enabled |
 | qwen3.8-flash:hibana-nvfp4-abliterated | qwen3.8-flash (inactive, former r52) | 10019 | karspark/hibana-nvfp4-abliterated:1.4.0-r4 | 115 GiB budget, 262,144 tokens per request, eight slots, owner/coding access |
 | fish-drama-3:speech | fish-drama-3 | 10054 | karspark/fish-drama-3:3.0.0-r21 | 60 GiB budget, four compatible lanes per group, finish-only chunks, four encoded references and one prefill snapshot, durable WAV/results; 1–700 text characters and reference ≤180 s, or no reference with optional `voice_description` |
 | comfyui:comfy | FLUX.2, FLUX 3 Klein, Qwen layers, LTX-2.5, SeedVR2, ESRGAN, IndexTTS-2.5, BiRefNet, DA3, LaMa, Indic-Transcribe Core, ECAPA-TDNN, RVM MobileNetV3, ACE-Step XL Base, ACE Music v1 Flash and owner-only indicf5-lora, indic-speak-lora and svara-tts-v1-lora | 10020 | karspark/comfyui:0.42.4-r36 | 50 GiB budget, one family |

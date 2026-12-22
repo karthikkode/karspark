@@ -15,10 +15,10 @@ run: |
   -v ${models}/llm/deepseek-v4.1-flash-mia:/model:ro
   -v ${models}/llm/deepseek-v4.1-flash-engram:/source:ro
   -v ${models}/llm/deepseek-v4.1-flash-packed-1589ebaa:/engram
-  -v ${models}/llm/deepseek-v4.1-flash-prepared-r1:/prepared
-  -v ${engines}/tensorfold-mia/r1/assets:/assets
-  -v ${engines}/tensorfold-mia/r1/cache:/cache
-  -v ${engines}/tensorfold-mia/r1/sessions:/sessions
+  -v ${models}/llm/deepseek-v4.1-flash-prepared-r1-dspark:/prepared
+  -v ${engines}/tensorfold-mia/r1-dspark/assets:/assets
+  -v ${engines}/tensorfold-mia/r1-dspark/cache:/cache
+  -v ${engines}/tensorfold-mia/r1-dspark/sessions:/sessions
   -e HF_HUB_OFFLINE=1 -e CONTEXT=1048576 -e POOL_TOKENS=1048576 -e PARALLEL=4
-  -e MAX_TOKENS=131072 -e DRAFTS=0 -e VISION=1 -e EXPERT_TOPP=0.85
+  -e MAX_TOKENS=131072 -e DRAFTS=1 -e ATTIC=0 -e MEMORY_GUARD=1 -e VISION=1 -e EXPERT_TOPP=0.85
   karspark/tensorfold-mia:1214-r1

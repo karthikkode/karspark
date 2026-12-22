@@ -31,8 +31,11 @@ Reserve space for the answer and reasoning. TensorFold defaults to 131,072 outpu
 Use Chat Completions or Anthropic Messages. Core health checks use the engine's model list.
 
 [Mia's original recipe](https://github.com/MiaAI-Lab/DeepSeek-V4.1-Flash-1214-One-DGX-Spark/tree/b08c3201e943558f85cfce5b90d933b53051b542)
-uses a headless box and a display memory daemon with DSpark. This candidate keeps native vision,
-disables drafts to reclaim memory, and uses no extra daemon, socket or key. Keep the memory
+uses a headless box and a display memory daemon with DSpark. This candidate enables DSpark and native
+vision without the display daemon, socket or key. It uses the bundled MTP weights and a fresh
+`r1-dspark` kernel, session and preparation cache. Only the input weights and packed Engram
+tables are shared with the non-draft profile. The first load rebuilds draft-specific kernels.
+Revert this recipe change through the release procedure to restore the original caches. Keep the memory
 guard enabled. The published speeds and fit of the original profile do not establish ours.
 
 Follow the [release procedure](../../docs/standard.md#release-procedure) and
@@ -43,7 +46,7 @@ near the context boundary through core. Verify return to content. Keep Qwen regi
 
 ## Spark observations on 2026-12-22
 
-Core r53 and TensorFold 1214-r1 passed the live release audit at `2e01331`.
+With drafts disabled, core r53 and TensorFold 1214-r1 passed the live release audit at `2e01331`.
 Initial engine readiness took 1,689.7 s including packing and kernel preparation.
 Both Engram checksums passed and the packer read back 200,004 sampled rows with no differences.
 The packed tables (189 GiB), prepared weights (105 GiB) and kernel assets persist across mode switches.

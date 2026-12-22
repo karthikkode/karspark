@@ -57,6 +57,11 @@ def test_mia_coding_mode(cfg):
     assert cfg.mode_of_model("qwen3.8-flash") == []
     args = render_run(recipe, {"models": "/models", "engines": "/engines"})
     assert {"PARALLEL=4", "CONTEXT=1048576", "POOL_TOKENS=1048576", "HF_HUB_OFFLINE=1",
-            "127.0.0.1:10024:8000", "DRAFTS=0"} <= set(args)
+            "127.0.0.1:10024:8000", "DRAFTS=1", "ATTIC=0", "MEMORY_GUARD=1",
+            "VISION=1", "MAX_TOKENS=131072"} <= set(args)
+    for mount in ("assets", "sessions", "cache"):
+        assert f"/engines/tensorfold-mia/r1-dspark/{mount}:/{mount}" in args
+    assert "/models/llm/deepseek-v4.1-flash-prepared-r1-dspark:/prepared" in args
+    assert not any("spark-attic" in arg or "TF_CUDA_CARVEOUT" in arg for arg in args)
     assert args[-1] == "karspark/tensorfold-mia:1214-r1"
     assert not any("docker.sock" in arg or "unconfined" in arg for arg in args)
