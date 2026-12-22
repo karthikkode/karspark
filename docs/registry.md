@@ -5,11 +5,14 @@ Queued media can switch to content after the text hold expires.
 
 Endpoint: **http://100.101.249.74:8080**. Core is the only public service; engines remain loopback-only.
 
-## Planned coding candidate
+## December 22, 2026 · deployed validation candidate
 
-[DeepSeek V4.1 Flash 1214](../recipes/deepseek-v4.1-flash/README.md) · core r53, `deepseek-v4.1-flash:tensorfold-mia`, Mia EXL3 for research and coding, 115 GiB admission budget, four slots sharing 1,048,576 tokens, pending Spark validation. The installed r52 still uses Qwen.
+[DeepSeek V4.1 Flash 1214](../recipes/deepseek-v4.1-flash/README.md) · core r53, `deepseek-v4.1-flash:tensorfold-mia`, Mia EXL3 for research and coding, 115 GiB admission budget, four slots sharing 1,048,576 tokens, deployed through core from `2e01331`. The release audit matched the running text engine.
+Four simultaneous code requests returned 512 generated tokens in 7.87 seconds total.
+The [1,048,348-token retrieval probe](../recipes/deepseek-v4.1-flash/README.md#spark-observations-on-2026-12-22) passed in 889.2 seconds.
+The combined content memory gate remains pending. Qwen is retained for rollback.
 
-## Candidate r52 and ComfyUI r33
+## Earlier candidate r52 and ComfyUI r33
 
 The two owner-only speech adapters use the current 50 GiB media budget. Mixed memory validation remains pending.
 
@@ -38,8 +41,8 @@ needs its own mixed-workload measurements before normal deployment. Check for dr
 
 | mode | recipes | declared budget |
 |---|---|---|
-| content (default) | fish-drama-3:speech + comfyui:comfy | 60 + 50 = 110 GiB |
-| text (owner or coding access) | qwen3.8-flash:hibana-nvfp4-abliterated | 115 GiB |
+| content | fish-drama-3:speech + comfyui:comfy | 60 + 50 = 110 GiB |
+| text (default, owner or coding access) | deepseek-v4.1-flash:tensorfold-mia | 115 GiB |
 
 The media container RAM limits match the declared budgets. CUDA can use additional unified memory.
 All media workloads share one GPU reservation. Core frees the idle ComfyUI family before fresh Fish
@@ -180,12 +183,12 @@ hottest zone: 67.8 C. This is sample validation for the owner's trial, not unive
 See [usage](transcription.md), [results and limits](transcription-validation.md) and
 [selection/design](plans/transcription.md).
 
-## Configured recipes (DeepSeek pending deployment)
+## Configured recipes and retained text fallback
 
 | recipe | models | port | runtime | measurements / behavior |
 |---|---|---|---|---|
-| deepseek-v4.1-flash:tensorfold-mia | deepseek-v4.1-flash, alias text | 10024 | karspark/tensorfold-mia:1214-r1 | 115 GiB admission, four slots, shared 1,048,576 tokens, unmeasured |
-| qwen3.8-flash:hibana-nvfp4-abliterated | qwen3.8-flash (installed r52) | 10019 | karspark/hibana-nvfp4-abliterated:1.4.0-r4 | 115 GiB budget, 262,144 tokens per request, eight slots, owner/coding access |
+| deepseek-v4.1-flash:tensorfold-mia | deepseek-v4.1-flash, alias text | 10024 | karspark/tensorfold-mia:1214-r1 | 115 GiB admission, four slots, shared 1,048,576 tokens, drafts off |
+| qwen3.8-flash:hibana-nvfp4-abliterated | qwen3.8-flash (inactive, former r52) | 10019 | karspark/hibana-nvfp4-abliterated:1.4.0-r4 | 115 GiB budget, 262,144 tokens per request, eight slots, owner/coding access |
 | fish-drama-3:speech | fish-drama-3 | 10054 | karspark/fish-drama-3:3.0.0-r21 | 60 GiB budget, four compatible lanes per group, finish-only chunks, four encoded references and one prefill snapshot, durable WAV/results; 1–700 text characters and reference ≤180 s, or no reference with optional `voice_description` |
 | comfyui:comfy | FLUX.2, FLUX 3 Klein, Qwen layers, LTX-2.5, SeedVR2, ESRGAN, IndexTTS-2.5, BiRefNet, DA3, LaMa, Indic-Transcribe Core, ECAPA-TDNN, RVM MobileNetV3, ACE-Step XL Base, ACE Music v1 Flash and owner-only indicf5-lora, indic-speak-lora and svara-tts-v1-lora | 10020 | karspark/comfyui:0.42.4-r36 | 50 GiB budget, one family |
 
@@ -259,7 +262,7 @@ The shared `vllm-salient` image also serves the retained Flash-Next baseline.
 | `bodhan-ai/indic-transcribe-core@e083ab7d` | `~/models/audio/indic-transcribe-core` | 4.89 GB selected files | `comfyui:comfy` transcription worker |
 | `nvidia/Qwen3.8-Flash-Next-NVFP4@fc694b54` | `~/models/llm/qwen3.8-flash-next-nvfp4` | 132.7 GB | `qwen3.8-flash:vllm-salient` |
 | `RadixArk/Qwen3.8-Flash-Next-NVFP4@7b719225` | `~/models/llm/qwen3.8-flash-next-hibana-base` | 135.25 GB | Base checkpoint for all Hibana Flash-Next recipes |
-| `yemara/Qwen3.8-Flash-Next-NVFP4-sharar-w3-qad@5c4c62a6` | `~/models/llm/qwen3.8-flash-next-hibana-w3` | 50.91 GB | Required by the active `qwen3.8-flash:hibana-nvfp4-abliterated` recipe for 3-bit trunk decode, and by all other Hibana Flash-Next recipes |
+| `yemara/Qwen3.8-Flash-Next-NVFP4-sharar-w3-qad@5c4c62a6` | `~/models/llm/qwen3.8-flash-next-hibana-w3` | 50.91 GB | Required by the retained `qwen3.8-flash:hibana-nvfp4-abliterated` recipe for 3-bit trunk decode, and by all other Hibana Flash-Next recipes |
 | `prestonlogan/Qwen3.8-Flash-Next-MTP-Draft-Head@cd86f877` | `~/models/llm/qwen3.8-flash-next-hibana-draft` | 1.21 GB | Draft head for all Hibana Flash-Next recipes (verified and converted to safetensors) |
 | `Qwen/Qwen3-0.6B@c1899de2` | `~/models/llm/qwen3-0.6b` | 1.5 GB | `qwen3-0.6b:vllm` |
 | `black-forest-labs/FLUX.2-dev-NVFP4@142b87e7` (pure NVFP4) | `~/models/image/flux2-dev-nvfp4` | 21.0 GB | `flux2-dev` |

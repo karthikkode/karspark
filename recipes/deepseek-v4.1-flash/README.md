@@ -3,9 +3,9 @@
 Core r53 defaults to coding mode on cold boot and after 30 idle minutes in content mode.
 Queued media can switch to content after the text hold expires.
 
-Candidate for dedicated coding mode. The installed r52 still serves Qwen. Use the stable
+Deployed for validation on edgexpert-bd12 on 2026-12-22. Use the stable
 `text` alias through core on port 8080 with coding access. Check `GET /v1/models` before
-using the explicit model name. No verified DeepSeek load, latency or memory results yet.
+using the explicit model name.
 
 | Recipe | Model | Port | Admission | Context | Slots |
 |---|---|---|---|---|---|
@@ -40,3 +40,23 @@ Follow the [release procedure](../../docs/standard.md#release-procedure) and
 First load verifies and packs the Engram shards and generates kernels. Record boot time and minimum
 available memory. Test tool calls, JSON, images, streaming, four simultaneous requests and retrieval
 near the context boundary through core. Verify return to content. Keep Qwen registered for rollback.
+
+## Spark observations on 2026-12-22
+
+Core r53 and TensorFold 1214-r1 passed the live release audit at `2e01331`.
+Initial engine readiness took 1,689.7 s including packing and kernel preparation.
+Both Engram checksums passed and the packer read back 200,004 sampled rows with no differences.
+The packed tables (189 GiB), prepared weights (105 GiB) and kernel assets persist across mode switches.
+TensorFold reported 362.1 s for its first server load and 7.63 GiB available at boot completion.
+Cached restart latency remains unmeasured.
+
+With thinking disabled, four concurrent coding prompts produced 128 tokens each in 7.87 s wall time
+(about 65 tokens/s aggregate through core, including client overhead). This checks concurrency,
+not code accuracy. Pi successfully read the mode configuration through a workspace tool.
+
+A synthetic uncached request through the text alias carried 1,048,348 prompt tokens
+and returned the correct code placed at the start in 889.2 s. Repeated filler tested
+capacity and single-key retrieval only. It occupied the full shared pool. Available memory
+was about 7.8 GiB at completion. A subsequent Pi workspace read with thinking off,
+JSON extraction, and identifying a blue test image via Chat Completions all passed.
+The machine was left in text mode. A round trip back through content was not tested.
