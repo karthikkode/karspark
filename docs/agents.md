@@ -14,6 +14,8 @@ the contract, [api.md](api.md) for HTTP, [mcp.md](mcp.md) for tools.
   The [Mia recipe](../recipes/deepseek-v4.1-flash/README.md) shares 1,048,576 tokens across four
   requests, including reasoning and output. Leave room for generation (default limit 131,072).
   Use Chat Completions or Anthropic Messages. Verify the deployed model with GET /v1/models.
+  From Core r54, HTTP streams time out after 30 minutes waiting for a slot or 30 minutes without
+  model output. Use a text job when the work needs to survive a client disconnect.
 - An authorised text request gives content five minutes to continue, then core pauses ComfyUI at a safe
   boundary or finishes Fish's chunk and switches. Content jobs wait during text and resume automatically
   after the 30-minute text idle hold. Without media demand, text stays loaded.

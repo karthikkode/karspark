@@ -37,8 +37,10 @@ interactive version is at `/docs`.
   `chat_template_kwargs` (`{"enable_thinking": true}`), and `reasoning_effort`. Each request can use up to
   1,048,576 tokens including the rendered prompt, reasoning, and answer. Four requests share KV memory. The server defaults to 131,072 output tokens.
 - Streams start immediately and send keepalives (`: keepalive` comments, or Anthropic `ping` events) while
-  waiting for a slot or a mode switch, and whenever the engine is silent for 15 s. Disconnecting frees the
-  slot and aborts generation.
+  waiting for a slot or a mode switch, and whenever the engine is silent for 15 s. From Core r54, a
+  stream ends with an error after 30 minutes in the queue or 30 minutes without model output.
+  Text, reasoning, and tool arguments reset the output timer. Disconnecting closes the upstream
+  request and releases the slot.
 
 ## Jobs
 

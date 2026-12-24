@@ -43,9 +43,10 @@ Cancelling all waiting requests before switching begins cancels the automatic tr
 request starts a new grace period. Cancelling just the oldest request does not reset an existing
 countdown while others remain. HTTP requests do not survive a core restart; submitted async jobs do.
 
-Streaming APIs send keepalives while waiting. Non-streamed HTTP and MCP calls allow a 30-minute queue
-wait; generation has its own timeout. The SDK defaults to a 30-minute read timeout. Client/proxy absolute
-request deadlines may still apply: use an async text job for durable work.
+Streaming APIs send keepalives while waiting. From Core r54, HTTP streams allow a 30-minute queue wait
+and up to 30 minutes without model output. Non-streamed HTTP and MCP calls allow a 30-minute queue
+wait and have a separate generation timeout. The SDK defaults to a 30-minute read timeout.
+Client and proxy deadlines may end a request sooner. Use an async text job for durable work.
 
 ## Explicit control and failure
 

@@ -37,6 +37,9 @@ with `wait_job`.
 Files from finished jobs expire after 48 hours by default. On an expired job, `wait_job` returns the
 job history and its `artifacts_expired_at` timestamp.
 
+HTTP streaming clients on Core r54 get an error after 30 minutes waiting for a text slot or
+30 minutes without model output. Use `generate_text(as_job=true)` for work that must survive a disconnect.
+
 | tool | defaults |
 |---|---|
 | `generate_text(prompt, system?, max_tokens?, reasoning_effort?, temperature?, model="text", images?, json_schema?, priority?, as_job=false, wait_s=50, idempotency_key?)` | owner-authorised DeepSeek V4.1 Flash on Mia TensorFold, with four slots sharing 1,048,576 tokens and a default output limit of 131,072. Returns `{text, reasoning, usage}`. Core adds no output cap unless you pass `max_tokens`. Allows 30 minutes each for queue wait and generation. `as_job=true` runs it as a text job instead (pausable, subject to running-time limit, answer in `outputs[0].text`). `json_schema` (a JSON Schema object): the answer is JSON matching it, enforced while decoding. `images` (file_id/base64): the owner-authorised DeepSeek V4.1 Flash sees them |

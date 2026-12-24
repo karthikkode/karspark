@@ -81,8 +81,9 @@ status/queue/get_job/list_jobs/job_events/list_models/usage expose state with pr
 Download job outputs within 48 hours of completion. Job history carries artifacts_expired_at after file cleanup.
 User pauses require resume_job; system pauses resume automatically. Thermal holds mean wait for cooling.
 Failed mode loads require owner recovery rather than endless resubmits. Coldcall/realtime routes, the
-Qwen-27B planner and native-audio audit modes are retired. Keepalives apply to streaming text; for durable
-owner text use generate_text(as_job=true). No max_tokens cap is imposed unless supplied by the caller."""
+Qwen-27B planner and native-audio audit modes are retired. HTTP text streams send keepalives and time out
+after 30 minutes waiting for a slot or 30 minutes without model output. For durable owner text use
+generate_text(as_job=true). Core adds a max_tokens cap only when the caller supplies one."""
 
 
 def build_mcp(k) -> MCPServer:

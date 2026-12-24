@@ -203,7 +203,7 @@ PINS
 # tag | build context | prefetch fn | build args | optional build target
 HIBANA_NVFP4_BUILD="$HIBANA_NVFP4_TAG|engines/hibana|prefetch_hibana||hibana-nvfp4"
 HIBANA_ABLITERATED_BUILD="karspark/hibana-nvfp4-abliterated:1.4.0-r4|engines/hibana-abliterated|stage_hibana_abliterated||"
-CORE_BUILD="karspark/core:0.1.0-r53|core|prefetch_core|"
+CORE_BUILD="karspark/core:0.1.0-r54|core|prefetch_core|"
 COMFY_BASE_BUILD="karspark/comfyui:0.42.4-r28|engines/comfyui|prefetch_studio|"
 COMFY_BUILD="karspark/comfyui:0.42.4-r36|engines|prefetch_indicf5|"
 FISH_BUILD="karspark/fish-drama-3:3.0.0-r21|engines/fish-drama-3|prefetch_fish_drama3|"

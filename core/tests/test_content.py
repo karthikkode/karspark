@@ -271,6 +271,87 @@ async def test_text_wait_stream_keepalive_and_disconnect_cleanup(env, flavor, ex
     assert env.k.sched.state.text_requested_at is None
 
 
+@pytest.mark.parametrize("during_send", [False, True])
+async def test_http_disconnect_releases_acquired_text_slot(env, monkeypatch, during_send):
+    from contextlib import asynccontextmanager
+    from dataclasses import replace
+    from karspark.api_text import TextStreamingResponse, _stream
+
+    await go_text(env)
+    env.k.cfg.sched = replace(env.k.cfg.sched, keepalive_s=.01 if during_send else 60)
+    owner = await env.k.keys.verify(OWNER)
+    started = asyncio.Event()
+    closed = asyncio.Event()
+    sending_body = asyncio.Event()
+
+    class SilentEngine:
+        status_code = 200
+
+        async def aiter_lines(self):
+            started.set()
+            await asyncio.Future()
+            yield ""
+
+    @asynccontextmanager
+    async def upstream(*args, **kwargs):
+        try:
+            yield SilentEngine()
+        finally:
+            await asyncio.sleep(0)
+            closed.set()
+
+    monkeypatch.setattr(env.k.http, "stream", upstream)
+    stream = _stream(None, env.k, owner, "/v1/chat/completions", "openai", {"stream": True},
+                     "deepseek-v4.1-flash", 0, True, "disconnected-stream", {}, 0)
+    response = TextStreamingResponse(stream)
+
+    async def receive():
+        await started.wait()
+        if during_send:
+            await sending_body.wait()
+        return {"type": "http.disconnect"}
+
+    async def send(message):
+        if message["type"] == "http.response.body":
+            sending_body.set()
+            await asyncio.Future()
+
+    await asyncio.wait_for(response({"type": "http", "asgi": {"spec_version": "2.3"}}, receive, send), 2)
+    assert closed.is_set()
+    assert not env.k.sched.streams
+    assert not any(env.k.sched.text_active.values())
+
+
+@pytest.mark.parametrize("queued", [False, True])
+async def test_text_stream_expires_without_progress(env, monkeypatch, queued):
+    from contextlib import asynccontextmanager
+    from karspark import api_text
+
+    if not queued:
+        await go_text(env)
+    monkeypatch.setattr(api_text, "TEXT_TIMEOUT_S", .05)
+
+    class HeartbeatEngine:
+        status_code = 200
+
+        async def aiter_lines(self):
+            while True:
+                yield ": backend keepalive"
+                await asyncio.sleep(.005)
+
+    @asynccontextmanager
+    async def upstream(*args, **kwargs):
+        yield HeartbeatEngine()
+
+    monkeypatch.setattr(env.k.http, "stream", upstream)
+    response = await asyncio.wait_for(env.c.post(
+        "/v1/chat/completions", json={"model": "text", "stream": True, "messages": []}, headers=env.owner,
+    ), 2)
+    assert ("text queue wait exceeded" if queued else "text engine produced no output") in response.text
+    assert not env.k.sched.text_waiters and not env.k.sched.streams
+    assert not any(env.k.sched.text_active.values())
+
+
 async def test_invalid_fish_sampling_rejects_atomic_batch_before_publication(env):
     fish = await fish_body(env)
     fish['top_p'] = 0.01

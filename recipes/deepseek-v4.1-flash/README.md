@@ -29,6 +29,8 @@ scripts/fetch-model.sh deepseek-ai/DeepSeek-V4.1-Flash-1214 1589ebaad349c28fa53e
 The KV pool is shared by all four streams. A single request can occupy the whole pool.
 Reserve space for the answer and reasoning. TensorFold defaults to 131,072 output tokens.
 Use Chat Completions or Anthropic Messages. Core health checks use the engine's model list.
+With Core r54, HTTP streams have 30 minutes to get a slot and 30 minutes between pieces of model output.
+Disconnecting closes the upstream request and returns the slot to the queue.
 
 [Mia's original recipe](https://github.com/MiaAI-Lab/DeepSeek-V4.1-Flash-1214-One-DGX-Spark/tree/b08c3201e943558f85cfce5b90d933b53051b542)
 uses a headless box and a display memory daemon with DSpark. This candidate enables DSpark and native

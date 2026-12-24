@@ -18,6 +18,7 @@ anyio==4.15.1 \
     # via
     #   httpx
     #   httpx2
+    #   karspark-core
     #   mcp
     #   sse-starlette
     #   starlette

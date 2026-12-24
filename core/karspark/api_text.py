@@ -9,8 +9,8 @@ mode, requests wait for the five-minute grace and model load. Priority comes fro
 
 Streams start at once: while a request waits for a slot or a mode switch, and whenever the engine is
 silent for `keepalive_s` (tool-call parsers buffer), the client gets keepalive pings (an SSE comment for
-OpenAI, a `ping` event for Anthropic), so no client times out. A client that disconnects frees its slot
-and the engine aborts the request.
+OpenAI or a `ping` event for Anthropic). Core bounds the queue wait and the time without generated
+output. A client that disconnects frees its slot and closes the upstream request.
 
 Core adds no `max_tokens`: a request runs until the model stops or its context is full. A stream that
 starts repeating itself is ended with an error event (loopguard.py).
@@ -24,6 +24,7 @@ import time
 import uuid
 
 import httpx
+from anyio import CancelScope
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
@@ -34,6 +35,17 @@ from .service import parse_priority
 
 router = APIRouter()
 LOG_TEXT_CAP = 200_000
+TEXT_TIMEOUT_S = 1800
+
+
+class TextStreamingResponse(StreamingResponse):
+    async def stream_response(self, send):
+        try:
+            await super().stream_response(send)
+        finally:
+            # A failed or cancelled send can leave the generator suspended at yield.
+            with CancelScope(shield=True):
+                await self.body_iterator.aclose()
 
 
 @router.post("/v1/chat/completions")
@@ -104,9 +116,10 @@ async def proxy(request: Request, p, path, flavor):
                 task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await task
-    return StreamingResponse(_stream(request, k, p, path, flavor, body, model, prio, coding, sid, info, t0),
-                             media_type="text/event-stream", headers={"Cache-Control": "no-cache",
-                                                                      "X-Karspark-Priority": f"P{prio}"})
+    return TextStreamingResponse(
+        _stream(request, k, p, path, flavor, body, model, prio, coding, sid, info, t0),
+        media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Karspark-Priority": f"P{prio}"},
+    )
 
 
 def _prepare(body, eng, path):
@@ -156,9 +169,13 @@ async def _stream(request, k, p, path, flavor, body, model, prio, coding, sid, i
     usage, chunks, ttft = {}, 0, None
     guard = LoopGuard()
     try:
+        queue_deadline = time.perf_counter() + TEXT_TIMEOUT_S
         while not acquire.done():  # waiting for a slot or a mode switch: keep the client alive
-            done, _ = await asyncio.wait({acquire}, timeout=keepalive)
-            if not done:
+            remaining = queue_deadline - time.perf_counter()
+            if remaining <= 0:
+                raise JobError("text queue wait exceeded 30 min; use an async text job", 504)
+            done, _ = await asyncio.wait({acquire}, timeout=min(keepalive, remaining))
+            if not done and time.perf_counter() < queue_deadline:
                 yield _ping(flavor)
         eng, s = acquire.result()
         info["queue_ms"] = round((time.perf_counter() - t0) * 1000, 1)
@@ -167,7 +184,7 @@ async def _stream(request, k, p, path, flavor, body, model, prio, coding, sid, i
         async def read():
             try:
                 async with k.http.stream("POST", eng.base_url + path, json=_prepare(body, eng, path),
-                                         timeout=httpx.Timeout(30, read=1800)) as r:
+                                         timeout=httpx.Timeout(30, read=None)) as r:
                     if r.status_code != 200:
                         await q.put(("error", (r.status_code, (await r.aread()).decode(errors="replace")[:2000])))
                         return
@@ -179,11 +196,16 @@ async def _stream(request, k, p, path, flavor, body, model, prio, coding, sid, i
 
         reader = asyncio.create_task(read())
         t1 = time.perf_counter()
+        output_deadline = t1 + TEXT_TIMEOUT_S
         while True:
+            remaining = output_deadline - time.perf_counter()
+            if remaining <= 0:
+                raise JobError("text engine produced no output for 30 min", 504)
             try:
-                kind, val = await asyncio.wait_for(q.get(), keepalive)
+                kind, val = await asyncio.wait_for(q.get(), min(keepalive, remaining))
             except asyncio.TimeoutError:
-                yield _ping(flavor)
+                if time.perf_counter() < output_deadline:
+                    yield _ping(flavor)
                 continue
             if kind == "end":
                 break
@@ -202,6 +224,7 @@ async def _stream(request, k, p, path, flavor, body, model, prio, coding, sid, i
                 continue
             delta = _delta_text(ev)
             if delta:
+                output_deadline = time.perf_counter() + TEXT_TIMEOUT_S
                 chunks += 1
                 s.tokens = chunks
                 if ttft is None:
@@ -220,19 +243,22 @@ async def _stream(request, k, p, path, flavor, body, model, prio, coding, sid, i
     except JobError as exc:
         info["error"] = str(exc)
         yield _sse_error(flavor, str(exc), exc.status)
-    except asyncio.CancelledError:
+    except (asyncio.CancelledError, GeneratorExit):
         info["error"] = "client disconnected"
         raise
     finally:
-        if reader:
-            reader.cancel()  # closes the upstream stream: vLLM aborts the request
-        if not acquire.done():
-            acquire.cancel()
-        await asyncio.gather(*([reader] if reader else []), acquire, return_exceptions=True)
-        if s is None and acquire.done() and not acquire.cancelled() and acquire.exception() is None:
-            _, s = acquire.result()  # cancellation raced with a completed slot grant
-        if s:
-            k.sched.release_text(s)
+        # Starlette cancels its AnyIO scope on disconnect. Let the upstream close and the
+        # scheduler release the slot even when that scope is already cancelled.
+        with CancelScope(shield=True):
+            if reader:
+                reader.cancel()
+            if not acquire.done():
+                acquire.cancel()
+            await asyncio.gather(*([reader] if reader else []), acquire, return_exceptions=True)
+            if s is None and acquire.done() and not acquire.cancelled() and acquire.exception() is None:
+                _, s = acquire.result()  # cancellation raced with a completed slot grant
+            if s:
+                k.sched.release_text(s)
         tin = usage.get("prompt_tokens", usage.get("input_tokens"))
         tout = usage.get("completion_tokens", usage.get("output_tokens")) or chunks
         info.update(tokens_in=tin, tokens_out=tout, ttft_ms=round(ttft * 1000, 1) if ttft is not None else None)

@@ -5,6 +5,12 @@ Queued media can switch to content after the text hold expires.
 
 Endpoint: **http://100.101.249.74:8080**. Core is the only public service; engines remain loopback-only.
 
+## Core r54 text stream handling
+
+Core r54 releases text slots when a client disconnects, including during a write to the client.
+HTTP streams have separate 30-minute limits for queue wait and time without model output.
+See [streaming behavior](api.md#text-openai--anthropic-compatible).
+
 ## DSpark validation candidate
 
 The [DeepSeek recipe](../recipes/deepseek-v4.1-flash/README.md) enables speculative decoding
