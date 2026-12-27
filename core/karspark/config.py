@@ -59,7 +59,7 @@ class Recipe:
 class Mode:
     name: str
     engines: tuple[str, ...]  # recipe ids
-    text: str | None          # public text model served in this mode (what the `text` alias means)
+    text: str | None          # public text model served in this mode
     coding: bool = False
     sticky: bool = False      # never auto-leaves; only an explicit POST /v1/mode moves it
 

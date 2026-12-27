@@ -1,0 +1,30 @@
+kind: text
+capabilities: [text]
+models: [mistral-5-nano]
+served_name: mistral-5-nano
+port: 10025
+memory_gib: 110
+slots: 16
+health: /v1/models
+load_timeout_s: 1200
+stop_timeout_s: 60
+run: |
+  --gpus all --ipc host --ulimit memlock=-1 --ulimit stack=67108864
+  --memory 110g --memory-swap 110g
+  -p 127.0.0.1:${PORT}:8000
+  -v ${models}/llm/mistral-5-nano:/model:ro
+  -v ${engines}/nano-gb10/cache:/root/.cache
+  -e HF_HUB_OFFLINE=1 -e ALZ_NANO_DRAFT_STEPS=3
+  -e CUDA_CACHE_PATH=/root/.cache/nv-jit -e CUDA_CACHE_MAXSIZE=4294967296
+  -e HUMMING_CACHE_DIR=/root/.cache/humming -e TRITON_CACHE_DIR=/root/.cache/triton
+  karspark/nano-gb10:1.70.0-r1 /model --revision 8b1fcd46eae2d962c3ccdab0d1dc929990ac2a07
+  --host 0.0.0.0 --port 8000 --served-model-name mistral-5-nano
+  --tokenizer-mode mistral --config-format mistral --load-format mistral
+  --reasoning-parser mistral --tool-call-parser mistral --enable-auto-tool-choice
+  --enable-prompt-tokens-details --anthropic-disabled-thinking-effort low
+  --override-generation-config.temperature=1.0 --override-generation-config.top_p=1.0
+  --override-generation-config.min_p=0.005
+  --enable-prefix-caching --enable-chunked-prefill --prefix-match-unit 64 --enable-mamba-shared-prefix-checkpoint
+  --max-model-len 131072 --gpu-memory-utilization 0.74 --max-num-seqs 16 --max-num-batched-tokens 8192
+  --mm-encoder-attn-backend TORCH_SDPA --linear-backend b12x --moe-backend humming --kv-cache-dtype fp8_ds_mla
+  --allowed-media-domains media.invalid

@@ -32,6 +32,8 @@ Text is default. In content mode, Fish Drama 3 and ComfyUI stay resident, sharin
 ordering, fair share, model-family batching and switching; agents do planning with their own model.
 Text (model text or deepseek-v4.1-flash) selects DeepSeek V4.1 Flash and requires owner/coding permission, on every API.
 Four requests share 1,048,576 context tokens. Reserve room for reasoning and output (up to 131,072 tokens).
+The owner can select research mode for Mistral 5 Nano validation. Use the explicit mistral-5-nano model with a
+coding-authorised key after the mode is ready. It has 16 slots. Only the owner can leave research mode.
 An authorised text request starts one five-minute grace period while content continues, then core drains
 Fish or checkpoints ComfyUI and loads text. Content queues until the text session and 30-minute idle hold
 end. Text stays loaded without media demand and resumes after 30 idle minutes in content.

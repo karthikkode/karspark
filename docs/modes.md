@@ -1,11 +1,12 @@
 # Modes
 
-Core has two active modes, configured in `config/modes.yaml`:
+Core configures these modes in `config/modes.yaml`.
 
 | mode | engines | purpose |
 |---|---|---|
 | `content` | `fish-drama-3:speech` + `comfyui:comfy` | narration, English/Telugu/Hindi transcription, speaker similarity, owner-only [IndicF5 pilot](../recipes/indicf5/README.md), images, LTX-2.5 video, layers, upscaling and utilities |
 | `text` (default) | `deepseek-v4.1-flash:tensorfold-mia` | owner-authorised DeepSeek V4.1 Flash requests |
+| `research` (validation candidate) | `mistral-5-nano:alzeo` | Mistral 5 Nano research with 16 request slots |
 
 The [Mia TensorFold recipe](../recipes/deepseek-v4.1-flash/README.md) has a 1,048,576-token window, including
 generated output (default limit 131,072). Its four request slots share one KV cache, so long independent contexts can queue
@@ -49,6 +50,11 @@ wait and have a separate generation timeout. The SDK defaults to a 30-minute rea
 Client and proxy deadlines may end a request sooner. Use an async text job for durable work.
 
 ## Explicit control and failure
+
+Once the [Nano candidate](../recipes/mistral-5-nano/README.md) is deployed, the owner can enter it with
+`POST /v1/mode {"mode":"research"}`. Wait for `mistral-5-nano` to show as loaded in `GET /v1/models`.
+Call that explicit model with an owner or coding-authorised key. The `text` alias still selects DeepSeek.
+DeepSeek and media requests wait in their queues until the owner leaves research mode.
 
 `POST /v1/mode {"mode":"text"}` (MCP `request_mode`) by an owner skips the grace, but still drains media
 at safe boundaries. An explicit owner return to content can interrupt text after `stream_grace_s` (60 s).

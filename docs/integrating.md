@@ -80,7 +80,7 @@ curl -s $KS/v1/files/file_.../content -H "Authorization: Bearer $KEY" -o out.png
 | `remove_background` | `birefnet` | `image` | none. Outputs `mask` (white = subject) and `cutout` (RGBA) |
 | `depth` | `da3-mono-large` | `image` | `resolution` (longest side the model sees, ÷14, default 1008). Outputs `depth` (near = white) and `sky` |
 | `inpaint` | `lama` | `image`, `mask` (white = fill) | `auto_mask` (`foreground`: mask the subject itself instead of a `mask` input), `grow` (px, default 16) |
-| `text` (owner/coding only) | `text` → DeepSeek V4.1 Flash | `images` (forwarded to the text engine) | `prompt` or `messages`, `system`, `max_tokens`, `reasoning_effort`, `json_schema` (answer is JSON matching it) |
+| `text` (owner/coding only) | `text` → DeepSeek V4.1 Flash. Use explicit `mistral-5-nano` when the owner has selected [research mode](modes.md#explicit-control-and-failure). | `images` (forwarded to the text engine) | `prompt` or `messages`, `system`, `max_tokens`, `reasoning_effort`, `json_schema` (answer is JSON matching it) |
 
 The inputs choose the video type. With no frames it's text-to-video; with `first_frame` it's
 image-to-video; with `first_frame` + `last_frame` it's a first-to-last transition. Videos are **silent** by

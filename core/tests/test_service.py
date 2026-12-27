@@ -33,7 +33,7 @@ async def env(tmp_path, monkeypatch):
     comfy = FakeComfy(tmp_path)
     fish = FakeComfy(tmp_path)
     text_recipe, = cfg.modes["text"].engines
-    handlers = {text_recipe: flash, "qwen3-0.6b:vllm": tiny,
+    handlers = {text_recipe: flash, "qwen3-0.6b:vllm": tiny, "mistral-5-nano:alzeo": FakeText("nano"),
                 "comfyui:comfy": comfy, "fish-drama-3:speech": fish}
     http = httpx.AsyncClient(transport=transport(cfg, handlers, runner))
     k = Karspark(REPO, tmp_path, PEPPER, runner=runner, http=http, clock=clock, adopt=True, background=False,
@@ -93,6 +93,55 @@ async def test_content_proxies_authorised_text(env):
     await env.k.log.flush()
     rows = await env.k.log.requests(path="/v1/chat/completions")
     assert rows[0]["project"] == "karthik-coding" and rows[0]["tokens_out"] == 5
+
+
+async def test_nano_uses_owner_selected_mode_and_sixteen_slots(env):
+    model = "mistral-5-nano"
+    chat = {"model": model, "reasoning_effort": "max", "messages": [{"role": "user", "content": "hi"}]}
+    std = await env.key("research-project", "standard")
+    assert (await env.c.post("/v1/mode", json={"mode": "research"}, headers=std)).status_code == 403
+    assert (await env.c.post("/v1/chat/completions", json=chat, headers=env.owner)).status_code == 409
+
+    response = await env.c.post("/v1/mode", json={"mode": "research"}, headers=env.owner)
+    assert response.status_code in (200, 202)
+    sched = env.k.sched
+    await env.until(lambda: sched.state.current == "research" and not sched.switching)
+    assert env.runner.up == {"mistral-5-nano:alzeo"}
+    assert (await env.c.post("/v1/mode", json={"mode": "content"}, headers=std)).status_code == 403
+    assert (await env.c.post("/v1/chat/completions", json=chat, headers=std)).status_code == 403
+    result = await env.c.post("/v1/chat/completions", json=chat, headers=env.owner)
+    assert result.status_code == 200 and result.json()["choices"][0]["message"]["content"].startswith("nano:")
+
+    deepseek = (await env.c.post("/v1/jobs", json={"type": "text", "prompt": "wait for DeepSeek"},
+                                headers=env.owner)).json()
+    env.clock.advance(3601)
+    await sched.tick()
+    assert sched.state.current == "research" and not sched.switching
+    queue = await sched.queue_view()
+    assert any(row["job_id"] == deepseek["id"] and row["required_mode"] == "text" for row in queue)
+
+    submitted = (await env.c.post("/v1/jobs", json={"type": "text", "model": model, "prompt": "research"},
+                                  headers=env.owner)).json()
+    await sched.tick()
+    completed = await env.c.get(f"/v1/jobs/{submitted['id']}/wait?timeout=5", headers=env.owner)
+    assert completed.json()["state"] == "succeeded"
+
+    principal = await env.k.keys.verify(OWNER)
+    tasks = [asyncio.create_task(sched.acquire_text(principal, model, 1, f"nano-{i}")) for i in range(17)]
+    try:
+        await env.until(lambda: len(sched.text_waiters) == 1 and sum(task.done() for task in tasks) == 16)
+        stream = next(task.result()[1] for task in tasks if task.done())
+        sched.release_text(stream)
+        await env.until(lambda: all(task.done() for task in tasks))
+    finally:
+        for task in tasks:
+            if not task.done():
+                task.cancel()
+        for result in await asyncio.gather(*tasks, return_exceptions=True):
+            if isinstance(result, tuple):
+                sched.release_text(result[1])
+    await go_text(env)
+    await env.until(lambda: _state(env, deepseek["id"], "succeeded"))
 
 
 async def test_auth_and_text_alias_reserved_on_all_paths(env):

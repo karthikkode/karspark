@@ -369,10 +369,12 @@ class Service:
             modes = k.cfg.mode_of_model(model)
             if not modes:                   # a recipe kept aside (e.g. a bake-off challenger): not callable
                 continue
+            manual = r.kind == "text" and all(k.cfg.modes[m].sticky for m in modes)
             out.append({"id": model, "object": "model", "owned_by": "karspark", "capability": caps, "modes": modes,
                         "loaded": any(k.engines.ready(rid) for rid in rids) and cur in modes,
-                        "validation_only": model in ("indicf5-lora", "indic-speak-lora", "svara-tts-v1-lora") or (
+                        "validation_only": manual or model in ("indicf5-lora", "indic-speak-lora", "svara-tts-v1-lora") or (
                             model == "indic-transcribe-core" and not k.cfg.transcription_validated),
+                        **({"note": "Owner selects the mode explicitly; text requires a coding-authorised key"} if manual else {}),
                         **({"owner_only": True} if model in ("indicf5-lora", "indic-speak-lora", "svara-tts-v1-lora") else {}),
                         "default_for": [c for c, m in defaults.items() if m == model]})
         return out

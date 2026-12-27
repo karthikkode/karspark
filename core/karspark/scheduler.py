@@ -227,6 +227,8 @@ class Scheduler:
                 principal = await self.keys.get(w.item.key_id)
                 if not principal or not principal.can_code:
                     w.fut.set_exception(JobError("text key revoked or coding permission removed", 403))
+                elif not w.coding and not self._model_mode_ok(w.model):
+                    w.fut.set_exception(JobError("select the model's mode before sending text requests", 409))
         queued = await self.jobs.waiting()
         authorised = []
         for j in queued:
@@ -239,9 +241,9 @@ class Scheduler:
             authorised.append(j)
         queued = authorised
         demand = self._demand(queued)
-        if demand.coding_waiting and self.state.current != self.coding_mode:
+        if demand.coding_waiting and self.state.current != self.coding_mode and not self.cfg.modes[self.state.current].sticky:
             times = [w.item.enqueued for w in self.text_waiters if w.coding and not w.fut.done()]
-            times += [j["enqueued"] for j in queued if j["kind"] == "text"]
+            times += [j["enqueued"] for j in queued if self._is_coding_job(j)]
             first = min(times, default=now)
             if self.state.text_requested_at is None:
                 self.state.text_requested_at = first
@@ -266,6 +268,9 @@ class Scheduler:
     def _modes_for(self, model) -> list[str]:
         return [m for m in self.cfg.mode_of_model(model) if m != self.coding_mode or model == self.cfg.modes[m].text]
 
+    def _is_coding_job(self, job) -> bool:
+        return job["kind"] == "text" and job["model"] in ("text", self.cfg.modes[self.coding_mode].text)
+
     def _demand(self, queued) -> policy.Demand:
         waiting: dict[str, list[int]] = {}
         now = self.clock()
@@ -276,7 +281,7 @@ class Scheduler:
             for m in self.cfg.mode_of_model(j["model"]):
                 if m != self.coding_mode:
                     waiting.setdefault(m, []).append(p)
-        coding_waiting = any(j["kind"] == "text" for j in queued)
+        coding_waiting = any(self._is_coding_job(j) for j in queued)
         for w in self.text_waiters:
             if w.coding and not w.fut.done():
                 coding_waiting = True
@@ -615,24 +620,27 @@ class Scheduler:
             model = self.cfg.modes[self.coding_mode].text
         modes = self.cfg.mode_of_model(model)
         if not modes or not any(self.cfg.recipes[r].kind == "text" for r in self.cfg.model_index.get(model, [])):
-            raise JobError(f"unknown text model {model!r}; use 'text' (whatever is loaded) or GET /v1/models", 404)
+            raise JobError(f"unknown text model {model!r}; see GET /v1/models", 404)
         coding = self.coding_mode in modes and len(modes) == 1
-        if coding and not principal.can_code:
-            raise JobError(f"{model} is reserved for coding keys; use model 'text'", 403)
+        if not principal.can_code:
+            raise JobError(f"{model} requires an owner or coding-authorised key", 403)
+        if not coding and not self._model_mode_ok(model):
+            raise JobError(f"owner must select mode {modes[0]!r} before requesting {model}", 409)
         return model, coding
 
     async def acquire_text(self, principal, model, priority, stream_id, coding=False) -> tuple[Recipe, Stream]:
         """Wait (in policy order) for a slot on the engine serving `model` in the current mode.
         Cancelling the wait (client gone) is safe. Pair with release_text()."""
         now = self.clock()
-        if self.switch_error and self.switch_error["mode"] == self.coding_mode:
+        if self.switch_error and self.switch_error["mode"] in self.cfg.mode_of_model(model):
             raise JobError("text engine failed to load; owner must retry POST /v1/mode", 503)
         if coding:
             priority = 0
         self.state.last_activity = now
         item = Item(id=stream_id, key_id=principal.key_id, weight=principal.tier.weight, priority=priority,
                     enqueued=now, created=now, model=model)
-        if coding and self.state.current != self.coding_mode and self.state.text_requested_at is None:
+        if (coding and self.state.current != self.coding_mode and self.state.text_requested_at is None
+                and not self.cfg.modes[self.state.current].sticky):
             self.state.text_requested_at = now
         w = TextWaiter(item, model, coding, asyncio.get_running_loop().create_future(), principal.name)
         self.text_waiters.append(w)
@@ -737,6 +745,9 @@ class Scheduler:
     async def request_mode(self, principal, mode, hold_minutes=None, priority=None) -> dict:
         if mode not in self.cfg.modes:
             raise JobError(f"unknown mode {mode!r}; modes: {', '.join(self.cfg.modes)}", 404)
+        if not principal.is_owner and (self.cfg.modes[mode].sticky or self.cfg.modes[self.state.current].sticky
+                                       or (self.switching and self.cfg.modes[self.switching].sticky)):
+            raise JobError("only the owner can change to or from a manual mode", 403)
         if self.cfg.modes[mode].coding and not principal.can_code:
             raise JobError("only coding-authorised keys can enter text mode", 403)
         now = self.clock()
@@ -835,12 +846,12 @@ class Scheduler:
                 self.log.scheduler_event("mode_switch_failed", src=src, dst=target)
                 self.switch_error = {"mode": target, "message": "engine failed to load; explicit owner retry required"}
                 for w in self.text_waiters:
-                    if target == self.coding_mode and not w.fut.done():
-                        w.fut.set_exception(JobError("DeepSeek V4.1 Flash failed to load; explicit owner retry required", 503))
-                if target == self.coding_mode:
-                    for j in await self.jobs.waiting():
-                        if j["kind"] == "text":
-                            await self.jobs.set(j["id"], "failed", actor="karspark", error={"message": self.switch_error["message"]})
+                    if target in self.cfg.mode_of_model(w.model) and not w.fut.done():
+                        w.fut.set_exception(JobError(self.switch_error["message"], 503))
+                for j in await self.jobs.waiting():
+                    if j["kind"] == "text" and (target in self.cfg.mode_of_model(j["model"])
+                                               or target == self.coding_mode and self._is_coding_job(j)):
+                        await self.jobs.set(j["id"], "failed", actor="karspark", error={"message": self.switch_error["message"]})
                 return
             self.blocked_engines.clear()
             now = self.clock()
@@ -885,7 +896,7 @@ class Scheduler:
         since, last_used = self.family_since, self.family_last_used
         fair = FairShare(dict(self.fair_media.vt), self.fair_media.now_vt)
         cursor, known = now, True
-        mode_block = self.state.current == self.coding_mode or bool(self.switching)
+        mode_block = self.state.current == self.coding_mode or self.cfg.modes[self.state.current].sticky or bool(self.switching)
         if mode_block:
             # Active text and open synchronous requests have no bounded remaining generation time.
             known = not self.streams and not text and not self.text_waiters and not self.switching
@@ -961,10 +972,14 @@ class Scheduler:
         text_items += [w.item for w in self.text_waiters if w.item.id not in existing and not w.fut.cancelled()]
         for pos, it in enumerate(policy.order(text_items, now, self.cfg.sched.age_after_s, self.fair_text.get(
                 next(iter(self.fair_text), ""), FairShare()))):
+            modes = self.cfg.mode_of_model(it.model)
+            required = self.state.current if self.state.current in modes else (modes[0] if modes else self.coding_mode)
             delay = 0
             reason = {"code": "slot", "message": "waiting for a text slot"}
             eta = None
-            if self.state.current != self.coding_mode:
+            if required != self.state.current and (self.cfg.modes[required].sticky or self.cfg.modes[self.state.current].sticky):
+                reason = {"code": "mode", "message": f"waiting for the owner to select mode {required}", "mode": required}
+            elif required == self.coding_mode and self.state.current != self.coding_mode:
                 first = self.state.text_requested_at if self.state.text_requested_at is not None else min(i.enqueued for i in text_items)
                 delay = max(0, first + self.cfg.sched.text_grace_s - now)
                 reason = {"code": "text_grace", "message": "waiting for text grace and DeepSeek V4.1 Flash loading", "remaining_s": round(delay)}
@@ -979,7 +994,7 @@ class Scheduler:
                         "project": next((j["project"] for j in text if j["id"] == it.id), next((w.project for w in self.text_waiters if w.item.id == it.id), "")),
                         "kind": "text" if it.id in existing else "text-request", "model": it.model,
                         "priority": policy.aged_class(it, now, self.cfg.sched.age_after_s), "waited_s": round(now - it.enqueued),
-                        "why": reason["message"], "required_mode": self.coding_mode, "family": None,
+                        "why": reason["message"], "required_mode": required, "family": None,
                         "waiting_for": reason, "eta_s": eta})
         return [r for r in out if not engine or r["engine"] == engine]
 

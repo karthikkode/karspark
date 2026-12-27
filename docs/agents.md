@@ -23,7 +23,10 @@ the contract, [api.md](api.md) for HTTP, [mcp.md](mcp.md) for tools.
 
 See [registry.md](registry.md) for the deployed versions and [content-validation.md](content-validation.md)
 for measured workloads, transition timings and limits.
-DeepSeek V4.1 Flash is the only callable text model. The coldcall, planner, and audio-audit routes are retired.
+When the [Nano candidate](../recipes/mistral-5-nano/README.md) is deployed and the owner has selected
+`research` mode, use explicit model `mistral-5-nano` with an owner or coding-authorised key.
+It has 16 slots. The `text` alias still addresses DeepSeek, which waits until the owner leaves research mode.
+The coldcall, planner, and audio-audit routes are retired.
 
 ## Submit and collect
 

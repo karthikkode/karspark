@@ -173,6 +173,8 @@ def decide_mode(st: ModeState, d: Demand, now: float, coding_mode: str | None, d
     cur = st.current
     if st.pending and st.pending["mode"] != cur and st.pending.get("immediate"):
         return st.pending["mode"], f"requested by {st.pending.get('project')}"
+    if sticky:
+        return None
     if coding_mode and d.coding_waiting and cur != coding_mode:
         if st.text_requested_at is not None and now >= st.text_requested_at + text_grace_s:
             return coding_mode, "text request grace expired"
@@ -191,7 +193,7 @@ def decide_mode(st: ModeState, d: Demand, now: float, coding_mode: str | None, d
         return default_mode, "text idle hold expired"
     if st.pending and st.pending["mode"] != cur and not d.running_here and now >= st.pinned_until:
         return st.pending["mode"], f"requested by {st.pending.get('project')}"
-    if (default_mode == coding_mode and cur != default_mode and not sticky
+    if (default_mode == coding_mode and cur != default_mode
             and not d.running_here and not d.waiting.get(cur) and now >= st.pinned_until
             and now - st.last_activity >= idle_return_s):
         return default_mode, "content idle timeout"

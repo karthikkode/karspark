@@ -1,4 +1,4 @@
-# Two active modes. See docs/modes.md. Combined content memory validation is a release gate.
+# See docs/modes.md. Combined content memory validation is a release gate.
 default_mode: text
 content_memory_validated: false  # Fish r21 + ComfyUI r32 (IndicF5 pilot) await a fresh co-resident validation.
 transcription_validated: true  # industry-sample validation for user trial; outputs remain unreviewed
@@ -13,3 +13,7 @@ modes:
     coding: true            # owner / explicit coding scope only, including the text alias
     engines: ["deepseek-v4.1-flash:tensorfold-mia"]
     text: deepseek-v4.1-flash
+  research:
+    sticky: true            # the owner enters and leaves this mode explicitly
+    engines: ["mistral-5-nano:alzeo"]
+    text: mistral-5-nano

@@ -41,6 +41,7 @@ Start with the row for what you're doing.
 | [registry.md](registry.md) | what is on the box right now: modes, recipes, weights, images, ports, measured numbers |
 | [DeepSeek V4.1 Flash](../recipes/deepseek-v4.1-flash/README.md) | Mia TensorFold candidate, pinned downloads and validation |
 | [Historical Flash-Next recipe](../recipes/qwen3.8-flash/README.md) | Hibana NVFP4 with abliteration, context and concurrency benchmarks, and historical loop trials |
+| [Mistral 5 Nano recipe](../recipes/mistral-5-nano/README.md) | Pinned Alzeo engine, 16 research slots, and Spark validation steps |
 | `recipes/<model>/README.md` | one model: weights and revision, recipes, measurements |
 | [plans/](plans/) | design notes for larger changes |
 | [plans/layout-to-render.md](plans/layout-to-render.md) | proposed LTX 2.5 controlled-render trial using Blender playblasts |
