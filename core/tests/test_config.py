@@ -8,7 +8,7 @@ from conftest import REPO
 
 def test_repo_config_loads(cfg):
     assert cfg.sched.default_mode == "kardata"
-    assert cfg.engine_for("kardata", "mistral-5-nano").slots == 16
+    assert cfg.engine_for("kardata", "mistral-5-nano").slots == 32
     assert cfg.modes["text"].coding
     assert cfg.engine_for("content", "flux2-dev").id == "comfyui:comfy"
     assert cfg.mode_of_model("deepseek-v4.1-flash") == ["text"]

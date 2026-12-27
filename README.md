@@ -19,7 +19,7 @@ every request. Start here: [docs/integrating.md](docs/integrating.md).
 Each project gets its own key and tier (`scripts/karspark-keys create <project> <tier>`). Secrets stay
 in the Spark's `~/core/env` or the calling project's secret store; never print or commit the owner's key.
 
-The configured default is **kardata** with Mistral 5 Nano and 16 slots. **Text** loads DeepSeek V4.1 Flash,
+The configured default is **kardata** with Mistral 5 Nano and 32 slots. **Text** loads DeepSeek V4.1 Flash,
 and **content** runs Fish and ComfyUI with one shared media GPU slot. Core owns family batching and scheduling.
 Authorised DeepSeek requests start a five-minute grace in content mode. After 30 idle minutes, content returns
 to Kardata. An owner selects when to leave Kardata.

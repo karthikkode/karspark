@@ -1,7 +1,7 @@
 # Registry: what is on the Spark
 
 The live r54 release defaults to DeepSeek on cold boot and after 30 idle minutes in content. The pending
-Kardata candidate changes the configured default to [Mistral 5 Nano with 16 slots](../recipes/mistral-5-nano/README.md).
+Kardata candidate changes the configured default to [Mistral 5 Nano with 32 slots](../recipes/mistral-5-nano/README.md).
 
 Endpoint: **http://100.101.249.74:8080**. Core is the only public service; engines remain loopback-only.
 
@@ -204,7 +204,7 @@ See [usage](transcription.md), [results and limits](transcription-validation.md)
 | recipe | models | port | runtime | measurements / behavior |
 |---|---|---|---|---|
 | deepseek-v4.1-flash:tensorfold-mia | deepseek-v4.1-flash, alias text | 10024 | karspark/tensorfold-mia:1214-r1 | 115 GiB admission, four slots, shared 1,048,576 tokens, DSpark enabled |
-| mistral-5-nano:alzeo | mistral-5-nano | 10025 | karspark/nano-gb10:1.70.0-r1 | [Planned default in Kardata mode](../recipes/mistral-5-nano/README.md). 110 GiB admission, 16 slots, 131,072 tokens per request. GPU validation pending. |
+| mistral-5-nano:alzeo | mistral-5-nano | 10025 | karspark/nano-gb10:1.70.0-r1 | [Planned default in Kardata mode](../recipes/mistral-5-nano/README.md). 110 GiB admission, 32 slots, 131,072 tokens per request. GPU validation pending. |
 | qwen3.8-flash:hibana-nvfp4-abliterated | qwen3.8-flash (inactive, former r52) | 10019 | karspark/hibana-nvfp4-abliterated:1.4.0-r4 | 115 GiB budget, 262,144 tokens per request, eight slots, owner/coding access |
 | fish-drama-3:speech | fish-drama-3 | 10054 | karspark/fish-drama-3:3.0.0-r21 | 60 GiB budget, four compatible lanes per group, finish-only chunks, four encoded references and one prefill snapshot, durable WAV/results; 1–700 text characters and reference ≤180 s, or no reference with optional `voice_description` |
 | comfyui:comfy | FLUX.2, FLUX 3 Klein, Qwen layers, LTX-2.5, SeedVR2, ESRGAN, IndexTTS-2.5, BiRefNet, DA3, LaMa, Indic-Transcribe Core, ECAPA-TDNN, RVM MobileNetV3, ACE-Step XL Base, ACE Music v1 Flash and owner-only indicf5-lora, indic-speak-lora and svara-tts-v1-lora | 10020 | karspark/comfyui:0.42.4-r36 | 50 GiB budget, one family |

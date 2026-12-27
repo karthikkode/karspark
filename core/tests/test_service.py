@@ -95,7 +95,7 @@ async def test_content_proxies_authorised_text(env):
     assert rows[0]["project"] == "karthik-coding" and rows[0]["tokens_out"] == 5
 
 
-async def test_nano_uses_owner_selected_mode_and_sixteen_slots(env):
+async def test_nano_uses_owner_selected_mode_and_queues_at_thirty_two_slots(env):
     model = "mistral-5-nano"
     chat = {"model": model, "reasoning_effort": "max", "messages": [{"role": "user", "content": "hi"}]}
     std = await env.key("research-project", "standard")
@@ -127,9 +127,9 @@ async def test_nano_uses_owner_selected_mode_and_sixteen_slots(env):
     assert completed.json()["state"] == "succeeded"
 
     principal = await env.k.keys.verify(OWNER)
-    tasks = [asyncio.create_task(sched.acquire_text(principal, model, 1, f"nano-{i}")) for i in range(17)]
+    tasks = [asyncio.create_task(sched.acquire_text(principal, model, 1, f"nano-{i}")) for i in range(33)]
     try:
-        await env.until(lambda: len(sched.text_waiters) == 1 and sum(task.done() for task in tasks) == 16)
+        await env.until(lambda: len(sched.text_waiters) == 1 and sum(task.done() for task in tasks) == 32)
         stream = next(task.result()[1] for task in tasks if task.done())
         sched.release_text(stream)
         await env.until(lambda: all(task.done() for task in tasks))

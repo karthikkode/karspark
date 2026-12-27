@@ -24,7 +24,7 @@ the contract, [api.md](api.md) for HTTP, [mcp.md](mcp.md) for tools.
 See [registry.md](registry.md) for the deployed versions and [content-validation.md](content-validation.md)
 for measured workloads, transition timings and limits.
 Once the [Nano candidate](../recipes/mistral-5-nano/README.md) is deployed and `kardata` is active,
-use explicit model `mistral-5-nano` with an owner or coding-authorised key. It has 16 slots.
+use explicit model `mistral-5-nano` with an owner or coding-authorised key. It has 32 slots.
 The `text` alias still addresses DeepSeek, which waits until the owner leaves Kardata mode.
 The coldcall, planner, and audio-audit routes are retired.
 

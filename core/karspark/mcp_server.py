@@ -32,7 +32,7 @@ Kardata is the default mode. In content mode, Fish Drama 3 and ComfyUI share one
 ordering, fair share, model-family batching and switching; agents do planning with their own model.
 Text (model text or deepseek-v4.1-flash) selects DeepSeek V4.1 Flash and requires owner/coding permission, on every API.
 Four requests share 1,048,576 context tokens. Reserve room for reasoning and output (up to 131,072 tokens).
-Kardata loads Mistral 5 Nano with 16 slots. Use the explicit mistral-5-nano model with a coding-authorised key
+Kardata loads Mistral 5 Nano with 32 slots. Use the explicit mistral-5-nano model with a coding-authorised key
 once it is ready. Only the owner can leave Kardata mode.
 An authorised text request starts one five-minute grace period while content continues, then core drains
 Fish or checkpoints ComfyUI and loads text. Content queues until the text session and 30-minute idle hold

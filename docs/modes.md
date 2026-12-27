@@ -5,7 +5,7 @@ Core configures these modes in `config/modes.yaml`.
 | mode | engines | purpose |
 |---|---|---|
 | `content` | `fish-drama-3:speech` + `comfyui:comfy` | narration, English/Telugu/Hindi transcription, speaker similarity, owner-only [IndicF5 pilot](../recipes/indicf5/README.md), images, LTX-2.5 video, layers, upscaling and utilities |
-| `kardata` (default, validation candidate) | `mistral-5-nano:alzeo` | Mistral 5 Nano with 16 request slots |
+| `kardata` (default, validation candidate) | `mistral-5-nano:alzeo` | Mistral 5 Nano with 32 request slots |
 | `text` | `deepseek-v4.1-flash:tensorfold-mia` | owner-authorised DeepSeek V4.1 Flash requests |
 
 The [Mia TensorFold recipe](../recipes/deepseek-v4.1-flash/README.md) has a 1,048,576-token window, including
