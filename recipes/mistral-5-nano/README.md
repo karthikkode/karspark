@@ -25,3 +25,9 @@ Follow the [release procedure](../../docs/standard.md#release-procedure) and get
 Send `reasoning_effort: max` to `POST /v1/chat/completions` for the initial quality trial. Core forwards the setting to Nano on this endpoint.
 
 Measure cold and warm start, available host memory, preemptions and latency with real GIOS requests at 16 and 32 workers. Verify tool calls, citation support, company identity and valid structured responses through core. Alzeo reported 325.5 output tokens per second for a burst of 32 short requests on one GB10. The [upstream measurements](https://github.com/hasso5703/alzeo/blob/v1.70.0/docs/mistral-5-nano-evidence.md) give the test conditions.
+
+### Spark observations on December 27, 2026
+
+Core r55 deployed commit `587f7a7` for validation. Alzeo reported a shared KV cache of 2,774,357 tokens. That is roughly 87K tokens per active request if 32 requests share it evenly. The per-request limit is 131,072 tokens, including output.
+
+Core admitted 32 concurrent short arithmetic requests. All 32 returned the correct answer in 8.5 seconds for the batch. The lowest sampled host memory available during the test was 29.35 GiB. Sustained GIOS throughput and long-context concurrency still need measurement.
