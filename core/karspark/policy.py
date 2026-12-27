@@ -1,4 +1,4 @@
-"""Pure scheduling decisions: priority/aging/fair share, shared media family planning and two-mode policy.
+"""Pure scheduling decisions: priority/aging/fair share, shared media family planning and mode policy.
 Generic pick/order helpers also serve text slots. plan_media applies time-bounded family affinity across
 all resident media engines; decide_mode applies the owner's text grace and idle hold.
 """
@@ -184,16 +184,16 @@ def decide_mode(st: ModeState, d: Demand, now: float, coding_mode: str | None, d
             return None
         if now - st.last_coding < coding_hold_s:
             return None
+        if st.pending and st.pending["mode"] != cur:
+            return st.pending["mode"], "deferred mode request"
+        if d.waiting.get("content"):
+            return "content", "media waiting after text hold"
         if default_mode == coding_mode:
-            if st.pending and st.pending["mode"] != cur:
-                return st.pending["mode"], "deferred mode request"
-            if d.waiting.get("content"):
-                return "content", "media waiting after text hold"
             return None
         return default_mode, "text idle hold expired"
     if st.pending and st.pending["mode"] != cur and not d.running_here and now >= st.pinned_until:
         return st.pending["mode"], f"requested by {st.pending.get('project')}"
-    if (default_mode == coding_mode and cur != default_mode
+    if (cur != default_mode
             and not d.running_here and not d.waiting.get(cur) and now >= st.pinned_until
             and now - st.last_activity >= idle_return_s):
         return default_mode, "content idle timeout"

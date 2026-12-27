@@ -61,8 +61,8 @@ async def env(tmp_path, monkeypatch):
         raise AssertionError("condition not met")
 
     e.until = until
-    await until(lambda: k.sched.state.current == "text" and not k.sched.switching)
-    assert runner.up == {text_recipe}
+    await until(lambda: k.sched.state.current == "kardata" and not k.sched.switching)
+    assert runner.up == {"mistral-5-nano:alzeo"}
     await go_content(e)
     yield e
     await client.aclose()
@@ -99,13 +99,13 @@ async def test_nano_uses_owner_selected_mode_and_sixteen_slots(env):
     model = "mistral-5-nano"
     chat = {"model": model, "reasoning_effort": "max", "messages": [{"role": "user", "content": "hi"}]}
     std = await env.key("research-project", "standard")
-    assert (await env.c.post("/v1/mode", json={"mode": "research"}, headers=std)).status_code == 403
+    assert (await env.c.post("/v1/mode", json={"mode": "kardata"}, headers=std)).status_code == 403
     assert (await env.c.post("/v1/chat/completions", json=chat, headers=env.owner)).status_code == 409
 
-    response = await env.c.post("/v1/mode", json={"mode": "research"}, headers=env.owner)
+    response = await env.c.post("/v1/mode", json={"mode": "kardata"}, headers=env.owner)
     assert response.status_code in (200, 202)
     sched = env.k.sched
-    await env.until(lambda: sched.state.current == "research" and not sched.switching)
+    await env.until(lambda: sched.state.current == "kardata" and not sched.switching)
     assert env.runner.up == {"mistral-5-nano:alzeo"}
     assert (await env.c.post("/v1/mode", json={"mode": "content"}, headers=std)).status_code == 403
     assert (await env.c.post("/v1/chat/completions", json=chat, headers=std)).status_code == 403
@@ -116,7 +116,7 @@ async def test_nano_uses_owner_selected_mode_and_sixteen_slots(env):
                                 headers=env.owner)).json()
     env.clock.advance(3601)
     await sched.tick()
-    assert sched.state.current == "research" and not sched.switching
+    assert sched.state.current == "kardata" and not sched.switching
     queue = await sched.queue_view()
     assert any(row["job_id"] == deepseek["id"] and row["required_mode"] == "text" for row in queue)
 
@@ -398,7 +398,7 @@ async def test_cold_boot_starts_in_the_default_mode(env, tmp_path):
             if not k2.sched.switching:
                 break
             await asyncio.sleep(0.01)
-        assert k2.sched.state.current == "text" and k2.engines.ready(k2.cfg.modes["text"].engines[0])
+        assert k2.sched.state.current == "kardata" and k2.engines.ready("mistral-5-nano:alzeo")
     finally:
         await k2.stop()
         env.k = k2

@@ -5,15 +5,15 @@ Core configures these modes in `config/modes.yaml`.
 | mode | engines | purpose |
 |---|---|---|
 | `content` | `fish-drama-3:speech` + `comfyui:comfy` | narration, English/Telugu/Hindi transcription, speaker similarity, owner-only [IndicF5 pilot](../recipes/indicf5/README.md), images, LTX-2.5 video, layers, upscaling and utilities |
-| `text` (default) | `deepseek-v4.1-flash:tensorfold-mia` | owner-authorised DeepSeek V4.1 Flash requests |
-| `research` (validation candidate) | `mistral-5-nano:alzeo` | Mistral 5 Nano research with 16 request slots |
+| `kardata` (default, validation candidate) | `mistral-5-nano:alzeo` | Mistral 5 Nano with 16 request slots |
+| `text` | `deepseek-v4.1-flash:tensorfold-mia` | owner-authorised DeepSeek V4.1 Flash requests |
 
 The [Mia TensorFold recipe](../recipes/deepseek-v4.1-flash/README.md) has a 1,048,576-token window, including
 generated output (default limit 131,072). Its four request slots share one KV cache, so long independent contexts can queue
 before a slot is available. Use Chat Completions or Anthropic Messages. TensorFold does not implement
 OpenAI Responses. The Salient recipe is available for a staged comparison or rollback.
 
-Text starts on a cold boot. A core restart adopts healthy engines and preserves the active mode; it
+Kardata starts on a cold boot. A core restart adopts healthy engines and preserves the active mode. Core
 reattaches surviving media before dispatching new work. Fish and ComfyUI stay resident in content, but
 share **one media GPU execution reservation**, including utilities and family loading. ComfyUI holds
 one large family at a time. See [scheduler.md](scheduler.md).
@@ -33,8 +33,9 @@ and content memory gates. See the [single-job measurements](content-validation.m
 3. Core stops the content engines, waits for available memory, loads DeepSeek V4.1 Flash and grants text slots.
    The grace period and model load are separate costs; five minutes is not a first-token guarantee.
 4. Content jobs submitted during text remain queued. Text mode stays while text is queued or running,
-   then holds for **1,800 seconds after the last completion**. It stays in text until media is queued or content is requested.
-5. After 30 idle minutes in content, core returns to text unless pinned. Queued or running media prevents this idle return.
+   then holds for **1,800 seconds after the last completion**. Core then switches to content if media is queued
+   or content was requested. Otherwise it returns to Kardata.
+5. After 30 idle minutes in content, core returns to Kardata unless pinned. Queued or running media prevents this idle return.
 
 Both `model="text"` and `model="deepseek-v4.1-flash"` mean DeepSeek V4.1 Flash and require an owner key or an explicit
 `coding` permission. This applies equally to HTTP, async jobs, MCP and the SDK. Ordinary project keys
@@ -51,10 +52,10 @@ Client and proxy deadlines may end a request sooner. Use an async text job for d
 
 ## Explicit control and failure
 
-Once the [Nano candidate](../recipes/mistral-5-nano/README.md) is deployed, the owner can enter it with
-`POST /v1/mode {"mode":"research"}`. Wait for `mistral-5-nano` to show as loaded in `GET /v1/models`.
-Call that explicit model with an owner or coding-authorised key. The `text` alias still selects DeepSeek.
-DeepSeek and media requests wait in their queues until the owner leaves research mode.
+Once the [Nano candidate](../recipes/mistral-5-nano/README.md) is deployed, the owner can select it with
+`POST /v1/mode {"mode":"kardata"}`. Wait for `mistral-5-nano` to show as loaded in `GET /v1/models`.
+Use that explicit model with an owner or coding-authorised key. The `text` alias still selects DeepSeek.
+DeepSeek and media requests wait in their queues until the owner leaves Kardata mode.
 
 `POST /v1/mode {"mode":"text"}` (MCP `request_mode`) by an owner skips the grace, but still drains media
 at safe boundaries. An explicit owner return to content can interrupt text after `stream_grace_s` (60 s).

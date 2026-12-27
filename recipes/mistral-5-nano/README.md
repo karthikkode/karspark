@@ -4,7 +4,7 @@
 
 | Mode | Model | Host port | Admission | Request window | Slots |
 |---|---|---|---|---|---|
-| `research` | `mistral-5-nano` | 10025 loopback | 110 GiB | 131,072 tokens | 16 |
+| `kardata` (default) | `mistral-5-nano` | 10025 loopback | 110 GiB | 131,072 tokens | 16 |
 
 Core keeps 16 request slots and vLLM accepts up to 16 active sequences. The 128K window includes input, reasoning and output. All requests share the KV cache, so sustained concurrency depends on prompt length and cache use.
 
@@ -20,7 +20,7 @@ scripts/fetch-model.sh mistralai/NemoChonk-Nano-95B-A7B-Preview 8b1fcd46eae2d962
 
 ## Validation
 
-Follow the [release procedure](../../docs/standard.md#release-procedure) and get owner approval before deploying or selecting research mode. Then check `GET /v1/models` through core. When Nano shows as loaded, use `model: mistral-5-nano` with an owner or coding-authorised key. The owner selects when to return to `text` or `content`.
+Follow the [release procedure](../../docs/standard.md#release-procedure) and get owner approval before deploying or selecting Kardata mode. Then check `GET /v1/models` through core. When Nano shows as loaded, use `model: mistral-5-nano` with an owner or coding-authorised key. The owner selects when to leave Kardata for `text` or `content`.
 
 Send `reasoning_effort: max` to `POST /v1/chat/completions` for the initial quality trial. Core forwards the setting to Nano on this endpoint.
 

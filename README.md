@@ -19,9 +19,10 @@ every request. Start here: [docs/integrating.md](docs/integrating.md).
 Each project gets its own key and tier (`scripts/karspark-keys create <project> <tier>`). Secrets stay
 in the Spark's `~/core/env` or the calling project's secret store; never print or commit the owner's key.
 
-Core has **content** (Fish + ComfyUI, one shared media GPU slot) and **text** (default, DeepSeek V4.1 Flash,
-owner/coding permission). Core owns family batching and scheduling. Authorised text starts a five-minute
-grace in content mode. After 30 idle minutes, content returns to text. Agents use their own model for planning.
+The configured default is **kardata** with Mistral 5 Nano and 16 slots. **Text** loads DeepSeek V4.1 Flash,
+and **content** runs Fish and ComfyUI with one shared media GPU slot. Core owns family batching and scheduling.
+Authorised DeepSeek requests start a five-minute grace in content mode. After 30 idle minutes, content returns
+to Kardata. An owner selects when to leave Kardata.
 Atomic `POST /v1/jobs/batch`, MCP `submit_batch` and SDK `submit_batch` accept ready independent work.
 See [modes](docs/modes.md) for the migration and combined-memory release gate.
 English, Telugu–English and Hindi–English recorded-audio transcription uses Indic-Transcribe Core in content mode;

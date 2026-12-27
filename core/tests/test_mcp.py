@@ -26,6 +26,7 @@ async def served(tmp_path, monkeypatch):
     comfy = FakeComfy(tmp_path, steps=3)
     text_recipe, = cfg.modes["text"].engines
     handlers = {text_recipe: FakeText("flash"), "qwen3-0.6b:vllm": FakeText("tiny"),
+                "mistral-5-nano:alzeo": FakeText("nano"),
                 "comfyui:comfy": comfy, "fish-drama-3:speech": FakeComfy(tmp_path)}
     k = Karspark(REPO, tmp_path, "x" * 40, runner=runner, http=httpx.AsyncClient(transport=transport(cfg, handlers, runner)),
                  clock=Clock(), background=False, tick_s=0.01, mem_free=lambda: 1000, poll_s=0.01)
@@ -43,7 +44,7 @@ async def served(tmp_path, monkeypatch):
         if not k.sched.switching:
             break
         await asyncio.sleep(0.01)
-    assert k.sched.state.current == "text" and runner.up == {text_recipe}
+    assert k.sched.state.current == "kardata" and runner.up == {"mistral-5-nano:alzeo"}
     await k.sched.request_mode(await k.keys.verify(OWNER), "content")
     for _ in range(500):
         if k.sched.state.current == "content" and not k.sched.switching:

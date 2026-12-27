@@ -7,7 +7,7 @@ the contract, [api.md](api.md) for HTTP, [mcp.md](mcp.md) for tools.
 
 ## Active modes and text access
 
-- **Text is default. In content mode,** Fish Drama 3 and ComfyUI stay resident. Images, narration, music, LTX-2.5 video,
+- **Kardata is the configured default. In content mode,** Fish Drama 3 and ComfyUI stay resident. Images, narration, music, LTX-2.5 video,
   layers, upscaling, background removal, depth and inpainting use one shared GPU slot.
 - **Text is for the owner:** `text` and `deepseek-v4.1-flash` both select DeepSeek V4.1 Flash and require an owner/coding
   permission. Ordinary project keys receive 403. Plan and inspect results with your own model.
@@ -18,14 +18,14 @@ the contract, [api.md](api.md) for HTTP, [mcp.md](mcp.md) for tools.
   model output. Use a text job when the work needs to survive a client disconnect.
 - An authorised text request gives content five minutes to continue, then core pauses ComfyUI at a safe
   boundary or finishes Fish's chunk and switches. Content jobs wait during text and resume automatically
-  after the 30-minute text idle hold. Without media demand, text stays loaded.
-  Content returns to text after 30 idle minutes. An owner may explicitly change modes sooner.
+  after the 30-minute text idle hold. Without media demand, core returns to Kardata after the hold.
+  Content returns to Kardata after 30 idle minutes. An owner may explicitly change modes sooner.
 
 See [registry.md](registry.md) for the deployed versions and [content-validation.md](content-validation.md)
 for measured workloads, transition timings and limits.
-When the [Nano candidate](../recipes/mistral-5-nano/README.md) is deployed and the owner has selected
-`research` mode, use explicit model `mistral-5-nano` with an owner or coding-authorised key.
-It has 16 slots. The `text` alias still addresses DeepSeek, which waits until the owner leaves research mode.
+Once the [Nano candidate](../recipes/mistral-5-nano/README.md) is deployed and `kardata` is active,
+use explicit model `mistral-5-nano` with an owner or coding-authorised key. It has 16 slots.
+The `text` alias still addresses DeepSeek, which waits until the owner leaves Kardata mode.
 The coldcall, planner, and audio-audit routes are retired.
 
 ## Submit and collect

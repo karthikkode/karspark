@@ -28,15 +28,16 @@ from .keys import bearer
 from .service import complete
 
 INSTRUCTIONS = """karspark runs local media behind one API. Full playbook: docs/agents.md.
-Text is default. In content mode, Fish Drama 3 and ComfyUI stay resident, sharing one GPU execution slot. Core owns
+Kardata is the default mode. In content mode, Fish Drama 3 and ComfyUI share one GPU execution slot. Core owns
 ordering, fair share, model-family batching and switching; agents do planning with their own model.
 Text (model text or deepseek-v4.1-flash) selects DeepSeek V4.1 Flash and requires owner/coding permission, on every API.
 Four requests share 1,048,576 context tokens. Reserve room for reasoning and output (up to 131,072 tokens).
-The owner can select research mode for Mistral 5 Nano validation. Use the explicit mistral-5-nano model with a
-coding-authorised key after the mode is ready. It has 16 slots. Only the owner can leave research mode.
+Kardata loads Mistral 5 Nano with 16 slots. Use the explicit mistral-5-nano model with a coding-authorised key
+once it is ready. Only the owner can leave Kardata mode.
 An authorised text request starts one five-minute grace period while content continues, then core drains
 Fish or checkpoints ComfyUI and loads text. Content queues until the text session and 30-minute idle hold
-end. Text stays loaded without media demand and resumes after 30 idle minutes in content.
+end. After 30 idle minutes, DeepSeek switches to content if media is queued and returns to Kardata otherwise.
+Content returns to Kardata after 30 idle minutes.
 Ordinary project keys cannot trigger text. Do not ask for mode changes to optimise media yourself.
 Submit ready independent work early with submit_batch (1..100 items, within remaining tier quota), or the
 single-job tools with wait_s=0. Core schedules individual submissions efficiently too. A batch is not a
@@ -345,7 +346,7 @@ def build_mcp(k) -> MCPServer:
         p = await who(ctx)
         return await k.svc.set_priority(p, job_id, priority)
 
-    @mcp.tool(description="Ask for content or text mode. Owner requests skip the text grace but drain media safely. "
+    @mcp.tool(description="Ask for kardata, content or text mode. Only the owner can switch to or from Kardata. Owner requests skip the text grace but drain media safely. "
                           "Text needs coding permission. Project content requests wait out the text idle hold.")
     async def request_mode(ctx: Context, mode: str, hold_minutes: float | None = None) -> dict:
         p = await who(ctx)

@@ -179,9 +179,9 @@ review. Live trials follow the same published-commit procedure. The old `--confi
 and live bundle promotion and restoration are retired. Keep the outgoing recipe registered until
 core has stopped its container. Restore a previous selection with a committed revert.
 
-## Two-mode content release
+## Mode and content release rules
 
-The active presets are content (Fish + ComfyUI) and text (default, DeepSeek V4.1 Flash). Inactive recipes may be
+The configured presets are Kardata (default, Mistral 5 Nano), text (DeepSeek V4.1 Flash), and content (Fish + ComfyUI). Inactive recipes may be
 retained for history, but are not callable. Multiple media engines are allowed when routing is unambiguous
 and their declared budgets fit; `pause: checkpoint|finish` describes their safe stop contract and
 `family_cache: true` identifies ComfyUI's cache API. The 60/50 GiB content budgets require recorded

@@ -80,7 +80,7 @@ curl -s $KS/v1/files/file_.../content -H "Authorization: Bearer $KEY" -o out.png
 | `remove_background` | `birefnet` | `image` | none. Outputs `mask` (white = subject) and `cutout` (RGBA) |
 | `depth` | `da3-mono-large` | `image` | `resolution` (longest side the model sees, ÷14, default 1008). Outputs `depth` (near = white) and `sky` |
 | `inpaint` | `lama` | `image`, `mask` (white = fill) | `auto_mask` (`foreground`: mask the subject itself instead of a `mask` input), `grow` (px, default 16) |
-| `text` (owner/coding only) | `text` → DeepSeek V4.1 Flash. Use explicit `mistral-5-nano` when the owner has selected [research mode](modes.md#explicit-control-and-failure). | `images` (forwarded to the text engine) | `prompt` or `messages`, `system`, `max_tokens`, `reasoning_effort`, `json_schema` (answer is JSON matching it) |
+| `text` (owner/coding only) | `text` → DeepSeek V4.1 Flash. Use explicit `mistral-5-nano` in [Kardata mode](modes.md#explicit-control-and-failure). | `images` (forwarded to the text engine) | `prompt` or `messages`, `system`, `max_tokens`, `reasoning_effort`, `json_schema` (answer is JSON matching it) |
 
 The inputs choose the video type. With no frames it's text-to-video; with `first_frame` it's
 image-to-video; with `first_frame` + `last_frame` it's a first-to-last transition. Videos are **silent** by
@@ -158,10 +158,11 @@ Only the key that created a job (or an owner key) can see or control it. Anythin
 
 ## 6. Modes
 
-**Text is default.** In content mode, Fish and ComfyUI stay resident with one shared media GPU slot. Core batches
-ComfyUI families across projects, with bounded affinity, aging and fair share. **Text** loads DeepSeek V4.1 Flash
-on cold boot or after 30 idle minutes in content. During content, authorised text starts a five-minute grace.
-Queued media waits for text to finish and its 30-minute hold to expire. Without demand, text stays loaded.
+**Kardata is the configured default.** It loads Mistral 5 Nano on cold boot and stays active until the owner
+selects another mode. In content mode, Fish and ComfyUI share one media GPU slot. Core batches ComfyUI
+families across projects, with bounded affinity, aging and fair share. **Text** loads DeepSeek V4.1 Flash.
+During content, authorised DeepSeek requests start a five-minute grace. After the 30-minute text hold,
+core switches to queued media or returns to Kardata if there is no content demand.
 
 Owner `POST /v1/mode {"mode":"text"}` skips the grace but respects media drain/checkpoints. Other keys
 cannot enter text or override its hold. `POST /v1/mode {"mode":"content"}` requests content; `hold_minutes`

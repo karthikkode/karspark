@@ -137,3 +137,15 @@ def test_coding_default_preserves_idle_text_and_waiting_media():
     assert decide_mode(content, D(), 1900, **settings)[0] == "text"
     content.pinned_until = 2000
     assert decide_mode(content, D(), 1900, **settings) is None
+
+
+def test_kardata_default_yields_to_media_already_queued_after_deepseek():
+    settings = {**kw(), "default_mode": "kardata"}
+    text = ModeState("text", 0, last_coding=100)
+    content = ModeState("content", 0, last_activity=100)
+    media = D({"content": [2]})
+    assert decide_mode(text, D(), 1899, **settings) is None
+    assert decide_mode(text, D(), 1900, **settings)[0] == "kardata"
+    assert decide_mode(text, media, 1900, **settings)[0] == "content"
+    assert decide_mode(content, media, 1900, **settings) is None
+    assert decide_mode(content, D(), 1900, **settings)[0] == "kardata"

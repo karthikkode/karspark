@@ -53,7 +53,9 @@ The job timeout is 21,600 seconds of active time. Queued and paused time is excl
 
 These thresholds apply to selection at a safe boundary, not guaranteed start deadlines: an executing
 job, thermal hold, engine load, failed engine or the owner's text session can extend the wait. Text's
-five-minute grace and 30-minute idle hold take precedence over media batching. See [modes.md](modes.md).
+five-minute grace and 30-minute idle hold take precedence over media batching. Once the text hold expires,
+queued media gets content mode before core returns to the Kardata default. While Kardata is active, only the
+owner can change modes. See [modes.md](modes.md).
 
 The older `affinity_skip_budget` setting applies to the generic `pick` helper, not the shared media
 planner; time bounds now control media affinity.
