@@ -1,8 +1,9 @@
 # Registry: what is on the Spark
 
-Core r55 deployed `587f7a7` for validation on December 27, 2026. Kardata is the default and is running
-[Mistral 5 Nano with 32 slots](../recipes/mistral-5-nano/README.md). Core observed 32 active requests
-in the short smoke test. The engine reported a shared cache of 2,774,357 tokens.
+Kardata is the default mode. The [Mistral 5 Nano recipe](../recipes/mistral-5-nano/README.md) sets a
+1,048,576-token request window and 32 slots sharing one KV cache. The December 27 validation
+of the 128K profile observed 32 concurrent short requests and a shared cache of 2,774,357 tokens.
+The 1M profile needs a fresh cache measurement on the Spark.
 
 Endpoint: **http://100.101.249.74:8080**. Core is the only public service; engines remain loopback-only.
 
@@ -205,7 +206,7 @@ See [usage](transcription.md), [results and limits](transcription-validation.md)
 | recipe | models | port | runtime | measurements / behavior |
 |---|---|---|---|---|
 | deepseek-v4.1-flash:tensorfold-mia | deepseek-v4.1-flash, alias text | 10024 | karspark/tensorfold-mia:1214-r1 | 115 GiB admission, four slots, shared 1,048,576 tokens, DSpark enabled |
-| mistral-5-nano:alzeo | mistral-5-nano | 10025 | karspark/nano-gb10:1.70.0-r1 | [Deployed for validation in Kardata mode](../recipes/mistral-5-nano/README.md). 110 GiB admission, 32 slots, 131,072 tokens per request. |
+| mistral-5-nano:alzeo | mistral-5-nano | 10025 | karspark/nano-gb10:1.70.0-r1 | [Kardata validation candidate](../recipes/mistral-5-nano/README.md). 110 GiB admission, 32 slots, 1,048,576 tokens per request. |
 | qwen3.8-flash:hibana-nvfp4-abliterated | qwen3.8-flash (inactive, former r52) | 10019 | karspark/hibana-nvfp4-abliterated:1.4.0-r4 | 115 GiB budget, 262,144 tokens per request, eight slots, owner/coding access |
 | fish-drama-3:speech | fish-drama-3 | 10054 | karspark/fish-drama-3:3.0.0-r21 | 60 GiB budget, four compatible lanes per group, finish-only chunks, four encoded references and one prefill snapshot, durable WAV/results; 1–700 text characters and reference ≤180 s, or no reference with optional `voice_description` |
 | comfyui:comfy | FLUX.2, FLUX 3 Klein, Qwen layers, LTX-2.5, SeedVR2, ESRGAN, IndexTTS-2.5, BiRefNet, DA3, LaMa, Indic-Transcribe Core, ECAPA-TDNN, RVM MobileNetV3, ACE-Step XL Base, ACE Music v1 Flash and owner-only indicf5-lora, indic-speak-lora and svara-tts-v1-lora | 10020 | karspark/comfyui:0.42.4-r36 | 50 GiB budget, one family |

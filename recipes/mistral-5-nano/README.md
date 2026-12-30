@@ -4,9 +4,9 @@
 
 | Mode | Model | Host port | Admission | Request window | Slots |
 |---|---|---|---|---|---|
-| `kardata` (default) | `mistral-5-nano` | 10025 loopback | 110 GiB | 131,072 tokens | 32 |
+| `kardata` (default) | `mistral-5-nano` | 10025 loopback | 110 GiB | 1,048,576 tokens | 32 |
 
-Core has 32 request slots and vLLM accepts up to 32 active sequences. The 128K window includes input, reasoning and output. All requests share the KV cache. Alzeo measured about 2.92 million cache tokens in its 128K Balanced profile. At 32 active requests, that works out to about 91,000 tokens per request on average before accounting for cache overhead and prefix reuse.
+Core has 32 request slots and vLLM accepts up to 32 active sequences. The 1,048,576-token window includes input, reasoning and output. Requests draw from one shared KV cache as they grow. Long requests can fill the cache before all 32 slots are in use. Alzeo measured 3,026,478 cache tokens with its 1M Balanced profile at 74% memory utilization. Measure the Spark's cache again after changing the window.
 
 Alzeo uses Mistral's released MXFP4 weights, three-token MTP with target verification, FP8 KV cache, prefix caching and chunked prefill. This profile uses 74% vLLM memory utilization. The 110 GiB reservation and container cap leave room for allocations outside the cache. Actual resident and peak memory on this Spark still need measurement.
 
