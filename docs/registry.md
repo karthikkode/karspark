@@ -1,9 +1,8 @@
 # Registry: what is on the Spark
 
-Kardata is the default mode. The [Mistral 5 Nano recipe](../recipes/mistral-5-nano/README.md) sets a
-1,048,576-token request window and 32 slots sharing one KV cache. The December 27 validation
-of the 128K profile observed 32 concurrent short requests and a shared cache of 2,774,357 tokens.
-The 1M profile needs a fresh cache measurement on the Spark.
+Core r55 deployed `9fdb647` for validation on December 30, 2026. Kardata is the default mode.
+[Mistral 5 Nano](../recipes/mistral-5-nano/README.md#spark-observations-on-december-30-2026)
+has a 1,048,576-token request window and 32 slots sharing 3,033,331 KV cache tokens.
 
 Endpoint: **http://100.101.249.74:8080**. Core is the only public service; engines remain loopback-only.
 
